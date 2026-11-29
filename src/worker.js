@@ -152,12 +152,46 @@ export default {
           if (res.ok) {
             const data = await res.json();
             const fileObj = data.files && data.files[ATTENDANCE_GIST_FILE];
-            if (fileObj && fileObj.content) {
-              const attData = JSON.parse(fileObj.content);
+            if (fileObj) {
+              let attData = null;
+              if (fileObj.truncated || !fileObj.content) {
+                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ATTENDANCE_GIST_FILE}?t=${Date.now()}`;
+                const rawRes = await fetch(rawUrl);
+                if (rawRes.ok) {
+                  attData = await rawRes.json();
+                }
+              } else {
+                try {
+                  attData = JSON.parse(fileObj.content);
+                } catch (pe) {
+                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ATTENDANCE_GIST_FILE}?t=${Date.now()}`;
+                  const rawRes = await fetch(rawUrl);
+                  if (rawRes.ok) attData = await rawRes.json();
+                }
+              }
+
+              if (attData && (Array.isArray(attData.employees) || typeof attData.monthlyData === "object")) {
+                return new Response(JSON.stringify({
+                  success: true,
+                  data: attData,
+                  updatedAt: data.updated_at,
+                  source: "gist-api"
+                }), {
+                  headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+                });
+              }
+            }
+          }
+
+          // Fallback to direct raw gist URL
+          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ATTENDANCE_GIST_FILE}?t=${Date.now()}`);
+          if (rawRes.ok) {
+            const rawData = await rawRes.json();
+            if (rawData && (Array.isArray(rawData.employees) || typeof rawData.monthlyData === "object")) {
               return new Response(JSON.stringify({
                 success: true,
-                data: attData,
-                updatedAt: data.updated_at
+                data: rawData,
+                source: "gist-raw"
               }), {
                 headers: { "Content-Type": "application/json", ...CORS_HEADERS }
               });
@@ -168,6 +202,23 @@ export default {
             headers: { "Content-Type": "application/json", ...CORS_HEADERS }
           });
         } catch (e) {
+          // Direct raw gist fallback on any error
+          try {
+            const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ATTENDANCE_GIST_FILE}?t=${Date.now()}`);
+            if (rawRes.ok) {
+              const rawData = await rawRes.json();
+              if (rawData) {
+                return new Response(JSON.stringify({
+                  success: true,
+                  data: rawData,
+                  source: "gist-raw-fallback"
+                }), {
+                  headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+                });
+              }
+            }
+          } catch (_) {}
+
           return new Response(JSON.stringify({ success: false, error: e.message }), {
             status: 500,
             headers: { "Content-Type": "application/json", ...CORS_HEADERS }

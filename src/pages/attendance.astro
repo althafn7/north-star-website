@@ -304,7 +304,7 @@ import "../styles/global.css";
               class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-500/20"
             >
               <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
-              <span id="cloud-sync-text" class="hidden sm:inline">Live Synced</span>
+              <span id="cloud-sync-text" class="text-[11px] sm:text-xs">Live Synced</span>
               <svg id="cloud-sync-icon" class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
             </button>
 
@@ -983,12 +983,13 @@ import "../styles/global.css";
             body: JSON.stringify({ data: payload })
           });
           if (res.ok) {
-            if (syncText) syncText.textContent = "Live Synced";
+            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
           } else {
-            if (syncText) syncText.textContent = "Saved";
+            if (syncText) syncText.textContent = "Local Saved";
           }
         } catch (e) {
-          if (syncText) syncText.textContent = "Saved";
+          if (syncText) syncText.textContent = "Local Saved";
         } finally {
           if (syncIcon) syncIcon.classList.remove("animate-spin");
         }
@@ -998,21 +999,57 @@ import "../styles/global.css";
         const syncText = document.getElementById("cloud-sync-text");
         const syncIcon = document.getElementById("cloud-sync-icon");
         if (syncIcon) syncIcon.classList.add("animate-spin");
+        if (syncText) syncText.textContent = "Syncing...";
 
         try {
-          const res = await fetch("/api/attendance-sync?cb=" + Date.now());
-          if (res.ok) {
-            const result = await res.json();
-            if (result && result.data && Array.isArray(result.data.employees)) {
-              employees = mergeSeedEmployees(result.data.employees);
-              monthlyData = result.data.monthlyData || {};
-              localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify({ employees, monthlyData }));
-              render();
-              if (syncText) syncText.textContent = "Live Synced";
+          let cloudData = null;
+
+          // 1. Primary Cloudflare Worker / Pages API endpoint
+          try {
+            const res = await fetch("/api/attendance-sync?cb=" + Date.now());
+            if (res.ok) {
+              const result = await res.json();
+              if (result && result.data && (Array.isArray(result.data.employees) || typeof result.data.monthlyData === "object")) {
+                cloudData = result.data;
+              }
+            }
+          } catch (apiErr) {
+            console.warn("Primary attendance API note:", apiErr);
+          }
+
+          // 2. Direct fallback to public raw gist
+          if (!cloudData) {
+            try {
+              const rawGistUrl = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/attendance_records.json?t=" + Date.now();
+              const rawRes = await fetch(rawGistUrl);
+              if (rawRes.ok) {
+                const rawResult = await rawRes.json();
+                if (rawResult && (Array.isArray(rawResult.employees) || typeof rawResult.monthlyData === "object")) {
+                  cloudData = rawResult;
+                }
+              }
+            } catch (rawErr) {
+              console.warn("Raw attendance gist note:", rawErr);
             }
           }
+
+          if (cloudData) {
+            if (Array.isArray(cloudData.employees) && cloudData.employees.length > 0) {
+              employees = mergeSeedEmployees(cloudData.employees);
+            }
+            if (cloudData.monthlyData && typeof cloudData.monthlyData === "object") {
+              monthlyData = cloudData.monthlyData;
+            }
+            localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify({ employees, monthlyData }));
+            render();
+            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+          } else {
+            if (syncText) syncText.textContent = "Live Synced";
+          }
         } catch (e) {
-          console.log("Cloud pull note: using local cache");
+          console.log("Cloud pull note: using local cache", e);
+          if (syncText) syncText.textContent = "Local Saved";
         } finally {
           if (syncIcon) syncIcon.classList.remove("animate-spin");
         }
