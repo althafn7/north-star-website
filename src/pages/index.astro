@@ -2,12 +2,13 @@
 import "../styles/global.css";
 
 const phones = [
-  { label: "+968 9724 8330", href: "tel:+96897248330" },
   { label: "+968 9777 1508", href: "tel:+96897771508" },
+  { label: "+968 9724 8330", href: "tel:+96897248330" },
 ];
 const email = "nstsoman@gmail.com";
-const map = "https://maps.app.goo.gl/pwzAuGg2UD7wKney9";
-const whatsapp = "https://wa.me/96897248330?text=Hello%20North%20Star%20Technical%20Services%2C%20I%20would%20like%20to%20inquire%20about%20your%20services.";
+const map = "https://maps.app.goo.gl/NDR6YhaPXzrMe7Zo9";
+const mapCid = "https://maps.google.com/?cid=15703554867746444663";
+const whatsapp = "https://wa.me/96897771508?text=Hello%20North%20Star%20Technical%20Services%2C%20I%20would%20like%20to%20inquire%20about%20your%20services.";
 const brochureUrl = ""; // Set to "/brochure.pdf" when uploaded
 const galleryUrl = "";  // Set to "/gallery" when photos are added
 
@@ -18,14 +19,54 @@ const stats = [
 ];
 
 const services = [
-  { t: "Storage tank construction and rehabilitation", d: "API 650/653 repairs, shell and floor plate replacement, and nozzle and manway rehabilitation." },
-  { t: "Structural steel and piping fabrication", d: "Custom shop and site fabrication, process piping to ASME B31.3, and certified welding (SMAW, GTAW)." },
-  { t: "Plant maintenance and shutdowns", d: "Preventive and shutdown maintenance, turnarounds, precision grinding, weld build-ups and cold patch plate removal to API 653 guidelines." },
-  { t: "Heavy rigging and lifting", d: "Certified heavy rigging and crane lifting operations that support turnarounds and plant maintenance." },
-  { t: "Technical material supply", d: "Supply of technical materials for fabrication and maintenance work, with incoming material checks." },
+  {
+    t: "Steel Fabrication & Structural Steel",
+    ar: "تصنيع وتشكيل الهياكل الفولاذية",
+    d: "Custom structural steel fabrication, platforms, industrial skids, pipe racks, equipment frames, and certified site erection built to AWS and international standards."
+  },
+  {
+    t: "Mechanical Structures & Assemblies",
+    ar: "الهياكل والمعدات الميكانيكية",
+    d: "Heavy industrial mechanical structures, ducting, chutes, hoppers, bins, conveyor frames, and customized mechanical process assemblies."
+  },
+  {
+    t: "Pipeline Jobs & Process Piping",
+    ar: "أعمال وتمديد خطوط الأنابيب وشبكات البترول",
+    d: "Complete pipeline jobs, ASME B31.3 process piping spool fabrication, site tie-ins, valve stations, and hydrotesting for refineries and chemical plants."
+  },
+  {
+    t: "Plant Maintenance & Turnarounds",
+    ar: "صيانة المصانع والمنشآت وعمرات الإيقاف",
+    d: "Preventive and shutdown maintenance, plant turnarounds, equipment overhauls, precision grinding, weld build-ups, and emergency repairs."
+  },
+  {
+    t: "Certified Welding Services",
+    ar: "أعمال اللحام الصناعي المعتمد",
+    d: "Qualified welders certified in SMAW, GTAW (TIG), GMAW, and 6G positions, adhering to ASME Section IX, AWS D1.1, and client-approved WPS/PQR."
+  },
+  {
+    t: "Structural Sand Blasting & Painting",
+    ar: "سف الصدأ بالرمال والدهان الصناعي",
+    d: "Abrasive grit and sand blasting to Sa 2.5 standard, surface preparation, and specialized multi-coat industrial protective and epoxy coating systems."
+  },
+  {
+    t: "Storage Tank Construction & Rehabilitation",
+    ar: "إنشاء وصيانة وتأهيل خزانات التخزين",
+    d: "API 650/653 storage tank repair, bottom and shell plate replacement, floating roof repairs, nozzle rehabilitation, and cold patch plate removal."
+  },
+  {
+    t: "Heavy Rigging & Lifting Operations",
+    ar: "أعمال الرفع والتثبيت الثقيل",
+    d: "Engineered crane lifting operations, certified rigging teams, and safe handling of heavy vessels, columns, and pre-fabricated modules."
+  },
+  {
+    t: "Nationwide Pre-Fabrication & Supply",
+    ar: "التصنيع المسبق لمشاريع عمان الصناعية",
+    d: "High-capacity pre-fabrication for Sohar Port, Sohar Freezone, Duqm Special Economic Zone (SEZAD), Barka, Nizwa, and industrial projects across Oman."
+  },
 ];
 
-const standards = ["ASME Sec II, V, IX", "ASME B31.3", "API 650", "API 653", "AWS", "ASTM"];
+const standards = ["ASME Sec II, V, IX", "ASME B31.3", "API 650", "API 653", "AWS D1.1", "ASTM", "ISO 9001"];
 const qa = [
   { t: "Inspection and test plans", d: "ITPs, document review, incoming material checks (MIRR) and shop fabrication control." },
   { t: "NDT/NDE testing", d: "RT, UT, MPI/MPT, dye penetrant (DPT/LPT) and PMI checks, including for SS 304 components." },
@@ -61,47 +102,49 @@ const clients = [
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   
   <!-- Primary SEO -->
-  <title>North Star Technical Services LLC | Mechanical Fabrication & Plant Maintenance | Sohar, Oman</title>
-  <meta name="title" content="North Star Technical Services LLC | Mechanical Fabrication & Plant Maintenance | Sohar, Oman" />
-  <meta name="description" content="North Star Technical Services LLC (NSTS) in Sohar, Oman: specialized ASME B31.3 process piping, structural steel fabrication, API 650/653 storage tank rehabilitation, plant maintenance, turnarounds & heavy rigging." />
-  <meta name="keywords" content="mechanical fabrication oman, piping fabrication sohar, storage tank maintenance oman, api 650 653 tank repairs, plant maintenance sohar, north star technical services, engineering contracting oman, asme b31.3 piping, heavy rigging sohar, industrial contractor oman" />
+  <title>North Star Technical Services LLC | Steel Fabrication, Piping & Plant Maintenance | Sohar, Oman</title>
+  <meta name="title" content="North Star Technical Services LLC | Steel Fabrication, Piping & Plant Maintenance | Sohar, Oman" />
+  <meta name="description" content="North Star Technical Services LLC (نورث ستار للخدمات الفنية ش.م.م) in Sohar, Oman: specialized steel fabrication, mechanical structures, pipeline jobs, ASME B31.3 piping, plant maintenance, certified welding, structural sand blasting and painting, and pre-fabrication for Sohar Port, Sohar Freezone, Duqm, Barka, Nizwa, and all over Oman." />
+  <meta name="keywords" content="steel fabrication oman, mechanical structures sohar, pipeline jobs sohar port, plant maintenance oman, welding contractor sohar, structural sand blasting and painting oman, piping fabrication sohar freezone, asme b31.3 piping oman, api 650 653 storage tank maintenance, pre fabrication duqm sezad, barka industrial fabrication, nizwa plant maintenance, north star technical services llc, تصنيع هياكل فولاذية عمان, صيانة مصانع صحار, أعمال لحام وأنابيب عمان, سف الرمال ودهان صناعي عمان, مقاولات ميكانيكية ميناء صحار" />
   <meta name="author" content="North Star Technical Services LLC" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://www.northstaroman.com/" />
   <link rel="alternate" hreflang="en-OM" href="https://www.northstaroman.com/" />
+  <link rel="alternate" hreflang="ar-OM" href="https://www.northstaroman.com/" />
   <link rel="alternate" hreflang="x-default" href="https://www.northstaroman.com/" />
 
   <!-- Local & Geo SEO (Sohar, Sultanate of Oman) -->
   <meta name="geo.region" content="OM-BA" />
-  <meta name="geo.placename" content="Sohar, Al Batinah North, Sultanate of Oman" />
-  <meta name="geo.position" content="24.4600;56.6300" />
-  <meta name="ICBM" content="24.4600, 56.6300" />
+  <meta name="geo.placename" content="Sohar, Liwa, Al Batinah North, Sultanate of Oman" />
+  <meta name="geo.position" content="24.5218;56.5226" />
+  <meta name="ICBM" content="24.5218, 56.5226" />
   <meta name="theme-color" content="#22210c" />
 
   <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.northstaroman.com/" />
   <meta property="og:title" content="North Star Technical Services LLC | Sohar, Oman" />
-  <meta property="og:description" content="Specialized mechanical fabrication, ASME B31.3 piping, API 650/653 storage tank rehabilitation, and plant maintenance in Sohar, Sultanate of Oman." />
+  <meta property="og:description" content="Specialized steel fabrication, mechanical structures, pipeline jobs, ASME B31.3 piping, plant maintenance, certified welding, and sand blasting in Sohar Port & Oman." />
   <meta property="og:image" content="https://www.northstaroman.com/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="North Star Technical Services LLC - Sohar, Oman" />
   <meta property="og:site_name" content="North Star Technical Services LLC" />
   <meta property="og:locale" content="en_OM" />
+  <meta property="og:locale:alternate" content="ar_OM" />
 
   <!-- Twitter / X Cards -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="https://www.northstaroman.com/" />
   <meta name="twitter:title" content="North Star Technical Services LLC | Sohar, Oman" />
-  <meta name="twitter:description" content="Specialized mechanical fabrication, ASME B31.3 piping, API 650/653 storage tank rehabilitation, and plant maintenance in Sohar, Sultanate of Oman." />
+  <meta name="twitter:description" content="Specialized steel fabrication, mechanical structures, pipeline jobs, ASME B31.3 piping, plant maintenance, certified welding, and sand blasting in Sohar Port & Oman." />
   <meta name="twitter:image" content="https://www.northstaroman.com/og-image.jpg" />
 
   <!-- Favicon and Fonts -->
   <link rel="icon" type="image/png" href="/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Public+Sans:wght@400;500;600&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
   <script is:inline>document.documentElement.classList.add("js")</script>
 
   <!-- Structured Data / JSON-LD for Google Rich Results & Local Business Panel -->
@@ -114,16 +157,20 @@ const clients = [
         "@id": "https://www.northstaroman.com/#organization",
         "name": "North Star Technical Services LLC",
         "legalName": "North Star Technical Services LLC",
-        "alternateName": "NSTS Oman",
+        "alternateName": [
+          "نورث ستار للخدمات الفنية ش.م.م",
+          "NSTS Oman",
+          "North Star Technical Services"
+        ],
         "url": "https://www.northstaroman.com/",
         "logo": "https://www.northstaroman.com/logo.png",
         "image": "https://www.northstaroman.com/og-image.jpg",
-        "description": "Specialized mechanical engineering and technical contracting company based in Sohar, Oman delivering structural fabrication, ASME B31.3 process piping, API 650/653 storage tank rehabilitation, and plant shutdown maintenance.",
-        "telephone": ["+96897248330", "+96897771508"],
+        "description": "Specialized mechanical engineering and technical contracting company based in Sohar, Oman. Delivering steel fabrication, mechanical structures, pipeline jobs, ASME B31.3 process piping, certified welding, structural sand blasting and painting, API 650/653 storage tank rehabilitation, and plant maintenance for Sohar Port, Sohar Freezone, Duqm SEZAD, Barka, Nizwa, and across the Sultanate of Oman.",
+        "telephone": ["+96897771508", "+96897248330"],
         "email": "nstsoman@gmail.com",
         "address": {
           "@type": "PostalAddress",
-          "streetAddress": "Liwa Industrial Area",
+          "streetAddress": "Liwa Industrial Area, Near Sohar Port & Freezone",
           "addressLocality": "Sohar",
           "addressRegion": "Al Batinah North",
           "postalCode": "321",
@@ -131,17 +178,25 @@ const clients = [
         },
         "geo": {
           "@type": "GeoCoordinates",
-          "latitude": 24.4600,
-          "longitude": 56.6300
+          "latitude": 24.5217971,
+          "longitude": 56.5225617
         },
-        "hasMap": "https://maps.app.goo.gl/pwzAuGg2UD7wKney9",
+        "hasMap": "https://maps.app.goo.gl/NDR6YhaPXzrMe7Zo9",
+        "sameAs": [
+          "https://maps.app.goo.gl/NDR6YhaPXzrMe7Zo9",
+          "https://maps.google.com/?cid=15703554867746444663",
+          "https://www.google.com/maps/place/North+Star+Technical+Services+LLC/@24.5217971,56.5225617,17z/data=!4m6!3m5!1s0x3ef4cb098e604893:0xd9edc95da0ef1577!8m2!3d24.5217971!4d56.5225617!16s%2Fg%2F11fq9mjngq"
+        ],
         "areaServed": [
-          { "@type": "Country", "name": "Oman" },
-          { "@type": "AdministrativeArea", "name": "Al Batinah North" },
+          { "@type": "AdministrativeArea", "name": "Sohar Port and Freezone" },
+          { "@type": "AdministrativeArea", "name": "Sohar Industrial City (Madayn)" },
           { "@type": "City", "name": "Sohar" },
           { "@type": "City", "name": "Liwa" },
+          { "@type": "AdministrativeArea", "name": "Duqm Special Economic Zone (SEZAD)" },
+          { "@type": "City", "name": "Barka" },
+          { "@type": "City", "name": "Nizwa" },
           { "@type": "City", "name": "Muscat" },
-          { "@type": "City", "name": "Duqm" }
+          { "@type": "Country", "name": "Oman" }
         ],
         "priceRange": "$$",
         "currenciesAccepted": "OMR, USD",
@@ -155,56 +210,98 @@ const clients = [
           }
         ],
         "knowsAbout": [
-          "Mechanical Fabrication",
+          "Steel Fabrication",
+          "Mechanical Structures",
+          "Pipeline Jobs",
           "Process Piping ASME B31.3",
-          "Storage Tank Construction & Rehabilitation API 650/653",
           "Plant Maintenance & Turnarounds",
+          "Certified Welding (SMAW, GTAW, TIG, 6G)",
+          "Structural Sand Blasting and Painting",
+          "Storage Tank Construction & Rehabilitation API 650/653",
           "Heavy Rigging & Lifting",
-          "Certified Welding (SMAW, GTAW)",
-          "NDT Testing (RT, UT, MPI, DPT, PMI)"
+          "Pre-Fabrication Works for Duqm SEZAD, Barka & Nizwa",
+          "Sohar Port & Freezone Contracting",
+          "تصنيع وتشكيل الهياكل الفولاذية",
+          "الهياكل والمعدات الميكانيكية",
+          "أعمال وتمديد خطوط الأنابيب",
+          "صيانة المصانع والمنشآت الصناعية",
+          "أعمال اللحام الصناعي المعتمد",
+          "سف الصدأ بالرمال والدهان الصناعي"
         ],
         "hasOfferCatalog": {
           "@type": "OfferCatalog",
-          "name": "Industrial Mechanical Services",
+          "name": "Industrial Mechanical Services - خدمات الهندسة والمقاولات الميكانيكية",
           "itemListElement": [
             {
               "@type": "Offer",
               "itemOffered": {
                 "@type": "Service",
-                "name": "Storage tank construction and rehabilitation",
-                "description": "API 650/653 repairs, shell and floor plate replacement, nozzle and manway rehabilitation."
+                "name": "Steel Fabrication & Structural Steel",
+                "description": "Custom structural steel fabrication, platforms, industrial skids, pipe racks, equipment frames, and certified site erection. تصنيع الهياكل الفولاذية والحديدية."
               }
             },
             {
               "@type": "Offer",
               "itemOffered": {
                 "@type": "Service",
-                "name": "Structural steel and piping fabrication",
-                "description": "Custom shop and site fabrication, process piping to ASME B31.3, and certified welding."
+                "name": "Mechanical Structures & Assemblies",
+                "description": "Heavy industrial mechanical structures, ducting, chutes, hoppers, bins, conveyor frames, and customized mechanical assemblies. تصنيع الهياكل والمعدات الميكانيكية."
               }
             },
             {
               "@type": "Offer",
               "itemOffered": {
                 "@type": "Service",
-                "name": "Plant maintenance and shutdowns",
-                "description": "Preventive and turnaround maintenance, precision grinding, weld build-ups, cold patch plate removal."
+                "name": "Pipeline Jobs & Process Piping",
+                "description": "Pipeline jobs, ASME B31.3 process piping spool fabrication, site tie-ins, valve stations, and hydrotesting. تمديد خطوط الأنابيب وشبكات العمليات الصناعية."
               }
             },
             {
               "@type": "Offer",
               "itemOffered": {
                 "@type": "Service",
-                "name": "Heavy rigging and lifting",
-                "description": "Certified crane and rigging operations supporting refinery and plant operations."
+                "name": "Plant Maintenance & Turnarounds",
+                "description": "Preventive and shutdown maintenance, plant turnarounds, equipment overhauls, precision grinding, weld build-ups, and repair works. صيانة المصانع وعمرات الإيقاف."
               }
             },
             {
               "@type": "Offer",
               "itemOffered": {
                 "@type": "Service",
-                "name": "Technical material supply",
-                "description": "Technical materials for industrial fabrication and maintenance with incoming material verification."
+                "name": "Certified Welding Services",
+                "description": "Qualified welders certified in SMAW, GTAW (TIG), GMAW, and 6G positions to ASME Sec IX and AWS D1.1. أعمال اللحام الصناعي المعتمد."
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Structural Sand Blasting & Painting",
+                "description": "Abrasive grit and sand blasting to Sa 2.5 standard, surface preparation, and specialized multi-coat industrial protective coating systems. سف الصدأ بالرمال والدهان الصناعي."
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Storage Tank Construction & Rehabilitation",
+                "description": "API 650/653 repairs, shell and floor plate replacement, nozzle and manway rehabilitation, and cold patch repairs. إنشاء وصيانة وتأهيل خزانات التخزين."
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Heavy Rigging & Lifting Operations",
+                "description": "Engineered crane lifting operations, certified rigging teams, and safe handling of heavy vessels and structural modules. أعمال الرفع والتركيبات الثقيلة."
+              }
+            },
+            {
+              "@type": "Offer",
+              "itemOffered": {
+                "@type": "Service",
+                "name": "Nationwide Pre-Fabrication & Supply",
+                "description": "Pre-fabrication works delivered to Sohar Port, Sohar Freezone, Duqm Special Economic Zone (SEZAD), Barka, Nizwa, and industrial projects across Oman. التصنيع المسبق لمشاريع عمان."
               }
             }
           ]
@@ -215,10 +312,11 @@ const clients = [
         "@id": "https://www.northstaroman.com/#website",
         "url": "https://www.northstaroman.com/",
         "name": "North Star Technical Services LLC",
+        "alternateName": "نورث ستار للخدمات الفنية ش.م.م",
         "publisher": {
           "@id": "https://www.northstaroman.com/#organization"
         },
-        "inLanguage": "en"
+        "inLanguage": ["en", "ar"]
       }
     ]
   }
@@ -310,26 +408,27 @@ const clients = [
         <div data-reveal class="self-center">
           <div class="mb-3 inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-flare sm:mb-4">
             <span class="h-0.5 w-8 bg-flare" aria-hidden="true"></span>
-            01 / About NSTS
+            01 / About NSTS &bull; نورث ستار للخدمات الفنية
           </div>
-          <h2 class="font-display text-4xl font-extrabold leading-none sm:text-5xl lg:text-6xl">Engineering and technical contracting in Sohar</h2>
-          <p class="mt-4 max-w-prose text-base leading-relaxed text-mid sm:mt-6 sm:text-lg">North Star Technical Services (NSTS) is a specialized engineering and technical contracting company based in Sohar, Oman. We deliver end-to-end mechanical construction, structural fabrication, piping, storage tank rehabilitation and plant maintenance.</p>
-          <div class="mt-6 inline-flex items-center gap-3 border-l-4 border-flare bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white shadow-sm sm:mt-7 sm:py-2.5">
-            <span>Liwa Industrial Area</span>
-            <span class="text-flare" aria-hidden="true">&bull;</span>
-            <span>Sohar, Oman</span>
+          <h2 class="font-display text-4xl font-extrabold leading-none sm:text-5xl lg:text-6xl">Steel Fabrication, Piping &amp; Plant Maintenance in Sohar</h2>
+          <p class="mt-4 max-w-prose text-base leading-relaxed text-mid sm:mt-6 sm:text-lg">North Star Technical Services LLC (NSTS — <strong>نورث ستار للخدمات الفنية ش.م.م</strong>) is a specialized mechanical engineering and technical contracting firm based in Sohar, Oman. Operating from our integrated workshop and office in Liwa, we deliver certified steel fabrication, mechanical structures, pipeline jobs, process piping (ASME B31.3), certified welding, structural sand blasting and painting, API 650/653 storage tank rehabilitation, and industrial plant maintenance.</p>
+          <p class="mt-3 max-w-prose text-sm leading-relaxed text-mid sm:text-base">We provide direct on-site and shutdown contracting for companies inside <strong>Sohar Port and Freezone</strong> and <strong>Sohar Industrial City (Madayn)</strong>, alongside specialized pre-fabrication works delivered to the <strong>Duqm Special Economic Zone (SEZAD)</strong>, <strong>Barka</strong>, <strong>Nizwa</strong>, and industrial projects across all of Oman.</p>
+          <div class="mt-6 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider sm:mt-7">
+            <span class="border-l-4 border-flare bg-ink px-3 py-2 text-white">Sohar Port &amp; Freezone</span>
+            <span class="border border-plate bg-white px-3 py-2 text-ink">Sohar Industrial City (Madayn)</span>
+            <span class="border border-plate bg-white px-3 py-2 text-ink">Pre-Fabrication: Duqm &bull; Barka &bull; Nizwa &bull; Oman</span>
           </div>
         </div>
         <div class="grid gap-4 self-center sm:gap-6">
           <div data-reveal class="border-l-4 border-flare bg-ink p-5 text-white shadow-lg sm:p-7">
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-red-400">Our direction</p>
             <h3 class="mt-1 font-display text-3xl font-extrabold">Vision</h3>
-            <p class="mt-2 text-sm text-white/80 sm:text-base">To be the preferred industrial engineering and mechanical contracting partner in Oman.</p>
+            <p class="mt-2 text-sm text-white/80 sm:text-base">To be the preferred industrial engineering, mechanical structures, and fabrication partner across the Sultanate of Oman.</p>
           </div>
           <div data-reveal class="border border-plate border-l-4 border-l-ink bg-white p-5 shadow-md sm:p-7">
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-flare">Our commitment</p>
             <h3 class="mt-1 font-display text-3xl font-extrabold">Mission</h3>
-            <p class="mt-2 text-sm text-mid sm:text-base">To support critical infrastructure through precision fabrication, strict QA/QC and plant maintenance.</p>
+            <p class="mt-2 text-sm text-mid sm:text-base">To support critical energy, petrochemical, mining, and industrial infrastructure with precision engineering, strict QA/QC compliance, and zero harm.</p>
           </div>
         </div>
       </div>
@@ -367,14 +466,17 @@ const clients = [
           <span class="h-0.5 w-8 bg-flare" aria-hidden="true"></span>
           02 / Capabilities
         </div>
-        <h2 data-reveal class="font-display text-4xl font-extrabold leading-none sm:text-5xl lg:text-6xl">Core services</h2>
-        <p data-reveal class="mt-3 max-w-prose text-base font-medium text-ink/80 sm:mt-4 sm:text-lg">Shop and site work for refineries, tank farms, power, mining and process plants.</p>
+        <h2 data-reveal class="font-display text-4xl font-extrabold leading-none sm:text-5xl lg:text-6xl">Core capabilities &amp; services</h2>
+        <p data-reveal class="mt-3 max-w-2xl text-base font-medium text-ink/80 sm:mt-4 sm:text-lg">Certified fabrication, piping, and maintenance services supporting refineries, petrochem, mining, and industrial plants across Sohar and Oman.</p>
         <div class="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {services.map((s, i) => (
             <article data-reveal class="group flex flex-col border border-plate/80 border-t-4 border-t-ink bg-white/92 p-5 shadow-md backdrop-blur-md transition-[translate,border-color,box-shadow,background-color] duration-300 hover:-translate-y-1 hover:border-t-flare hover:bg-white hover:shadow-xl sm:p-7">
-              <span class="font-display text-2xl font-black tracking-wider text-flare">{String(i + 1).padStart(2, "0")}</span>
-              <h3 class="mt-1.5 font-display text-3xl font-extrabold leading-tight text-ink sm:mt-2">{s.t}</h3>
-              <p class="mt-2.5 text-sm text-mid sm:mt-3 sm:text-base">{s.d}</p>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-2xl font-black tracking-wider text-flare">{String(i + 1).padStart(2, "0")}</span>
+                {s.ar && <span class="text-xs font-semibold text-flare/90" dir="rtl">{s.ar}</span>}
+              </div>
+              <h3 class="mt-2 font-display text-2xl sm:text-3xl font-extrabold leading-tight text-ink">{s.t}</h3>
+              <p class="mt-2.5 text-sm text-mid sm:mt-3 sm:text-base leading-relaxed">{s.d}</p>
             </article>
           ))}
           <article data-reveal class="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-flare to-flare-deep p-6 text-white shadow-xl sm:p-7">
@@ -534,20 +636,29 @@ const clients = [
           <div data-reveal class="border border-white/15 border-t-4 border-t-flare bg-ink/90 p-5 shadow-lg backdrop-blur-sm sm:p-6">
             <h3 class="font-display text-2xl font-bold tracking-wide text-red-400">Phone</h3>
             <div class="mt-2 space-y-1">
-              {phones.map((p) => <a class="block text-base hover:underline sm:text-lg" href={p.href}>{p.label}</a>)}
+              {phones.map((p, idx) => (
+                <a class="block text-base hover:underline sm:text-lg font-mono font-medium" href={p.href}>
+                  {p.label} {idx === 0 ? <span class="text-xs font-sans text-emerald-400 font-normal">(Primary)</span> : ""}
+                </a>
+              ))}
             </div>
           </div>
           <div data-reveal class="border border-white/15 border-t-4 border-t-flare bg-ink/90 p-5 shadow-lg backdrop-blur-sm sm:p-6">
             <h3 class="font-display text-2xl font-bold tracking-wide text-red-400">Email</h3>
-            <a class="mt-2 block break-all text-base hover:underline sm:text-lg" href={`mailto:${email}`}>{email}</a>
+            <a class="mt-2 block break-all text-base hover:underline sm:text-lg font-mono" href={`mailto:${email}`}>{email}</a>
+            <p class="mt-1.5 text-xs text-white/60">Fast response for RFQs &amp; drawings</p>
           </div>
           <div data-reveal class="border border-white/15 border-t-4 border-t-flare bg-ink/90 p-5 shadow-lg backdrop-blur-sm sm:p-6">
-            <h3 class="font-display text-2xl font-bold tracking-wide text-red-400">Address</h3>
-            <p class="mt-2 text-base text-white/90 sm:text-lg">Liwa Industrial Area, Sohar, Sultanate of Oman</p>
+            <h3 class="font-display text-2xl font-bold tracking-wide text-red-400">Location</h3>
+            <p class="mt-2 text-base text-white/90 sm:text-lg leading-snug">Liwa Industrial Area, Near Sohar Port &amp; Freezone, Oman</p>
+            <p class="mt-1.5 text-xs text-emerald-400">Workshop &amp; Office (Same Facility)</p>
           </div>
           <div data-reveal class="border border-white/15 border-t-4 border-t-flare bg-ink/90 p-5 shadow-lg backdrop-blur-sm sm:p-6">
-            <h3 class="font-display text-2xl font-bold tracking-wide text-red-400">Map</h3>
-            <a class="mt-2 inline-flex items-center gap-1.5 text-base font-medium hover:underline sm:text-lg" href={map} target="_blank" rel="noopener">Open in Google Maps &rarr;</a>
+            <h3 class="font-display text-2xl font-bold tracking-wide text-red-400">Google Maps</h3>
+            <a class="mt-2 inline-flex items-center gap-1.5 text-base font-semibold text-emerald-400 hover:underline sm:text-lg" href={map} target="_blank" rel="noopener">
+              <span>View Verified Listing &rarr;</span>
+            </a>
+            <p class="mt-1.5 text-xs text-white/70">North Star Technical Services LLC</p>
           </div>
         </div>
       </div>
@@ -555,20 +666,23 @@ const clients = [
   </main>
 
   <footer class="border-t border-white/10 bg-[#14130a] py-6 text-xs text-[#a3a38f] sm:py-7 sm:text-sm">
-    <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-5 pr-16 sm:flex-row sm:items-center sm:px-6 sm:pr-24">
-      <span>&copy; {new Date().getFullYear()} North Star Technical Services LLC. Sohar, Sultanate of Oman.</span>
-      <a href="#top" class="text-xs font-semibold uppercase tracking-widest text-white/70 transition-colors hover:text-flare">Back to top &uarr;</a>
+    <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 pr-16 sm:flex-row sm:items-center sm:px-6 sm:pr-24">
+      <div class="flex flex-col gap-0.5">
+        <span>&copy; {new Date().getFullYear()} North Star Technical Services LLC (نورث ستار للخدمات الفنية ش.م.م). Sohar, Sultanate of Oman.</span>
+        <span class="text-[11px] text-[#a3a38f]/80">Serving Sohar Port &bull; Sohar Freezone &bull; Madayn &bull; Pre-Fabrication for Duqm, Barka, Nizwa &bull; All Oman</span>
+      </div>
+      <a href="#top" class="text-xs font-semibold uppercase tracking-widest text-white/70 transition-colors hover:text-flare shrink-0">Back to top &uarr;</a>
     </div>
   </footer>
 
   <div class="fixed bottom-4 right-3.5 z-50 flex flex-col items-end gap-2.5 sm:bottom-7 sm:right-7 sm:gap-3.5">
     <a
-      href={phones[1].href}
-      aria-label={`Call North Star Technical Services on ${phones[1].label}`}
+      href={phones[0].href}
+      aria-label={`Call North Star Technical Services on ${phones[0].label}`}
       class="group flex items-center"
     >
       <span class="pointer-events-none mr-3 hidden whitespace-nowrap rounded-full bg-ink px-3.5 py-2 text-xs font-semibold tracking-wide text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 sm:inline-block sm:translate-x-2">
-        Call {phones[1].label}
+        Call {phones[0].label}
       </span>
       <span class="relative flex h-11 w-11 items-center justify-center rounded-full bg-flare text-white shadow-xl ring-2 ring-white/90 transition-transform duration-200 group-hover:scale-110 group-hover:bg-flare-deep sm:h-15 sm:w-15">
         <svg class="h-5 w-5 fill-current sm:h-7 sm:w-7" viewBox="0 0 24 24" aria-hidden="true">

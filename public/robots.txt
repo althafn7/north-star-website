@@ -3,6 +3,8 @@ User-agent: *
 Allow: /
 Disallow: /workflow
 Disallow: /admin
+Disallow: /attendance
+Disallow: /accounts
 
 # Sitemap
 Sitemap: https://www.northstaroman.com/sitemap.xml

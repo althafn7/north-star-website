@@ -3,13 +3,13 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://www.northstaroman.com/</loc>
-    <lastmod>2026-11-24</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://www.northstaroman.com/og-image.jpg</image:loc>
-      <image:title>North Star Technical Services LLC - Sohar, Oman</image:title>
-      <image:caption>Mechanical Fabrication, ASME B31.3 Process Piping, API 650/653 Storage Tank Rehabilitation, and Plant Maintenance in Sohar, Sultanate of Oman</image:caption>
+      <image:title>North Star Technical Services LLC - Steel Fabrication &amp; Plant Maintenance Sohar, Oman</image:title>
+      <image:caption>Steel Fabrication, Mechanical Structures, Pipeline Jobs, ASME B31.3 Process Piping, Certified Welding, Structural Sand Blasting and Painting, API 650/653 Storage Tank Rehabilitation, and Plant Maintenance for Sohar Port, Freezone, Duqm, and all over Oman.</image:caption>
     </image:image>
     <image:image>
       <image:loc>https://www.northstaroman.com/logo.png</image:loc>
