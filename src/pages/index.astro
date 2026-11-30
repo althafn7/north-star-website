@@ -8,7 +8,7 @@ const phones = [
 const email = "info@northstaroman.com";
 const map = "https://maps.app.goo.gl/NDR6YhaPXzrMe7Zo9";
 const mapCid = "https://maps.google.com/?cid=15703554867746444663";
-const whatsapp = "https://wa.me/96897771508?text=Hello%20North%20Star%20Technical%20Services%2C%20I%20would%20like%20to%20inquire%20about%20your%20services.";
+const whatsapp = "https://wa.me/96897248330?text=Hello%20North%20Star%20Technical%20Services%2C%20I%20would%20like%20to%20inquire%20about%20your%20services.";
 const brochureUrl = ""; // Set to "/brochure.pdf" when uploaded
 const galleryUrl = "";  // Set to "/gallery" when photos are added
 
@@ -636,17 +636,22 @@ const clients = [
         <div class="mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
           <div data-reveal class="border border-white/15 border-t-4 border-t-flare bg-ink/90 p-5 shadow-lg backdrop-blur-sm sm:p-6">
             <h3 class="font-display text-2xl font-bold tracking-wide text-red-400">Phone</h3>
-            <div class="mt-2 space-y-1">
-              {phones.map((p, idx) => (
-                <a class="block text-base hover:underline sm:text-lg font-mono font-medium" href={p.href}>
-                  {p.label} {idx === 0 ? <span class="text-xs font-sans text-emerald-400 font-normal">(Primary)</span> : ""}
+            <div class="mt-2 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <a class="text-base hover:underline sm:text-lg font-mono font-medium" href={phones[0].href}>{phones[0].label}</a>
+                <span class="text-xs font-sans text-emerald-400 font-normal">(Primary)</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <a class="text-base hover:underline sm:text-lg font-mono font-medium" href={phones[1].href}>{phones[1].label}</a>
+                <a class="text-xs font-sans text-[#25D366] font-normal hover:underline inline-flex items-center gap-1" href={whatsapp} target="_blank" rel="noopener noreferrer">
+                  <span>(WhatsApp)</span>
                 </a>
-              ))}
+              </div>
             </div>
           </div>
           <div data-reveal class="border border-white/15 border-t-4 border-t-flare bg-ink/90 p-5 shadow-lg backdrop-blur-sm sm:p-6">
             <h3 class="font-display text-2xl font-bold tracking-wide text-red-400">Email</h3>
-            <a class="mt-2 block break-all text-base hover:underline sm:text-lg font-mono" href={`mailto:${email}`}>{email}</a>
+            <a class="mt-2 block truncate text-sm sm:text-base lg:text-lg hover:underline font-mono" href={`mailto:${email}`} title={email}>{email}</a>
             <p class="mt-1.5 text-xs text-white/60">Fast response for RFQs &amp; drawings</p>
           </div>
           <div data-reveal class="border border-white/15 border-t-4 border-t-flare bg-ink/90 p-5 shadow-lg backdrop-blur-sm sm:p-6">
