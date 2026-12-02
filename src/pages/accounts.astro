@@ -700,18 +700,29 @@ import "../styles/global.css";
             <!-- Dynamically populated item rows -->
           </div>
 
-          <div id="modal-txn-items-footer" class="mt-2.5 hidden flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px]">
-            <div class="text-white/70">
-              Items Subtotal: <strong id="modal-items-subtotal" class="font-mono text-amber-300">OMR 0.000</strong>
+          <div id="modal-txn-items-footer" class="mt-2.5 hidden flex-col gap-2 border-t border-white/10 pt-2.5 text-[11px]">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-3 text-white/70">
+                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/15 bg-[#161920] px-2 py-1 text-[10.5px] font-semibold text-white/85 hover:border-amber-400/50">
+                  <input type="checkbox" id="modal-items-vat-toggle" checked class="h-3.5 w-3.5 accent-amber-500 cursor-pointer" />
+                  <span>+ 5% VAT</span>
+                </label>
+                <span>Subtotal: <strong id="modal-items-subtotal" class="font-mono text-white">OMR 0.000</strong></span>
+                <span>VAT: <strong id="modal-items-vat" class="font-mono text-amber-300">OMR 0.000</strong></span>
+                <span>Items Total: <strong id="modal-items-grand-total" class="font-mono font-bold text-emerald-300">OMR 0.000</strong></span>
+              </div>
+              <button
+                type="button"
+                id="btn-apply-items-total"
+                class="rounded-sm border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[10.5px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/30"
+                title="Set Tax Amount and Voucher Amount to match the Items Total (incl. VAT)"
+              >
+                Sync Amount &amp; Tax
+              </button>
             </div>
-            <button
-              type="button"
-              id="btn-apply-items-total"
-              class="rounded-sm border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/30"
-              title="Copy the items subtotal into the Amount (OMR) field above"
-            >
-              Use Subtotal as Amount
-            </button>
+            <div id="modal-items-match-pill" class="text-[10.5px] font-medium">
+              <!-- Live comparison with typed Amount (OMR) -->
+            </div>
           </div>
         </div>
 
@@ -920,9 +931,17 @@ import "../styles/global.css";
               <tbody id="slip-items-body" class="divide-y divide-black/15">
               </tbody>
               <tfoot>
-                <tr class="border-t border-black/40 bg-gray-50 font-bold">
-                  <td colspan="5" class="py-1.5 px-2 text-right text-[10px] uppercase text-gray-600">Items Subtotal</td>
-                  <td id="slip-items-subtotal" class="py-1.5 px-2.5 text-right font-mono text-black">OMR 0.000</td>
+                <tr class="border-t border-black/40 bg-gray-50 font-semibold">
+                  <td colspan="5" class="py-1 px-2 text-right text-[10px] uppercase text-gray-600">Items Subtotal</td>
+                  <td id="slip-items-subtotal" class="py-1 px-2.5 text-right font-mono text-black">OMR 0.000</td>
+                </tr>
+                <tr id="slip-items-vat-row" class="hidden border-t border-black/20 bg-gray-50 font-semibold">
+                  <td colspan="5" class="py-1 px-2 text-right text-[10px] uppercase text-gray-600">VAT (5%)</td>
+                  <td id="slip-items-vat" class="py-1 px-2.5 text-right font-mono text-black">OMR 0.000</td>
+                </tr>
+                <tr class="border-t border-black/40 bg-gray-100 font-bold">
+                  <td colspan="5" class="py-1.5 px-2 text-right text-[10px] uppercase text-black">Items Total</td>
+                  <td id="slip-items-grand-total" class="py-1.5 px-2.5 text-right font-mono text-black">OMR 0.000</td>
                 </tr>
               </tfoot>
             </table>
@@ -1718,6 +1737,7 @@ import "../styles/global.css";
     // Modal Operations & Optional Items List
     let currentModalTxnItems = [];
     let amountAutoSyncedFromItems = false;
+    let vatAutoSyncedFromItems = false;
 
     function getCleanModalItems() {
       return currentModalTxnItems
@@ -1732,18 +1752,48 @@ import "../styles/global.css";
         .filter((it) => it.name || it.qty > 0 || it.unitPrice > 0);
     }
 
-    function updateModalTxnItemsSummary(syncAmountIfAuto = false) {
-      const countBadge = document.getElementById("modal-items-count-badge");
-      const subtotalEl = document.getElementById("modal-items-subtotal");
-      const footerEl = document.getElementById("modal-txn-items-footer");
-      const listEl = document.getElementById("modal-txn-items-list");
-      const amountInput = document.getElementById("form-txn-amount");
-
+    function getModalItemsTotals() {
       const subtotal = currentModalTxnItems.reduce((sum, it) => {
         const q = parseFloat(it.qty) || 0;
         const p = parseFloat(it.unitPrice) || 0;
         return sum + Math.round(q * p * 1000) / 1000;
       }, 0);
+      const vatToggle = document.getElementById("modal-items-vat-toggle");
+      const taxInput = document.getElementById("form-txn-taxamt");
+      const applyVat = vatToggle ? vatToggle.checked : true;
+      let vatAmt = 0;
+      if (vatAutoSyncedFromItems) {
+        vatAmt = applyVat ? Math.round(subtotal * 0.05 * 1000) / 1000 : 0;
+      } else {
+        vatAmt = parseFloat(taxInput?.value) || 0;
+      }
+      const roundedSub = Math.round(subtotal * 1000) / 1000;
+      const roundedVat = Math.round(vatAmt * 1000) / 1000;
+      const grandTotal = Math.round((roundedSub + roundedVat) * 1000) / 1000;
+      return { subtotal: roundedSub, vatAmt: roundedVat, grandTotal, applyVat };
+    }
+
+    function updateModalTxnItemsSummary(syncInputsIfAuto = false) {
+      const countBadge = document.getElementById("modal-items-count-badge");
+      const subtotalEl = document.getElementById("modal-items-subtotal");
+      const vatEl = document.getElementById("modal-items-vat");
+      const grandTotalEl = document.getElementById("modal-items-grand-total");
+      const matchPill = document.getElementById("modal-items-match-pill");
+      const footerEl = document.getElementById("modal-txn-items-footer");
+      const listEl = document.getElementById("modal-txn-items-list");
+      const amountInput = document.getElementById("form-txn-amount");
+      const taxInput = document.getElementById("form-txn-taxamt");
+
+      const { subtotal, vatAmt, grandTotal } = getModalItemsTotals();
+
+      if (syncInputsIfAuto) {
+        if (vatAutoSyncedFromItems && taxInput) {
+          taxInput.value = currentModalTxnItems.length > 0 ? vatAmt.toFixed(3) : "";
+        }
+        if (amountAutoSyncedFromItems && amountInput) {
+          amountInput.value = currentModalTxnItems.length > 0 && grandTotal > 0 ? grandTotal.toFixed(3) : "";
+        }
+      }
 
       if (countBadge) {
         if (currentModalTxnItems.length > 0) {
@@ -1772,9 +1822,24 @@ import "../styles/global.css";
       if (subtotalEl) {
         subtotalEl.textContent = `OMR ${subtotal.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`;
       }
+      if (vatEl) {
+        vatEl.textContent = `OMR ${vatAmt.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`;
+      }
+      if (grandTotalEl) {
+        grandTotalEl.textContent = `OMR ${grandTotal.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`;
+      }
 
-      if (syncAmountIfAuto && amountAutoSyncedFromItems && amountInput && currentModalTxnItems.length > 0) {
-        amountInput.value = subtotal > 0 ? subtotal.toFixed(3) : "";
+      if (matchPill && currentModalTxnItems.length > 0) {
+        const typedAmt = parseFloat(amountInput?.value) || 0;
+        const diff = Math.round((grandTotal - typedAmt) * 1000) / 1000;
+        if (Math.abs(diff) < 0.002) {
+          matchPill.innerHTML = `<span class="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300 border border-emerald-500/30">✔ Matches Expense Amount (OMR ${typedAmt.toFixed(3)})</span>`;
+        } else {
+          const sign = diff > 0 ? "+" : "";
+          matchPill.innerHTML = `<span class="inline-flex items-center gap-1 rounded bg-amber-500/15 px-2 py-0.5 text-amber-300 border border-amber-500/30">⚠ Expense Amount is OMR ${typedAmt.toFixed(3)} (Diff vs Items + VAT: ${sign}${diff.toFixed(3)} OMR)</span>`;
+        }
+      } else if (matchPill) {
+        matchPill.innerHTML = "";
       }
     }
 
@@ -1865,6 +1930,9 @@ import "../styles/global.css";
 
       currentModalTxnItems = [];
       amountAutoSyncedFromItems = true;
+      vatAutoSyncedFromItems = true;
+      const vatToggle = document.getElementById("modal-items-vat-toggle");
+      if (vatToggle) vatToggle.checked = true;
       renderModalTxnItems();
 
       const modal = document.getElementById("txn-modal");
@@ -1918,6 +1986,18 @@ import "../styles/global.css";
 
       currentModalTxnItems = Array.isArray(r.items) ? JSON.parse(JSON.stringify(r.items)) : [];
       amountAutoSyncedFromItems = !(Number(r.amount) > 0);
+      vatAutoSyncedFromItems = !(Number(r.taxAmount) > 0);
+      const vatToggle = document.getElementById("modal-items-vat-toggle");
+      if (vatToggle) {
+        if (currentModalTxnItems.length > 0) {
+          const itemsSub = currentModalTxnItems.reduce((s, it) => s + ((parseFloat(it.qty) || 0) * (parseFloat(it.unitPrice) || 0)), 0);
+          vatToggle.checked = r.itemsIncludeVat !== undefined
+            ? !!r.itemsIncludeVat
+            : (Number(r.taxAmount) > 0 || Math.abs((Number(r.amount) || 0) - itemsSub * 1.05) < 0.01);
+        } else {
+          vatToggle.checked = true;
+        }
+      }
       renderModalTxnItems();
 
       const modal = document.getElementById("txn-modal");
@@ -2080,6 +2160,9 @@ import "../styles/global.css";
       const slipItemsBody = document.getElementById("slip-items-body");
       const slipItemsCount = document.getElementById("slip-items-count");
       const slipItemsSubtotal = document.getElementById("slip-items-subtotal");
+      const slipItemsVatRow = document.getElementById("slip-items-vat-row");
+      const slipItemsVat = document.getElementById("slip-items-vat");
+      const slipItemsGrandTotal = document.getElementById("slip-items-grand-total");
       const rItems = Array.isArray(r.items) ? r.items : [];
       if (slipItemsSec && slipItemsBody) {
         if (rItems.length > 0) {
@@ -2102,8 +2185,21 @@ import "../styles/global.css";
               </tr>
             `;
           }).join("");
+          const itemTaxAmt = Number(r.taxAmount) || 0;
+          const itemsGrand = Math.round((itemsSub + itemTaxAmt) * 1000) / 1000;
           if (slipItemsSubtotal) {
             slipItemsSubtotal.textContent = "OMR " + itemsSub.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+          }
+          if (slipItemsVatRow && slipItemsVat) {
+            if (itemTaxAmt > 0) {
+              slipItemsVatRow.classList.remove("hidden");
+              slipItemsVat.textContent = "OMR " + itemTaxAmt.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+            } else {
+              slipItemsVatRow.classList.add("hidden");
+            }
+          }
+          if (slipItemsGrandTotal) {
+            slipItemsGrandTotal.textContent = "OMR " + itemsGrand.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
           }
         } else {
           slipItemsSec.classList.add("hidden");
@@ -2612,10 +2708,27 @@ import "../styles/global.css";
       const modalTxnItemsList = document.getElementById("modal-txn-items-list");
       const btnApplyItemsTotal = document.getElementById("btn-apply-items-total");
       const formAmountInput = document.getElementById("form-txn-amount");
+      const formTaxInput = document.getElementById("form-txn-taxamt");
+      const modalItemsVatToggle = document.getElementById("modal-items-vat-toggle");
 
       if (formAmountInput) {
         formAmountInput.addEventListener("input", () => {
           amountAutoSyncedFromItems = formAmountInput.value.trim() === "";
+          updateModalTxnItemsSummary(false);
+        });
+      }
+
+      if (formTaxInput) {
+        formTaxInput.addEventListener("input", () => {
+          vatAutoSyncedFromItems = formTaxInput.value.trim() === "";
+          updateModalTxnItemsSummary(true);
+        });
+      }
+
+      if (modalItemsVatToggle) {
+        modalItemsVatToggle.addEventListener("change", () => {
+          vatAutoSyncedFromItems = true;
+          updateModalTxnItemsSummary(true);
         });
       }
 
@@ -2628,6 +2741,7 @@ import "../styles/global.css";
             unitPrice: ""
           });
           renderModalTxnItems();
+          updateModalTxnItemsSummary(true);
           const lastNameInput = modalTxnItemsList?.querySelector(`input[data-item-idx="${currentModalTxnItems.length - 1}"][data-item-field="name"]`);
           if (lastNameInput) lastNameInput.focus();
         });
@@ -2668,15 +2782,15 @@ import "../styles/global.css";
 
       if (btnApplyItemsTotal) {
         btnApplyItemsTotal.addEventListener("click", () => {
-          const subtotal = currentModalTxnItems.reduce((sum, it) => {
-            const q = parseFloat(it.qty) || 0;
-            const p = parseFloat(it.unitPrice) || 0;
-            return sum + Math.round(q * p * 1000) / 1000;
-          }, 0);
+          const { vatAmt, grandTotal } = getModalItemsTotals();
+          if (formTaxInput) {
+            formTaxInput.value = vatAmt.toFixed(3);
+          }
           if (formAmountInput) {
-            formAmountInput.value = subtotal.toFixed(3);
+            formAmountInput.value = grandTotal.toFixed(3);
             amountAutoSyncedFromItems = true;
           }
+          updateModalTxnItemsSummary(false);
         });
       }
 
@@ -2707,6 +2821,14 @@ import "../styles/global.css";
           const vatNo = document.getElementById("form-txn-vatno").value.trim();
           const taxAmt = parseFloat(document.getElementById("form-txn-taxamt").value) || 0;
           const itemsVal = getCleanModalItems();
+          const itemTotals = getModalItemsTotals();
+
+          if (itemsVal.length > 0 && Math.abs(itemTotals.grandTotal - amt) >= 0.005) {
+            const ok = confirm(
+              `Items Total (${itemTotals.applyVat ? "incl. 5% VAT" : "no VAT"}) is OMR ${itemTotals.grandTotal.toFixed(3)}, while Expense Amount is OMR ${amt.toFixed(3)}.\n\nSave anyway? (Click Cancel to adjust or click "Sync Amount & Tax")`
+            );
+            if (!ok) return;
+          }
 
           const user = getActiveUser();
           const isSuresh = user === "suresh";
@@ -2738,8 +2860,10 @@ import "../styles/global.css";
               };
               if (itemsVal.length > 0) {
                 updatedRecord.items = itemsVal;
+                updatedRecord.itemsIncludeVat = itemTotals.applyVat;
               } else {
                 delete updatedRecord.items;
+                delete updatedRecord.itemsIncludeVat;
               }
               records[targetIdx] = updatedRecord;
             }
@@ -2767,6 +2891,7 @@ import "../styles/global.css";
             };
             if (itemsVal.length > 0) {
               newRecord.items = itemsVal;
+              newRecord.itemsIncludeVat = itemTotals.applyVat;
             }
             records.unshift(newRecord);
             selectedYear = String(yr);
