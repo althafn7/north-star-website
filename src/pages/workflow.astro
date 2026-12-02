@@ -336,6 +336,17 @@ import "../styles/global.css";
           </select>
 
           <select
+            id="filter-payment"
+            class="border border-white/15 bg-[#161920] px-3 py-2 text-xs text-white/80 focus:border-flare focus:outline-none"
+            title="Filter by invoice payment status"
+          >
+            <option value="ALL">All Payment Statuses</option>
+            <option value="Not Received">Payment: Not Received</option>
+            <option value="Received">Payment: Received</option>
+            <option value="Partial">Payment: Partial</option>
+          </select>
+
+          <select
             id="sort-date"
             class="border border-white/15 bg-[#161920] px-3 py-2 text-xs text-white/80 focus:border-flare focus:outline-none"
             title="Sort quotes by date"
@@ -369,19 +380,20 @@ import "../styles/global.css";
           <table class="w-full text-left text-xs">
             <thead class="border-b border-white/15 bg-[#1a1e27] text-[10.5px] font-bold uppercase tracking-wider text-white/70 shadow-sm">
               <tr>
-                <th id="th-sort-date" class="w-[105px] cursor-pointer select-none py-2.5 pl-2 pr-1 transition-colors hover:text-flare" title="Click to sort by date">
+                <th id="th-sort-date" class="w-[100px] cursor-pointer select-none py-2.5 pl-2 pr-1 transition-colors hover:text-flare" title="Click to sort by date">
                   <span class="inline-flex items-center gap-1">
                     <span>Ref &amp; Date</span>
                     <span id="sort-indicator" class="text-xs text-flare font-bold">▼</span>
                   </span>
                 </th>
                 <th class="w-[55px] px-1 py-2.5">Client</th>
-                <th class="px-2 py-2.5">Job / Scope Description</th>
-                <th class="w-[95px] px-1 py-2.5">Quote Total</th>
-                <th class="w-[95px] px-1 py-2.5">Status</th>
-                <th class="w-[100px] px-1 py-2.5">PO Details</th>
-                <th class="w-[88px] px-1 py-2.5">Work Progress</th>
-                <th class="w-[98px] px-1 py-2.5">Invoicing</th>
+                <th class="w-[180px] max-w-[200px] px-1.5 py-2.5">Job / Scope Description</th>
+                <th class="w-[90px] px-1 py-2.5">Quote Total</th>
+                <th class="w-[88px] px-1 py-2.5">Status</th>
+                <th class="w-[95px] px-1 py-2.5">PO Details</th>
+                <th class="w-[86px] px-1 py-2.5">Work Progress</th>
+                <th class="w-[95px] px-1 py-2.5">Invoicing</th>
+                <th class="w-[112px] px-1 py-2.5">Payment Status</th>
                 <th class="w-[125px] min-w-[125px] py-2.5 pl-1 pr-1 text-left">Actions</th>
               </tr>
             </thead>
@@ -473,9 +485,12 @@ import "../styles/global.css";
 
         <!-- 3. Work Execution & Invoices -->
         <div class="rounded border border-white/10 bg-[#0f1115] p-3.5 sm:p-4">
-          <div class="flex items-center justify-between border-b border-white/10 pb-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
             <span class="font-bold uppercase tracking-wider text-white/70 text-[11px]">3. Execution &amp; Invoices</span>
-            <div id="view-work-badge"></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="view-work-badge"></div>
+              <div id="view-payment-badge"></div>
+            </div>
           </div>
           <div id="view-invoices-summary" class="mt-3">
             <!-- Populated dynamically -->
@@ -659,7 +674,7 @@ import "../styles/global.css";
         <!-- Section 3: Execution & Invoicing -->
         <div>
           <h3 class="border-b border-white/10 pb-1.5 text-xs font-bold uppercase tracking-wider text-white/80">3. Work Execution &amp; Invoicing</h3>
-          <div class="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div class="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <div>
               <label for="form-work-status" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Work Progress</label>
               <select id="form-work-status" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-flare focus:outline-none">
@@ -672,6 +687,15 @@ import "../styles/global.css";
             <div>
               <label for="form-completed-date" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Completion Date</label>
               <input type="date" id="form-completed-date" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-flare focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="form-payment-status" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Payment Status</label>
+              <select id="form-payment-status" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-flare focus:outline-none">
+                <option value="Not Received">Not Received</option>
+                <option value="Received">Received</option>
+                <option value="Partial" disabled hidden>Partial (Mixed)</option>
+              </select>
             </div>
           </div>
 
@@ -2574,6 +2598,7 @@ import "../styles/global.css";
     const searchInput = document.getElementById("search-input");
     const filterStatus = document.getElementById("filter-status");
     const filterWork = document.getElementById("filter-work");
+    const filterPayment = document.getElementById("filter-payment");
     const sortDate = document.getElementById("sort-date");
     const thSortDate = document.getElementById("th-sort-date");
     const sortIndicator = document.getElementById("sort-indicator");
@@ -2964,6 +2989,108 @@ import "../styles/global.css";
       }
     }
 
+    function getNormalizedInvoices(r) {
+      const isDirect = r.entryType === "DIRECT" || r.poNumber === "Direct (No PO)" || (r.ref && (r.ref.startsWith("INV") || r.ref.includes("DIR")));
+      if (Array.isArray(r.invoices) && r.invoices.length > 0) {
+        return r.invoices;
+      }
+      if (r.invoiceDate || r.invoiceNum) {
+        return [{
+          invNum: r.invoiceNum || "Inv",
+          invDate: r.invoiceDate || "",
+          invAmt: Number(r.poTotalAmt || r.poAmt || r.totalAmt) || 0,
+          remarks: "Full Invoice",
+          paymentStatus: r.paymentStatus || "Not Received"
+        }];
+      }
+      if (isDirect) {
+        return [{
+          invNum: r.ref || "Direct Inv",
+          invDate: r.quoteDate || "",
+          invAmt: Number(r.totalAmt || r.quoteAmt) || 0,
+          remarks: "Direct Invoice",
+          paymentStatus: r.paymentStatus || "Not Received"
+        }];
+      }
+      return [];
+    }
+
+    function getRecordPaymentSummary(r) {
+      const invs = getNormalizedInvoices(r);
+      if (invs.length === 0) {
+        return { status: "NONE", receivedCount: 0, totalCount: 0, receivedAmt: 0, totalAmt: 0 };
+      }
+      let receivedCount = 0;
+      let receivedAmt = 0;
+      let totalAmt = 0;
+      invs.forEach((inv) => {
+        const amt = Number(inv.invAmt) || 0;
+        totalAmt += amt;
+        const invPayStatus = inv.paymentStatus || r.paymentStatus || "Not Received";
+        if (invPayStatus === "Received") {
+          receivedCount++;
+          receivedAmt += amt;
+        }
+      });
+      let status = "Not Received";
+      if (receivedCount === invs.length) {
+        status = "Received";
+      } else if (receivedCount > 0) {
+        status = "Partial";
+      }
+      return { status, receivedCount, totalCount: invs.length, receivedAmt, totalAmt };
+    }
+
+    function getPaymentStatusBadge(status, summary = null) {
+      if (status === "Received") {
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Received
+        </span>`;
+      }
+      if (status === "Partial") {
+        const label = summary ? `Partial (${summary.receivedCount}/${summary.totalCount})` : "Partial";
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300 ring-1 ring-amber-500/30">
+          <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span> ${label}
+        </span>`;
+      }
+      if (status === "Not Received") {
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-300 ring-1 ring-red-500/30">
+          <span class="h-1.5 w-1.5 rounded-full bg-red-400"></span> Not Received
+        </span>`;
+      }
+      return `<span class="text-white/30 text-[10px]">—</span>`;
+    }
+
+    function getPaymentStatusCell(r) {
+      const summary = getRecordPaymentSummary(r);
+      if (summary.status === "NONE") {
+        return `<span class="text-white/25 text-[10.5px]">—</span>`;
+      }
+
+      let selectTone = "border-red-500/40 bg-red-500/15 text-red-300";
+      if (summary.status === "Received") {
+        selectTone = "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+      } else if (summary.status === "Partial") {
+        selectTone = "border-amber-500/40 bg-amber-500/15 text-amber-300";
+      }
+
+      return `
+        <div>
+          <select
+            onchange="window._updatePaymentStatus('${r.id}', this.value)"
+            aria-label="Payment status for ${escapeHtml(r.ref || 'invoice')}"
+            class="w-full cursor-pointer rounded-sm border px-1.5 py-1 text-[10px] font-semibold focus:outline-none ${selectTone}"
+            title="Click to change payment status (Received / Not Received)"
+          >
+            ${summary.status === "Partial" ? `<option value="Partial" disabled selected class="bg-[#161920] text-amber-300">Partial (${summary.receivedCount}/${summary.totalCount})</option>` : ""}
+            <option value="Not Received" ${summary.status === "Not Received" ? "selected" : ""} class="bg-[#161920] text-red-300">Not Received</option>
+            <option value="Received" ${summary.status === "Received" ? "selected" : ""} class="bg-[#161920] text-emerald-300">✔ Received</option>
+          </select>
+          ${summary.status === "Partial" ? `<span class="mt-0.5 block font-mono text-[8.5px] text-amber-300/80">Paid: OMR ${fmtOmr(summary.receivedAmt)}</span>` : ""}
+        </div>
+      `;
+    }
+
     // Render Metrics & Table
     function render() {
       // 0. Update Year Category Tabs
@@ -2981,6 +3108,8 @@ import "../styles/global.css";
       let pendingCount = 0;
       let invoicedTotal = 0;
       let invoicedCount = 0;
+      let receivedInvCount = 0;
+      let pendingInvCount = 0;
 
       metricPool.forEach((r) => {
         const qTot = Number(r.totalAmt || r.quoteAmt) || 0;
@@ -2996,14 +3125,17 @@ import "../styles/global.css";
           pendingVal += qTot;
           pendingCount++;
         }
-        const invs = Array.isArray(r.invoices) && r.invoices.length > 0
-          ? r.invoices
-          : (r.invoiceDate || r.invoiceNum || isDirect ? [{ invAmt: pTot > 0 ? pTot : qTot }] : []);
+        const invs = getNormalizedInvoices(r);
 
         if (invs.length > 0) {
           const invSum = invs.reduce((sum, i) => sum + (Number(i.invAmt) || 0), 0);
           invoicedTotal += invSum;
           invoicedCount += invs.length;
+          invs.forEach((i) => {
+            const pSt = i.paymentStatus || r.paymentStatus || "Not Received";
+            if (pSt === "Received") receivedInvCount++;
+            else pendingInvCount++;
+          });
         }
       });
 
@@ -3015,12 +3147,13 @@ import "../styles/global.css";
       metricPendingCount.textContent = pendingCount;
       metricPendingVal.textContent = `OMR ${fmtOmr(pendingVal)} incl. VAT`;
       metricInvoicedTotal.textContent = fmtOmr(invoicedTotal);
-      metricInvoicedCount.textContent = `${invoicedCount} invoice(s) submitted`;
+      metricInvoicedCount.textContent = `${invoicedCount} inv(s) • ${receivedInvCount} received, ${pendingInvCount} pending`;
 
       // 2. Filter records
       const q = searchInput.value.trim().toLowerCase();
       const statusF = filterStatus.value;
       const workF = filterWork.value;
+      const paymentF = filterPayment ? filterPayment.value : "ALL";
       const sortD = sortDate ? sortDate.value : "NEWEST";
 
       let filtered = records.filter((r) => {
@@ -3029,11 +3162,13 @@ import "../styles/global.css";
         const matchesStatus = statusF === "ALL" 
           ? true 
           : (statusF === "INVOICED" 
-              ? ((Array.isArray(r.invoices) && r.invoices.length > 0) || !!r.invoiceNum || isDirect)
+              ? getNormalizedInvoices(r).length > 0
               : (statusF === "DIRECT"
                   ? isDirect
                   : r.status === statusF));
         const matchesWork = workF === "ALL" || r.workStatus === workF;
+        const paySummary = getRecordPaymentSummary(r);
+        const matchesPayment = paymentF === "ALL" || paySummary.status === paymentF;
         const matchesQuery =
           !q ||
           (r.client && r.client.toLowerCase().includes(q)) ||
@@ -3043,7 +3178,7 @@ import "../styles/global.css";
           (r.invoiceNum && r.invoiceNum.toLowerCase().includes(q)) ||
           (Array.isArray(r.invoices) && r.invoices.some(i => (i.invNum && i.invNum.toLowerCase().includes(q)) || (i.remarks && i.remarks.toLowerCase().includes(q))));
 
-        return matchesYear && matchesStatus && matchesWork && matchesQuery;
+        return matchesYear && matchesStatus && matchesWork && matchesPayment && matchesQuery;
       });
 
       // Sort by Quote Date (Newest to Oldest vs Oldest to Newest)
@@ -3079,7 +3214,7 @@ import "../styles/global.css";
             return `
         <tr class="transition-colors hover:bg-white/[0.03]">
           <!-- Ref & Date -->
-          <td class="w-[105px] py-2 pl-2 pr-1">
+          <td class="w-[100px] py-2 pl-2 pr-1">
             <div class="flex items-center gap-1">
               <button
                 type="button"
@@ -3102,8 +3237,8 @@ import "../styles/global.css";
           </td>
 
           <!-- Scope -->
-          <td class="px-2 py-2">
-            <p class="line-clamp-2 text-[10.5px] leading-snug text-white/80" title="${r.scope || ""}">${r.scope || "—"}</p>
+          <td class="w-[180px] max-w-[200px] px-1.5 py-2">
+            <p class="line-clamp-2 max-w-[190px] break-words text-[10.5px] leading-snug text-white/80" title="${escapeHtml(r.scope || "")}">${escapeHtml(r.scope || "—")}</p>
             ${(Array.isArray(r.documents) && r.documents.length > 0) ? `
               <div class="mt-1 flex flex-wrap items-center gap-1">
                 ${r.documents.map(d => `
@@ -3114,7 +3249,7 @@ import "../styles/global.css";
                     title="${escapeHtml(d.name)}${d.notes ? ' • ' + escapeHtml(d.notes) : ''}"
                   >
                     <span>📎</span>
-                    <span class="max-w-[110px] truncate">${escapeHtml(d.category || d.name)}</span>
+                    <span class="max-w-[90px] truncate">${escapeHtml(d.category || d.name)}</span>
                   </button>
                 `).join('')}
               </div>
@@ -3122,19 +3257,19 @@ import "../styles/global.css";
           </td>
 
           <!-- Quoted / Invoiced Total & VAT Breakdown -->
-          <td class="w-[95px] whitespace-nowrap px-1 py-2">
+          <td class="w-[90px] whitespace-nowrap px-1 py-2">
             <span class="font-mono font-bold text-white text-[10.5px]">OMR ${fmtOmr(r.totalAmt || r.quoteAmt)}</span>
             <span class="mt-0.5 block font-mono text-[9px] text-white/60">${isDirect ? 'Taxable:' : 'Base:'} ${fmtOmr(r.basicAmt || (r.totalAmt ? r.totalAmt / 1.05 : 0))}</span>
             <span class="block font-mono text-[9px] text-amber-300/80">VAT: ${fmtOmr(r.vatAmt || (r.totalAmt ? r.totalAmt - (r.totalAmt / 1.05) : 0))}</span>
           </td>
 
           <!-- Approval Status -->
-          <td class="w-[95px] whitespace-nowrap px-1 py-2">
+          <td class="w-[88px] whitespace-nowrap px-1 py-2">
             ${getStatusBadge(r.status, isDirect ? "DIRECT" : (r.entryType || ""))}
           </td>
 
           <!-- PO Details (Option A) -->
-          <td class="w-[100px] whitespace-nowrap px-1 py-2">
+          <td class="w-[95px] whitespace-nowrap px-1 py-2">
             ${
               isDirect
                 ? `<span class="inline-block rounded bg-cyan-500/10 px-1.5 py-0.5 text-[9.5px] font-semibold text-cyan-300 border border-cyan-500/20">Direct (No PO)</span>
@@ -3154,14 +3289,19 @@ import "../styles/global.css";
           </td>
 
           <!-- Work Progress -->
-          <td class="w-[88px] whitespace-nowrap px-1 py-2">
+          <td class="w-[86px] whitespace-nowrap px-1 py-2">
             <div class="text-[10.5px]">${getWorkBadge(r.workStatus)}</div>
             ${r.completionDate ? `<span class="block text-[9.5px] text-white/50">Done: ${fmtDate(r.completionDate)}</span>` : ""}
           </td>
 
           <!-- Invoicing (Multi-Invoice Support) -->
-          <td class="w-[98px] whitespace-nowrap px-1 py-2">
+          <td class="w-[95px] whitespace-nowrap px-1 py-2">
             ${getInvoicingCell(r)}
+          </td>
+
+          <!-- Payment Status -->
+          <td class="w-[112px] whitespace-nowrap px-1 py-2">
+            ${getPaymentStatusCell(r)}
           </td>
 
           <!-- Actions -->
@@ -3208,13 +3348,7 @@ import "../styles/global.css";
     // Helper to render Invoicing column in main table
     function getInvoicingCell(r) {
       const isDirect = r.entryType === 'DIRECT' || r.poNumber === 'Direct (No PO)' || (r.ref && (r.ref.startsWith('INV') || r.ref.includes('DIR')));
-      const invs = Array.isArray(r.invoices) && r.invoices.length > 0
-        ? r.invoices
-        : (r.invoiceDate || r.invoiceNum
-            ? [{ invNum: r.invoiceNum || "Inv", invDate: r.invoiceDate || "", invAmt: Number(r.poTotalAmt || r.poAmt || r.totalAmt) || 0, remarks: "Full Invoice" }]
-            : (isDirect
-                ? [{ invNum: r.ref || "Direct Inv", invDate: r.quoteDate || "", invAmt: Number(r.totalAmt || r.quoteAmt) || 0, remarks: "Direct Invoice" }]
-                : []));
+      const invs = getNormalizedInvoices(r);
 
       if (invs.length === 0) {
         return `<span class="text-white/30 text-[10.5px]">Not Invoiced</span>`;
@@ -3253,6 +3387,23 @@ import "../styles/global.css";
     const modalInvTotal = document.getElementById("modal-inv-total");
     const modalInvPoTarget = document.getElementById("modal-inv-po-target");
     const modalInvBalancePill = document.getElementById("modal-inv-balance-pill");
+    const formPaymentStatus = document.getElementById("form-payment-status");
+
+    function syncFormPaymentStatusFromInvoices(fallback = "Not Received") {
+      if (!formPaymentStatus) return;
+      if (currentModalInvoices.length === 0) {
+        formPaymentStatus.value = fallback === "Received" ? "Received" : "Not Received";
+        return;
+      }
+      const receivedCount = currentModalInvoices.filter((inv) => (inv.paymentStatus || "Not Received") === "Received").length;
+      if (receivedCount === currentModalInvoices.length) {
+        formPaymentStatus.value = "Received";
+      } else if (receivedCount === 0) {
+        formPaymentStatus.value = "Not Received";
+      } else {
+        formPaymentStatus.value = "Partial";
+      }
+    }
 
     function updateModalInvoiceSummary() {
       if (!modalInvTotal || !modalInvPoTarget || !modalInvBalancePill) return;
@@ -3285,26 +3436,37 @@ import "../styles/global.css";
       } else {
         modalNoInvoices.classList.add("hidden");
         currentModalInvoices.forEach((inv, idx) => {
+          const invPayStatus = inv.paymentStatus || "Not Received";
+          const payBorder = invPayStatus === "Received"
+            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+            : "border-red-500/40 bg-red-500/10 text-red-300";
           const row = document.createElement("div");
           row.className = "grid grid-cols-12 gap-2 items-center bg-[#0f1115] p-2.5 rounded border border-white/10";
           row.innerHTML = `
-            <div class="col-span-12 sm:col-span-3">
+            <div class="col-span-6 sm:col-span-3">
               <label class="block text-[10px] font-semibold uppercase text-white/50">Invoice #</label>
-              <input type="text" data-field="invNum" data-index="${idx}" placeholder="e.g. INV-001" value="${inv.invNum || ''}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+              <input type="text" data-field="invNum" data-index="${idx}" placeholder="e.g. INV-001" value="${escapeHtml(inv.invNum || '')}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-flare focus:outline-none" />
             </div>
-            <div class="col-span-12 sm:col-span-3">
+            <div class="col-span-6 sm:col-span-3">
               <label class="block text-[10px] font-semibold uppercase text-white/50">Date</label>
               <input type="date" data-field="invDate" data-index="${idx}" value="${inv.invDate || ''}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
             </div>
-            <div class="col-span-12 sm:col-span-3">
+            <div class="col-span-6 sm:col-span-3">
               <label class="block text-[10px] font-semibold uppercase text-white/50">Amount (OMR)</label>
               <input type="number" step="0.001" data-field="invAmt" data-index="${idx}" placeholder="0.000" value="${inv.invAmt !== undefined && inv.invAmt !== null ? inv.invAmt : ''}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs font-mono font-bold text-flare placeholder-white/30 focus:border-flare focus:outline-none" />
             </div>
-            <div class="col-span-10 sm:col-span-2">
-              <label class="block text-[10px] font-semibold uppercase text-white/50">Milestone / Scope</label>
-              <input type="text" data-field="remarks" data-index="${idx}" placeholder="e.g. Part 1" value="${inv.remarks || ''}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+            <div class="col-span-6 sm:col-span-3">
+              <label class="block text-[10px] font-semibold uppercase text-white/50">Payment Status</label>
+              <select data-field="paymentStatus" data-index="${idx}" class="inv-input mt-0.5 w-full border px-2 py-1.5 text-xs font-semibold focus:outline-none ${payBorder}">
+                <option value="Not Received" ${invPayStatus !== "Received" ? "selected" : ""} class="bg-[#161920] text-red-300">Not Received</option>
+                <option value="Received" ${invPayStatus === "Received" ? "selected" : ""} class="bg-[#161920] text-emerald-300">✔ Received</option>
+              </select>
             </div>
-            <div class="col-span-2 sm:col-span-1 flex items-end justify-center pt-3 sm:pt-0">
+            <div class="col-span-10 sm:col-span-11">
+              <label class="block text-[10px] font-semibold uppercase text-white/50">Milestone / Scope</label>
+              <input type="text" data-field="remarks" data-index="${idx}" placeholder="e.g. Part 1" value="${escapeHtml(inv.remarks || '')}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+            </div>
+            <div class="col-span-2 sm:col-span-1 flex items-end justify-center pt-4">
               <button type="button" data-remove-index="${idx}" class="btn-remove-inv p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors" title="Delete Part Invoice">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
               </button>
@@ -3316,6 +3478,18 @@ import "../styles/global.css";
       updateModalInvoiceSummary();
     }
 
+    if (formPaymentStatus) {
+      formPaymentStatus.addEventListener("change", () => {
+        const val = formPaymentStatus.value;
+        if (val === "Received" || val === "Not Received") {
+          currentModalInvoices.forEach((inv) => {
+            inv.paymentStatus = val;
+          });
+          renderModalInvoices();
+        }
+      });
+    }
+
     // Modal Invoices Event Listeners
     if (btnAddInvoice) {
       btnAddInvoice.addEventListener("click", () => {
@@ -3323,12 +3497,15 @@ import "../styles/global.css";
         const entryType = document.getElementById("form-entry-type")?.value || "QUOTE";
         const defaultRef = entryType === "DIRECT" ? (document.getElementById("form-ref")?.value || "INV-001") : "";
         const defaultAmt = entryType === "DIRECT" && currentModalInvoices.length === 0 ? (parseFloat(document.getElementById("form-total-amt")?.value) || 0) : 0;
+        const defaultPay = currentModalInvoices.length === 0 && formPaymentStatus && formPaymentStatus.value === "Received" ? "Received" : "Not Received";
         currentModalInvoices.push({
           invNum: defaultRef,
           invDate: today,
           invAmt: defaultAmt,
+          paymentStatus: defaultPay,
           remarks: entryType === "DIRECT" ? "Direct Invoice" : `Part ${currentModalInvoices.length + 1}`
         });
+        syncFormPaymentStatusFromInvoices(defaultPay);
         renderModalInvoices();
       });
     }
@@ -3346,12 +3523,25 @@ import "../styles/global.css";
         }
       });
 
+      modalInvoicesList.addEventListener("change", (e) => {
+        const target = e.target;
+        if (target && target.classList.contains("inv-input") && target.getAttribute("data-field") === "paymentStatus") {
+          const idx = parseInt(target.getAttribute("data-index"), 10);
+          if (!isNaN(idx) && currentModalInvoices[idx]) {
+            currentModalInvoices[idx].paymentStatus = target.value;
+            syncFormPaymentStatusFromInvoices();
+            renderModalInvoices();
+          }
+        }
+      });
+
       modalInvoicesList.addEventListener("click", (e) => {
         const btn = e.target.closest(".btn-remove-inv");
         if (btn) {
           const idx = parseInt(btn.getAttribute("data-remove-index"), 10);
           if (!isNaN(idx)) {
             currentModalInvoices.splice(idx, 1);
+            syncFormPaymentStatusFromInvoices();
             renderModalInvoices();
           }
         }
@@ -3465,13 +3655,18 @@ import "../styles/global.css";
         document.getElementById("form-work-status").value = editRecord.workStatus || (isDirect ? "Completed" : "Not Started");
         document.getElementById("form-completed-date").value = editRecord.completionDate || "";
 
+        const fallbackPay = editRecord.paymentStatus || "Not Received";
         if (Array.isArray(editRecord.invoices) && editRecord.invoices.length > 0) {
-          currentModalInvoices = JSON.parse(JSON.stringify(editRecord.invoices));
+          currentModalInvoices = JSON.parse(JSON.stringify(editRecord.invoices)).map((inv) => ({
+            ...inv,
+            paymentStatus: inv.paymentStatus || fallbackPay
+          }));
         } else if (editRecord.invoiceNum || editRecord.invoiceDate) {
           currentModalInvoices = [{
             invNum: editRecord.invoiceNum || "",
             invDate: editRecord.invoiceDate || "",
             invAmt: Number(editRecord.poTotalAmt || editRecord.poAmt || editRecord.totalAmt) || 0,
+            paymentStatus: fallbackPay,
             remarks: "Part 1"
           }];
         } else if (isDirect) {
@@ -3479,11 +3674,13 @@ import "../styles/global.css";
             invNum: editRecord.ref || "INV-DIRECT",
             invDate: editRecord.quoteDate || "",
             invAmt: Number(tAmt) || 0,
+            paymentStatus: fallbackPay,
             remarks: "Direct Full Invoice"
           }];
         } else {
           currentModalInvoices = [];
         }
+        syncFormPaymentStatusFromInvoices(fallbackPay);
         renderModalInvoices();
       } else {
         modalEyebrow.textContent = "New Entry";
@@ -3502,6 +3699,7 @@ import "../styles/global.css";
         document.getElementById("form-po-vat-amt").value = "";
         document.getElementById("form-po-total-amt").value = "";
         currentModalInvoices = [];
+        syncFormPaymentStatusFromInvoices("Not Received");
         renderModalInvoices();
       }
       recordModal.classList.remove("hidden");
@@ -3577,7 +3775,11 @@ import "../styles/global.css";
       let poNumberVal = document.getElementById("form-po-number").value.trim();
       let workStatusVal = document.getElementById("form-work-status").value;
       let completionDateVal = document.getElementById("form-completed-date").value;
-      let invoicesVal = [...currentModalInvoices];
+      const formPaySel = document.getElementById("form-payment-status")?.value || "Not Received";
+      let invoicesVal = currentModalInvoices.map((inv) => ({
+        ...inv,
+        paymentStatus: inv.paymentStatus || (formPaySel === "Received" ? "Received" : "Not Received")
+      }));
 
       if (entryType === "DIRECT") {
         statusVal = "Approved";
@@ -3596,10 +3798,18 @@ import "../styles/global.css";
             invNum: document.getElementById("form-ref").value.trim() || "INV-DIRECT",
             invDate: document.getElementById("form-date").value,
             invAmt: totalAmt,
+            paymentStatus: formPaySel === "Received" ? "Received" : "Not Received",
             remarks: "Direct Full Invoice"
           }];
         }
       }
+
+      const existingIndex = records.findIndex((r) => r.id === id);
+      const existingDocs = existingIndex >= 0 && Array.isArray(records[existingIndex].documents)
+        ? records[existingIndex].documents
+        : [];
+      const paySummary = getRecordPaymentSummary({ entryType, invoices: invoicesVal });
+      const paymentStatusVal = paySummary.status === "NONE" ? "" : paySummary.status;
 
       const updated = {
         id,
@@ -3620,12 +3830,13 @@ import "../styles/global.css";
         poAmt: poTotalAmt,
         workStatus: workStatusVal,
         completionDate: completionDateVal,
+        paymentStatus: paymentStatusVal,
         invoices: invoicesVal,
         invoiceNum: invoicesVal.length > 0 ? invoicesVal.map(i => i.invNum).filter(Boolean).join(", ") : "",
-        invoiceDate: invoicesVal.length > 0 ? (invoicesVal[invoicesVal.length - 1].invDate || "") : ""
+        invoiceDate: invoicesVal.length > 0 ? (invoicesVal[invoicesVal.length - 1].invDate || "") : "",
+        documents: existingDocs
       };
 
-      const existingIndex = records.findIndex((r) => r.id === id);
       if (existingIndex >= 0) {
         records[existingIndex] = updated;
       } else {
@@ -3770,11 +3981,13 @@ import "../styles/global.css";
         </div>
       `;
 
-      const invs = Array.isArray(r.invoices) && r.invoices.length > 0
-        ? r.invoices
-        : (r.invoiceDate || r.invoiceNum
-            ? [{ invNum: r.invoiceNum || "Inv", invDate: r.invoiceDate || "", invAmt: Number(r.poTotalAmt || r.poAmt) || 0, remarks: "Full Invoice" }]
-            : []);
+      const paySummary = getRecordPaymentSummary(r);
+      const viewPayBadgeEl = document.getElementById("view-payment-badge");
+      if (viewPayBadgeEl) {
+        viewPayBadgeEl.innerHTML = paySummary.status === "NONE" ? "" : getPaymentStatusBadge(paySummary.status, paySummary);
+      }
+
+      const invs = getNormalizedInvoices(r);
 
       const invSummaryEl = document.getElementById("view-invoices-summary");
       if (invs.length === 0) {
@@ -3788,22 +4001,29 @@ import "../styles/global.css";
         invSummaryEl.innerHTML = `
           <div class="space-y-2">
             <div class="divide-y divide-white/5 rounded border border-white/10 bg-[#161920]">
-              ${invs.map((i, idx) => `
+              ${invs.map((i, idx) => {
+                const invPay = i.paymentStatus || r.paymentStatus || "Not Received";
+                return `
                 <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 text-xs">
                   <div class="flex items-center gap-2">
                     <span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/70">#${idx + 1}</span>
-                    <strong class="font-mono text-white">${i.invNum || "Inv"}</strong>
+                    <strong class="font-mono text-white">${escapeHtml(i.invNum || "Inv")}</strong>
                     ${i.invDate ? `<span class="text-white/50 text-[11px]">(${fmtDate(i.invDate)})</span>` : ""}
-                    ${i.remarks ? `<span class="text-white/40 text-[11px] italic">• ${i.remarks}</span>` : ""}
+                    ${i.remarks ? `<span class="text-white/40 text-[11px] italic">• ${escapeHtml(i.remarks)}</span>` : ""}
                   </div>
-                  <span class="font-mono font-bold text-flare">OMR ${fmtOmr(i.invAmt || 0)}</span>
+                  <div class="flex items-center gap-2">
+                    ${getPaymentStatusBadge(invPay)}
+                    <span class="font-mono font-bold text-flare">OMR ${fmtOmr(i.invAmt || 0)}</span>
+                  </div>
                 </div>
-              `).join("")}
+              `;
+              }).join("")}
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 rounded border border-white/10 bg-[#161920] px-3 py-2 text-xs">
-              <div class="flex items-center gap-3 text-white/70">
+              <div class="flex flex-wrap items-center gap-3 text-white/70">
                 <span>Total Invoiced: <strong class="font-mono text-flare">OMR ${fmtOmr(totalInv)}</strong></span>
+                <span>Received: <strong class="font-mono text-emerald-400">OMR ${fmtOmr(paySummary.receivedAmt)}</strong></span>
                 ${poTarget > 0 ? `<span>PO Target: <strong class="font-mono text-white">OMR ${fmtOmr(poTarget)}</strong></span>` : ""}
               </div>
               <div>
@@ -3888,6 +4108,21 @@ import "../styles/global.css";
         records = records.filter((r) => r.id !== id);
         saveRecords();
       }
+    };
+
+    window._updatePaymentStatus = function (id, newStatus) {
+      if (newStatus !== "Received" && newStatus !== "Not Received") return;
+      const idx = records.findIndex((r) => r.id === id);
+      if (idx < 0) return;
+      const rec = records[idx];
+      const baseInvoices = getNormalizedInvoices(rec);
+      if (baseInvoices.length === 0) return;
+      rec.invoices = baseInvoices.map((inv) => ({
+        ...inv,
+        paymentStatus: newStatus
+      }));
+      rec.paymentStatus = newStatus;
+      saveRecords();
     };
 
     // ================= DOCUMENT ATTACHMENTS & R2 LOGIC =================
@@ -4194,6 +4429,9 @@ import "../styles/global.css";
     searchInput.addEventListener("input", render);
     filterStatus.addEventListener("change", render);
     filterWork.addEventListener("change", render);
+    if (filterPayment) {
+      filterPayment.addEventListener("change", render);
+    }
 
     if (sortDate) {
       sortDate.addEventListener("change", render);
@@ -4228,15 +4466,15 @@ import "../styles/global.css";
         "Work Status",
         "Completion Date",
         "Total Invoiced (OMR)",
+        "Payment Status",
         "Invoices Breakdown"
       ];
 
       const rows = records.map((r) => {
-        const invs = Array.isArray(r.invoices) && r.invoices.length > 0
-          ? r.invoices
-          : (r.invoiceDate || r.invoiceNum ? [{ invNum: r.invoiceNum || "", invDate: r.invoiceDate || "", invAmt: Number(r.poTotalAmt || r.poAmt) || 0 }] : []);
+        const invs = getNormalizedInvoices(r);
+        const paySummary = getRecordPaymentSummary(r);
         const totalInv = invs.reduce((sum, i) => sum + (Number(i.invAmt) || 0), 0);
-        const invSummary = invs.map(i => `${i.invNum || "Inv"}: ${i.invAmt || 0} OMR (${i.invDate || ""})`).join(" | ");
+        const invSummary = invs.map(i => `${i.invNum || "Inv"}: ${i.invAmt || 0} OMR (${i.invDate || ""}, ${i.paymentStatus || r.paymentStatus || "Not Received"})`).join(" | ");
 
         return [
           `"${(r.ref || "").replace(/"/g, '""')}"`,
@@ -4254,6 +4492,7 @@ import "../styles/global.css";
           `"${r.workStatus || ""}"`,
           `"${r.completionDate || ""}"`,
           totalInv,
+          `"${paySummary.status === "NONE" ? "" : paySummary.status}"`,
           `"${invSummary.replace(/"/g, '""')}"`
         ];
       });
