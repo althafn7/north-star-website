@@ -579,7 +579,7 @@ import "../styles/global.css";
 
   <!-- ================= TRANSACTION DETAIL / EDIT / CREATE MODAL ================= -->
   <div id="txn-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
-    <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-white/15 border-t-4 border-t-amber-500 bg-[#161920] p-6 shadow-2xl sm:p-8">
+    <div class="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/15 border-t-4 border-t-amber-500 bg-[#161920] p-6 shadow-2xl sm:p-8">
       <button
         type="button"
         id="txn-modal-close-btn"
@@ -673,6 +673,46 @@ import "../styles/global.css";
             class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
             placeholder="Items or scope of expense"
           ></textarea>
+        </div>
+
+        <!-- Optional Itemized Purchase List -->
+        <div class="rounded border border-white/10 bg-[#0b0d11]/70 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-white/80">Items List</span>
+                <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-white/50">Optional</span>
+                <span id="modal-items-count-badge" class="hidden rounded bg-amber-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-300">0 items</span>
+              </div>
+              <p class="mt-0.5 text-[10.5px] text-white/45">Add item-wise breakdown (name, qty, unit price) for purchase bills. Leave empty for bills without items.</p>
+            </div>
+            <button
+              type="button"
+              id="btn-add-txn-item"
+              class="inline-flex items-center gap-1 rounded-sm border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Add Item</span>
+            </button>
+          </div>
+
+          <div id="modal-txn-items-list" class="mt-2.5 hidden space-y-2">
+            <!-- Dynamically populated item rows -->
+          </div>
+
+          <div id="modal-txn-items-footer" class="mt-2.5 hidden flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px]">
+            <div class="text-white/70">
+              Items Subtotal: <strong id="modal-items-subtotal" class="font-mono text-amber-300">OMR 0.000</strong>
+            </div>
+            <button
+              type="button"
+              id="btn-apply-items-total"
+              class="rounded-sm border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/30"
+              title="Copy the items subtotal into the Amount (OMR) field above"
+            >
+              Use Subtotal as Amount
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -858,6 +898,34 @@ import "../styles/global.css";
           <div class="p-3 border-b border-black min-h-[80px]">
             <span class="block text-[10px] font-bold uppercase text-gray-500">Description / Particulars</span>
             <p id="slip-description" class="text-sm text-gray-900 mt-1 whitespace-pre-line leading-relaxed">—</p>
+          </div>
+
+          <!-- Itemized Purchase Breakdown (if present) -->
+          <div id="slip-items-section" class="hidden border-b border-black">
+            <div class="bg-gray-100 px-3 py-1.5 border-b border-black/40 flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-gray-700">Itemized Breakdown</span>
+              <span id="slip-items-count" class="text-[10px] font-mono font-bold text-gray-600">0 items</span>
+            </div>
+            <table class="w-full text-left text-[11px] border-collapse">
+              <thead>
+                <tr class="border-b border-black/30 bg-gray-50 text-[10px] uppercase text-gray-600">
+                  <th class="py-1.5 px-2.5 w-8">#</th>
+                  <th class="py-1.5 px-2">Item Description</th>
+                  <th class="py-1.5 px-2 text-right w-16">Qty</th>
+                  <th class="py-1.5 px-2 w-14">Unit</th>
+                  <th class="py-1.5 px-2 text-right w-24">Unit Price</th>
+                  <th class="py-1.5 px-2.5 text-right w-24">Total (OMR)</th>
+                </tr>
+              </thead>
+              <tbody id="slip-items-body" class="divide-y divide-black/15">
+              </tbody>
+              <tfoot>
+                <tr class="border-t border-black/40 bg-gray-50 font-bold">
+                  <td colspan="5" class="py-1.5 px-2 text-right text-[10px] uppercase text-gray-600">Items Subtotal</td>
+                  <td id="slip-items-subtotal" class="py-1.5 px-2.5 text-right font-mono text-black">OMR 0.000</td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
 
           <!-- Tax / Invoice Info (if present) -->
@@ -1331,7 +1399,8 @@ import "../styles/global.css";
             (r.docNo && r.docNo.toLowerCase().includes(q)) ||
             (r.project && r.project.toLowerCase().includes(q)) ||
             (r.taxInvNo && r.taxInvNo.toLowerCase().includes(q)) ||
-            (r.date && r.date.toLowerCase().includes(q))
+            (r.date && r.date.toLowerCase().includes(q)) ||
+            (Array.isArray(r.items) && r.items.some(it => (it.name && it.name.toLowerCase().includes(q)) || (it.unit && it.unit.toLowerCase().includes(q))))
           );
         });
       }
@@ -1488,6 +1557,17 @@ import "../styles/global.css";
             </td>
             <td class="px-2 py-2.5 text-white/80">
               <div class="max-w-[280px] sm:max-w-md line-clamp-2" title="${escapeHtml(r.description || "")}">${escapeHtml(r.description || "—")}</div>
+              ${(Array.isArray(r.items) && r.items.length > 0) ? `
+                <button
+                  type="button"
+                  class="slip-txn-btn mt-1 inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-300 transition-colors hover:border-amber-400 hover:bg-amber-500/20"
+                  data-id="${escapeHtml(r.id)}"
+                  title="${escapeHtml(r.items.map(it => `${it.name || 'Item'} (${it.qty || 0}${it.unit ? ' ' + it.unit : ''} x ${Number(it.unitPrice || 0).toFixed(3)})`).join(', '))}"
+                >
+                  <span>🧾</span>
+                  <span>${r.items.length} Item${r.items.length > 1 ? 's' : ''}</span>
+                </button>
+              ` : ''}
             </td>
             <td class="whitespace-nowrap px-1.5 py-2.5">
               ${r.project ? `<span class="inline-block rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/80">${escapeHtml(r.project)}</span>` : '<span class="text-white/30">—</span>'}
@@ -1635,7 +1715,114 @@ import "../styles/global.css";
         .replace(/'/g, "&#39;");
     }
 
-    // Modal Operations
+    // Modal Operations & Optional Items List
+    let currentModalTxnItems = [];
+    let amountAutoSyncedFromItems = false;
+
+    function getCleanModalItems() {
+      return currentModalTxnItems
+        .map((it) => {
+          const name = (it.name || "").trim();
+          const unit = (it.unit || "").trim();
+          const qty = parseFloat(it.qty) || 0;
+          const unitPrice = parseFloat(it.unitPrice) || 0;
+          const total = Math.round(qty * unitPrice * 1000) / 1000;
+          return { name, qty, unit, unitPrice, total };
+        })
+        .filter((it) => it.name || it.qty > 0 || it.unitPrice > 0);
+    }
+
+    function updateModalTxnItemsSummary(syncAmountIfAuto = false) {
+      const countBadge = document.getElementById("modal-items-count-badge");
+      const subtotalEl = document.getElementById("modal-items-subtotal");
+      const footerEl = document.getElementById("modal-txn-items-footer");
+      const listEl = document.getElementById("modal-txn-items-list");
+      const amountInput = document.getElementById("form-txn-amount");
+
+      const subtotal = currentModalTxnItems.reduce((sum, it) => {
+        const q = parseFloat(it.qty) || 0;
+        const p = parseFloat(it.unitPrice) || 0;
+        return sum + Math.round(q * p * 1000) / 1000;
+      }, 0);
+
+      if (countBadge) {
+        if (currentModalTxnItems.length > 0) {
+          countBadge.textContent = `${currentModalTxnItems.length} item${currentModalTxnItems.length > 1 ? "s" : ""}`;
+          countBadge.classList.remove("hidden");
+        } else {
+          countBadge.classList.add("hidden");
+        }
+      }
+
+      if (listEl) {
+        if (currentModalTxnItems.length > 0) listEl.classList.remove("hidden");
+        else listEl.classList.add("hidden");
+      }
+
+      if (footerEl) {
+        if (currentModalTxnItems.length > 0) {
+          footerEl.classList.remove("hidden");
+          footerEl.classList.add("flex");
+        } else {
+          footerEl.classList.add("hidden");
+          footerEl.classList.remove("flex");
+        }
+      }
+
+      if (subtotalEl) {
+        subtotalEl.textContent = `OMR ${subtotal.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}`;
+      }
+
+      if (syncAmountIfAuto && amountAutoSyncedFromItems && amountInput && currentModalTxnItems.length > 0) {
+        amountInput.value = subtotal > 0 ? subtotal.toFixed(3) : "";
+      }
+    }
+
+    function renderModalTxnItems() {
+      const listEl = document.getElementById("modal-txn-items-list");
+      if (!listEl) return;
+      listEl.innerHTML = "";
+
+      currentModalTxnItems.forEach((it, idx) => {
+        const q = parseFloat(it.qty) || 0;
+        const p = parseFloat(it.unitPrice) || 0;
+        const lineTotal = Math.round(q * p * 1000) / 1000;
+
+        const row = document.createElement("div");
+        row.className = "grid grid-cols-2 sm:grid-cols-[2.4fr_0.85fr_0.85fr_1.1fr_1.1fr_32px] gap-2 items-end rounded border border-white/10 bg-[#161920] p-2";
+        row.innerHTML = `
+          <div class="col-span-2 sm:col-span-1">
+            <label class="block text-[9.5px] font-semibold uppercase text-white/50">Item Name *</label>
+            <input type="text" data-item-idx="${idx}" data-item-field="name" placeholder="e.g. Steel Plate 6mm" value="${escapeHtml(it.name || "")}" class="txn-item-input mt-0.5 w-full border border-white/15 bg-[#0f1115] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold uppercase text-white/50">Qty</label>
+            <input type="number" step="any" min="0" data-item-idx="${idx}" data-item-field="qty" placeholder="1" value="${it.qty !== undefined && it.qty !== null ? it.qty : ""}" class="txn-item-input mt-0.5 w-full border border-white/15 bg-[#0f1115] px-2 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold uppercase text-white/50">Unit</label>
+            <input type="text" data-item-idx="${idx}" data-item-field="unit" placeholder="pcs/kg" value="${escapeHtml(it.unit || "")}" class="txn-item-input mt-0.5 w-full border border-white/15 bg-[#0f1115] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold uppercase text-white/50">Unit Price</label>
+            <input type="number" step="0.001" min="0" data-item-idx="${idx}" data-item-field="unitPrice" placeholder="0.000" value="${it.unitPrice !== undefined && it.unitPrice !== null ? it.unitPrice : ""}" class="txn-item-input mt-0.5 w-full border border-white/15 bg-[#0f1115] px-2 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold uppercase text-white/50">Total (OMR)</label>
+            <input type="text" readonly tabindex="-1" data-item-total-idx="${idx}" value="${lineTotal.toFixed(3)}" class="mt-0.5 w-full border border-amber-500/30 bg-amber-500/10 px-2 py-1.5 text-xs font-mono font-bold text-amber-300 focus:outline-none cursor-default" />
+          </div>
+          <div class="flex items-center justify-end sm:justify-center pb-0.5">
+            <button type="button" data-remove-item-idx="${idx}" class="btn-remove-txn-item rounded p-1.5 text-red-400 transition-colors hover:bg-red-500/15 hover:text-red-300" title="Remove Item">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      updateModalTxnItemsSummary(false);
+    }
+
     function openCreateModal() {
       const user = getActiveUser();
       const isSuresh = user === "suresh";
@@ -1675,6 +1862,10 @@ import "../styles/global.css";
       document.getElementById("form-txn-taxinv").value = "";
       document.getElementById("form-txn-vatno").value = "";
       document.getElementById("form-txn-taxamt").value = "";
+
+      currentModalTxnItems = [];
+      amountAutoSyncedFromItems = true;
+      renderModalTxnItems();
 
       const modal = document.getElementById("txn-modal");
       if (modal) {
@@ -1724,6 +1915,10 @@ import "../styles/global.css";
       document.getElementById("form-txn-taxinv").value = r.taxInvNo || "";
       document.getElementById("form-txn-vatno").value = r.vatNo || "";
       document.getElementById("form-txn-taxamt").value = r.taxAmount || "";
+
+      currentModalTxnItems = Array.isArray(r.items) ? JSON.parse(JSON.stringify(r.items)) : [];
+      amountAutoSyncedFromItems = !(Number(r.amount) > 0);
+      renderModalTxnItems();
 
       const modal = document.getElementById("txn-modal");
       if (modal) {
@@ -1881,6 +2076,41 @@ import "../styles/global.css";
       const descEl = document.getElementById("slip-description");
       if (descEl) descEl.textContent = r.description || "—";
 
+      const slipItemsSec = document.getElementById("slip-items-section");
+      const slipItemsBody = document.getElementById("slip-items-body");
+      const slipItemsCount = document.getElementById("slip-items-count");
+      const slipItemsSubtotal = document.getElementById("slip-items-subtotal");
+      const rItems = Array.isArray(r.items) ? r.items : [];
+      if (slipItemsSec && slipItemsBody) {
+        if (rItems.length > 0) {
+          slipItemsSec.classList.remove("hidden");
+          if (slipItemsCount) slipItemsCount.textContent = `${rItems.length} item${rItems.length > 1 ? "s" : ""}`;
+          let itemsSub = 0;
+          slipItemsBody.innerHTML = rItems.map((it, idx) => {
+            const q = Number(it.qty) || 0;
+            const p = Number(it.unitPrice) || 0;
+            const lineTot = it.total !== undefined ? Number(it.total) : (Math.round(q * p * 1000) / 1000);
+            itemsSub += lineTot;
+            return `
+              <tr>
+                <td class="py-1.5 px-2.5 font-mono text-gray-500">${idx + 1}</td>
+                <td class="py-1.5 px-2 font-medium text-black">${escapeHtml(it.name || "—")}</td>
+                <td class="py-1.5 px-2 text-right font-mono text-black">${q || "—"}</td>
+                <td class="py-1.5 px-2 text-gray-600">${escapeHtml(it.unit || "—")}</td>
+                <td class="py-1.5 px-2 text-right font-mono text-black">${p.toFixed(3)}</td>
+                <td class="py-1.5 px-2.5 text-right font-mono font-bold text-black">${lineTot.toFixed(3)}</td>
+              </tr>
+            `;
+          }).join("");
+          if (slipItemsSubtotal) {
+            slipItemsSubtotal.textContent = "OMR " + itemsSub.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+          }
+        } else {
+          slipItemsSec.classList.add("hidden");
+          slipItemsBody.innerHTML = "";
+        }
+      }
+
       const taxRow = document.getElementById("slip-tax-row");
       const taxInvEl = document.getElementById("slip-tax-inv");
       const vatNoEl = document.getElementById("slip-vat-no");
@@ -1981,12 +2211,22 @@ import "../styles/global.css";
         "Tax Inv No",
         "VAT No",
         "Tax Amount OMR",
-        "Amount OMR"
+        "Amount OMR",
+        "Items Count",
+        "Items Breakdown"
       ];
 
       const csvRows = [headers.join(",")];
 
       filtered.forEach(r => {
+        const rItems = Array.isArray(r.items) ? r.items : [];
+        const itemsSummary = rItems.map(it => {
+          const q = Number(it.qty) || 0;
+          const p = Number(it.unitPrice) || 0;
+          const t = it.total !== undefined ? Number(it.total) : (Math.round(q * p * 1000) / 1000);
+          return `${it.name || "Item"} (${q}${it.unit ? " " + it.unit : ""} x ${p.toFixed(3)} = ${t.toFixed(3)})`;
+        }).join(" | ");
+
         const row = [
           r.year || "",
           r.date || "",
@@ -2000,7 +2240,9 @@ import "../styles/global.css";
           escapeCsv(r.taxInvNo || ""),
           escapeCsv(r.vatNo || ""),
           (r.taxAmount || 0).toFixed(3),
-          (r.amount || 0).toFixed(3)
+          (r.amount || 0).toFixed(3),
+          rItems.length,
+          escapeCsv(itemsSummary)
         ];
         csvRows.push(row.join(","));
       });
@@ -2365,6 +2607,79 @@ import "../styles/global.css";
       const cancelTxnBtn = document.getElementById("txn-modal-cancel-btn");
       if (cancelTxnBtn) cancelTxnBtn.addEventListener("click", closeTxnModal);
 
+      // Optional Items List Controls inside Modal
+      const btnAddTxnItem = document.getElementById("btn-add-txn-item");
+      const modalTxnItemsList = document.getElementById("modal-txn-items-list");
+      const btnApplyItemsTotal = document.getElementById("btn-apply-items-total");
+      const formAmountInput = document.getElementById("form-txn-amount");
+
+      if (formAmountInput) {
+        formAmountInput.addEventListener("input", () => {
+          amountAutoSyncedFromItems = formAmountInput.value.trim() === "";
+        });
+      }
+
+      if (btnAddTxnItem) {
+        btnAddTxnItem.addEventListener("click", () => {
+          currentModalTxnItems.push({
+            name: "",
+            qty: 1,
+            unit: "",
+            unitPrice: ""
+          });
+          renderModalTxnItems();
+          const lastNameInput = modalTxnItemsList?.querySelector(`input[data-item-idx="${currentModalTxnItems.length - 1}"][data-item-field="name"]`);
+          if (lastNameInput) lastNameInput.focus();
+        });
+      }
+
+      if (modalTxnItemsList) {
+        modalTxnItemsList.addEventListener("input", (e) => {
+          const target = e.target;
+          if (!target || !target.classList.contains("txn-item-input")) return;
+          const idx = parseInt(target.getAttribute("data-item-idx"), 10);
+          const field = target.getAttribute("data-item-field");
+          if (isNaN(idx) || !currentModalTxnItems[idx]) return;
+
+          if (field === "qty" || field === "unitPrice") {
+            currentModalTxnItems[idx][field] = target.value;
+            const q = parseFloat(currentModalTxnItems[idx].qty) || 0;
+            const p = parseFloat(currentModalTxnItems[idx].unitPrice) || 0;
+            const lineTotal = Math.round(q * p * 1000) / 1000;
+            const totalBox = modalTxnItemsList.querySelector(`input[data-item-total-idx="${idx}"]`);
+            if (totalBox) totalBox.value = lineTotal.toFixed(3);
+            updateModalTxnItemsSummary(true);
+          } else {
+            currentModalTxnItems[idx][field] = target.value;
+          }
+        });
+
+        modalTxnItemsList.addEventListener("click", (e) => {
+          const btn = e.target.closest(".btn-remove-txn-item");
+          if (!btn) return;
+          const idx = parseInt(btn.getAttribute("data-remove-item-idx"), 10);
+          if (!isNaN(idx)) {
+            currentModalTxnItems.splice(idx, 1);
+            renderModalTxnItems();
+            updateModalTxnItemsSummary(true);
+          }
+        });
+      }
+
+      if (btnApplyItemsTotal) {
+        btnApplyItemsTotal.addEventListener("click", () => {
+          const subtotal = currentModalTxnItems.reduce((sum, it) => {
+            const q = parseFloat(it.qty) || 0;
+            const p = parseFloat(it.unitPrice) || 0;
+            return sum + Math.round(q * p * 1000) / 1000;
+          }, 0);
+          if (formAmountInput) {
+            formAmountInput.value = subtotal.toFixed(3);
+            amountAutoSyncedFromItems = true;
+          }
+        });
+      }
+
       // Form Submit (Add / Edit)
       const txnForm = document.getElementById("txn-form");
       if (txnForm) {
@@ -2391,6 +2706,7 @@ import "../styles/global.css";
           const taxInv = document.getElementById("form-txn-taxinv").value.trim();
           const vatNo = document.getElementById("form-txn-vatno").value.trim();
           const taxAmt = parseFloat(document.getElementById("form-txn-taxamt").value) || 0;
+          const itemsVal = getCleanModalItems();
 
           const user = getActiveUser();
           const isSuresh = user === "suresh";
@@ -2404,7 +2720,7 @@ import "../styles/global.css";
               if (isSuresh && prev.approvalStatus === "PENDING") {
                 nextApprovalStatus = "PENDING";
               }
-              records[targetIdx] = {
+              const updatedRecord = {
                 ...prev,
                 date: dStr,
                 year: yr,
@@ -2420,6 +2736,12 @@ import "../styles/global.css";
                 taxAmount: Math.round(taxAmt * 1000) / 1000,
                 approvalStatus: nextApprovalStatus
               };
+              if (itemsVal.length > 0) {
+                updatedRecord.items = itemsVal;
+              } else {
+                delete updatedRecord.items;
+              }
+              records[targetIdx] = updatedRecord;
             }
           } else {
             // Add new
@@ -2443,6 +2765,9 @@ import "../styles/global.css";
               approvalStatus: isSuresh ? "PENDING" : "APPROVED",
               createdAt: new Date().toISOString()
             };
+            if (itemsVal.length > 0) {
+              newRecord.items = itemsVal;
+            }
             records.unshift(newRecord);
             selectedYear = String(yr);
 
