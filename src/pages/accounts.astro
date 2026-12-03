@@ -456,6 +456,16 @@ import "../styles/global.css";
             <option value="ALL">All Categories</option>
           </select>
 
+          <button
+            id="open-cat-manager-btn"
+            type="button"
+            class="hidden inline-flex items-center gap-1 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2.5 py-2 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+            title="Edit or Merge Categories (Admin only)"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <span>Edit Categories</span>
+          </button>
+
           <select
             id="filter-project"
             class="border border-white/15 bg-[#161920] px-3 py-2 text-xs text-white/80 focus:border-amber-400 focus:outline-none max-w-[160px]"
@@ -1071,6 +1081,53 @@ import "../styles/global.css";
           </div>
         </div>
 
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADMIN CATEGORY MANAGER MODAL ================= -->
+  <div id="cat-manager-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="relative flex max-h-[90vh] w-full max-w-3xl flex-col border border-white/15 border-t-4 border-t-amber-500 bg-[#161920] p-6 shadow-2xl sm:p-7">
+      <button
+        type="button"
+        id="cat-manager-close-btn"
+        class="absolute right-4 top-4 text-white/50 transition-colors hover:text-white"
+        aria-label="Close"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <span class="text-xs font-semibold uppercase tracking-[0.2em] text-amber-400">Admin Category Control</span>
+      <h2 class="font-display text-2xl font-extrabold text-white">Edit &amp; Merge Categories</h2>
+      <p class="mt-1 text-xs text-white/60">
+        Rename a category across all records or merge duplicate spellings into an existing category. Changes sync automatically to all devices.
+      </p>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10 pb-3">
+        <div class="relative min-w-[200px] flex-1">
+          <input
+            type="text"
+            id="cat-manager-search"
+            placeholder="Search categories..."
+            class="w-full border border-white/15 bg-[#0f1115] py-1.5 pl-8 pr-3 text-xs text-white placeholder-white/40 focus:border-amber-400 focus:outline-none"
+          />
+          <svg class="absolute left-2.5 top-2 h-3.5 w-3.5 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <span id="cat-manager-count" class="text-xs font-semibold text-amber-300">0 categories</span>
+      </div>
+
+      <div id="cat-manager-list" class="mt-3 flex-1 overflow-y-auto divide-y divide-white/10 pr-1">
+        <!-- Dynamically populated category rows -->
+      </div>
+
+      <div class="mt-4 flex justify-end border-t border-white/10 pt-3">
+        <button
+          type="button"
+          id="cat-manager-done-btn"
+          class="border border-white/20 px-4 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          Close
+        </button>
       </div>
     </div>
   </div>
@@ -2504,6 +2561,7 @@ import "../styles/global.css";
       const name = document.getElementById("user-display-name");
       const badge = document.getElementById("user-role-badge");
       const changePassBtn = document.getElementById("change-pass-btn");
+      const catMgrBtn = document.getElementById("open-cat-manager-btn");
 
       if (user === "suresh") {
         if (dot) dot.className = "h-2 w-2 rounded-full bg-blue-400";
@@ -2513,6 +2571,10 @@ import "../styles/global.css";
           badge.className = "rounded bg-blue-500/20 px-1 py-0.2 text-[9.5px] uppercase tracking-wider text-blue-300";
         }
         if (changePassBtn) changePassBtn.classList.add("hidden");
+        if (catMgrBtn) {
+          catMgrBtn.classList.add("hidden");
+          catMgrBtn.classList.remove("inline-flex");
+        }
       } else {
         // Admin
         if (dot) dot.className = "h-2 w-2 rounded-full bg-amber-400";
@@ -2522,7 +2584,205 @@ import "../styles/global.css";
           badge.className = "rounded bg-amber-500/20 px-1 py-0.2 text-[9.5px] uppercase tracking-wider text-amber-300";
         }
         if (changePassBtn) changePassBtn.classList.remove("hidden");
+        if (catMgrBtn) {
+          catMgrBtn.classList.remove("hidden");
+          catMgrBtn.classList.add("inline-flex");
+        }
       }
+    }
+
+    // Admin Category Manager Operations
+    let activeEditingCategory = null;
+
+    function getAllCategoryStats() {
+      const map = new Map();
+      records.forEach((r) => {
+        const c = (r.category || "").trim();
+        if (!c) return;
+        if (!map.has(c)) {
+          map.set(c, { name: c, count: 0, total: 0 });
+        }
+        const entry = map.get(c);
+        entry.count++;
+        entry.total += Number(r.amount) || 0;
+      });
+      return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function openCategoryManagerModal() {
+      if (getActiveUser() !== "admin") return;
+      activeEditingCategory = null;
+      const searchEl = document.getElementById("cat-manager-search");
+      if (searchEl) searchEl.value = "";
+      renderCategoryManagerList();
+      const modal = document.getElementById("cat-manager-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+      if (searchEl) setTimeout(() => searchEl.focus(), 30);
+    }
+
+    function closeCategoryManagerModal() {
+      activeEditingCategory = null;
+      const modal = document.getElementById("cat-manager-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function applyCategoryRenameOrMerge(oldName, newName) {
+      if (getActiveUser() !== "admin") return;
+      const target = (newName || "").trim();
+      if (!target) {
+        alert("Please enter a valid target category name.");
+        return;
+      }
+      if (target === oldName) {
+        activeEditingCategory = null;
+        renderCategoryManagerList();
+        return;
+      }
+
+      const matchingCount = records.filter((r) => (r.category || "").trim() === oldName).length;
+      if (matchingCount === 0) {
+        activeEditingCategory = null;
+        renderCategoryManagerList();
+        return;
+      }
+
+      const existingTargetCount = records.filter((r) => (r.category || "").trim() === target).length;
+      const mergeNote = existingTargetCount > 0
+        ? `\n\nThis will MERGE with ${existingTargetCount} existing record(s) under "${target}".`
+        : "";
+
+      if (!confirm(`Update ${matchingCount} record(s) from "${oldName}" to "${target}"?${mergeNote}`)) {
+        return;
+      }
+
+      records.forEach((r) => {
+        if ((r.category || "").trim() === oldName) {
+          r.category = target;
+        }
+      });
+
+      if (selectedCategory === oldName) {
+        selectedCategory = target;
+      }
+
+      activeEditingCategory = null;
+      saveLocal();
+      pushToCloud();
+      populateFilterDropdowns();
+      renderYearTabs();
+      renderTable();
+      renderCategoryManagerList();
+    }
+
+    function renderCategoryManagerList() {
+      const listEl = document.getElementById("cat-manager-list");
+      const countEl = document.getElementById("cat-manager-count");
+      const searchEl = document.getElementById("cat-manager-search");
+      if (!listEl) return;
+
+      const allStats = getAllCategoryStats();
+      const q = (searchEl?.value || "").trim().toLowerCase();
+      const filtered = q ? allStats.filter((c) => c.name.toLowerCase().includes(q)) : allStats;
+
+      if (countEl) {
+        countEl.textContent = q
+          ? `${filtered.length} of ${allStats.length} categories`
+          : `${allStats.length} categories`;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-white/40">No matching categories found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item) => {
+        const isEditing = activeEditingCategory === item.name;
+        const badgeClass = getCategoryColor(item.name);
+        const amtFormatted = item.total.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+        if (isEditing) {
+          const otherCats = allStats.filter((c) => c.name !== item.name);
+          return `
+            <div class="bg-amber-500/[0.06] p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="inline-block rounded-xs px-2 py-0.5 text-[10.5px] font-semibold ${badgeClass}">${escapeHtml(item.name)}</span>
+                <span class="text-[11px] text-white/60 font-mono">${item.count} entries • OMR ${amtFormatted}</span>
+              </div>
+              <div class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div>
+                  <label class="block text-[10px] font-semibold uppercase text-white/60">Rename / New Category Name</label>
+                  <input
+                    type="text"
+                    id="cat-mgr-edit-input"
+                    value="${escapeHtml(item.name)}"
+                    class="mt-1 w-full border border-amber-500/50 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold uppercase text-white/60">Or Merge Into Existing</label>
+                  <select
+                    id="cat-mgr-merge-select"
+                    class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white/90 focus:border-amber-400 focus:outline-none"
+                  >
+                    <option value="">-- Choose existing to merge --</option>
+                    ${otherCats.map((o) => `<option value="${escapeHtml(o.name)}">${escapeHtml(o.name)} (${o.count})</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+              <div class="mt-2.5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-cat-cancel="1"
+                  class="border border-white/15 px-3 py-1 text-[11px] font-medium text-white/70 hover:bg-white/10 hover:text-white"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  data-cat-save="${escapeHtml(item.name)}"
+                  class="bg-amber-500 px-3.5 py-1 text-[11px] font-bold text-black hover:bg-amber-400"
+                >
+                  Apply to ${item.count} Record${item.count > 1 ? "s" : ""}
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 px-2 transition-colors hover:bg-white/[0.03]">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <span class="inline-block rounded-xs px-2 py-0.5 text-[10.5px] font-semibold ${badgeClass}">${escapeHtml(item.name)}</span>
+              <span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/70">${item.count} ${item.count === 1 ? "entry" : "entries"}</span>
+              <span class="font-mono text-[11px] text-amber-300/90">OMR ${amtFormatted}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-cat-filter="${escapeHtml(item.name)}"
+                class="rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[10.5px] font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
+                title="View entries in this category"
+              >
+                View
+              </button>
+              <button
+                type="button"
+                data-cat-edit="${escapeHtml(item.name)}"
+                class="rounded-xs border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[10.5px] font-semibold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+                title="Rename or merge this category"
+              >
+                Edit / Merge
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     // Wire Event Listeners
@@ -3116,9 +3376,83 @@ import "../styles/global.css";
         });
       }
 
+      // Admin Category Manager Controls
+      const openCatMgrBtn = document.getElementById("open-cat-manager-btn");
+      const closeCatMgrBtn = document.getElementById("cat-manager-close-btn");
+      const doneCatMgrBtn = document.getElementById("cat-manager-done-btn");
+      const catMgrModal = document.getElementById("cat-manager-modal");
+      const catMgrSearch = document.getElementById("cat-manager-search");
+      const catMgrList = document.getElementById("cat-manager-list");
+
+      if (openCatMgrBtn) openCatMgrBtn.addEventListener("click", openCategoryManagerModal);
+      if (closeCatMgrBtn) closeCatMgrBtn.addEventListener("click", closeCategoryManagerModal);
+      if (doneCatMgrBtn) doneCatMgrBtn.addEventListener("click", closeCategoryManagerModal);
+      if (catMgrModal) {
+        catMgrModal.addEventListener("click", (e) => {
+          if (e.target === catMgrModal) closeCategoryManagerModal();
+        });
+      }
+      if (catMgrSearch) {
+        catMgrSearch.addEventListener("input", renderCategoryManagerList);
+      }
+      if (catMgrList) {
+        catMgrList.addEventListener("change", (e) => {
+          if (e.target && e.target.id === "cat-mgr-merge-select") {
+            const editInput = document.getElementById("cat-mgr-edit-input");
+            if (editInput && e.target.value) {
+              editInput.value = e.target.value;
+              editInput.focus();
+            }
+          }
+        });
+
+        catMgrList.addEventListener("click", (e) => {
+          const editBtn = e.target.closest("[data-cat-edit]");
+          if (editBtn) {
+            activeEditingCategory = editBtn.getAttribute("data-cat-edit");
+            renderCategoryManagerList();
+            const editInput = document.getElementById("cat-mgr-edit-input");
+            if (editInput) setTimeout(() => editInput.focus(), 20);
+            return;
+          }
+
+          const cancelBtn = e.target.closest("[data-cat-cancel]");
+          if (cancelBtn) {
+            activeEditingCategory = null;
+            renderCategoryManagerList();
+            return;
+          }
+
+          const saveBtn = e.target.closest("[data-cat-save]");
+          if (saveBtn) {
+            const oldName = saveBtn.getAttribute("data-cat-save");
+            const editInput = document.getElementById("cat-mgr-edit-input");
+            const newName = editInput ? editInput.value : "";
+            applyCategoryRenameOrMerge(oldName, newName);
+            return;
+          }
+
+          const filterBtn = e.target.closest("[data-cat-filter]");
+          if (filterBtn) {
+            const targetCat = filterBtn.getAttribute("data-cat-filter");
+            if (targetCat) {
+              selectedYear = "ALL";
+              selectedCategory = targetCat;
+              currentPage = 1;
+              try { localStorage.setItem("nsts_accounts_selected_year", "ALL"); } catch (err) {}
+              closeCategoryManagerModal();
+              populateFilterDropdowns();
+              renderYearTabs();
+              renderTable();
+            }
+          }
+        });
+      }
+
       // Close modals on Escape key
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          closeCategoryManagerModal();
           closeVoucherSlipModal();
           closeTxnModal();
         }
