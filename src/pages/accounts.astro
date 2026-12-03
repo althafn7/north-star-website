@@ -643,14 +643,40 @@ import "../styles/global.css";
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-white/70">Category / Head</label>
-            <input
-              type="text"
+            <div class="flex items-center justify-between gap-2">
+              <label for="form-txn-category" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Category / Head</label>
+              <button
+                type="button"
+                id="btn-toggle-new-category"
+                class="hidden rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+                title="Create a new category (Admin only)"
+              >
+                + Add New Category
+              </button>
+            </div>
+            <select
               id="form-txn-category"
               required
-              placeholder="e.g. Material Purchase, Salary, Rent"
               class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
-            />
+            >
+              <option value="">-- Select Category --</option>
+            </select>
+            <div id="form-txn-category-new-wrap" class="mt-1 hidden flex items-center gap-1.5">
+              <input
+                type="text"
+                id="form-txn-category-new"
+                placeholder="Type new category name (Admin only)"
+                class="w-full border border-amber-500/50 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/40 focus:border-amber-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                id="btn-cancel-new-category"
+                class="shrink-0 border border-white/15 px-2.5 py-2 text-[11px] font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white"
+                title="Back to category dropdown"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
 
           <div>
@@ -1888,6 +1914,81 @@ import "../styles/global.css";
       updateModalTxnItemsSummary(false);
     }
 
+    function getAllUniqueCategories() {
+      const set = new Set();
+      records.forEach((r) => {
+        if (r.category && r.category.trim()) {
+          set.add(r.category.trim());
+        }
+      });
+      return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }
+
+    function setModalNewCategoryMode(enabled) {
+      const catSelect = document.getElementById("form-txn-category");
+      const newWrap = document.getElementById("form-txn-category-new-wrap");
+      const newInput = document.getElementById("form-txn-category-new");
+      const toggleBtn = document.getElementById("btn-toggle-new-category");
+      const isAdmin = getActiveUser() === "admin";
+
+      const useNew = !!enabled && isAdmin;
+      if (useNew) {
+        if (catSelect) {
+          catSelect.classList.add("hidden");
+          catSelect.removeAttribute("required");
+        }
+        if (toggleBtn) toggleBtn.classList.add("hidden");
+        if (newWrap) {
+          newWrap.classList.remove("hidden");
+          newWrap.classList.add("flex");
+        }
+        if (newInput) {
+          newInput.value = "";
+          newInput.setAttribute("required", "true");
+          setTimeout(() => newInput.focus(), 20);
+        }
+      } else {
+        if (catSelect) {
+          catSelect.classList.remove("hidden");
+          catSelect.setAttribute("required", "true");
+          if (catSelect.value === "__ADD_NEW__") catSelect.value = "";
+        }
+        if (toggleBtn) {
+          if (isAdmin) toggleBtn.classList.remove("hidden");
+          else toggleBtn.classList.add("hidden");
+        }
+        if (newWrap) {
+          newWrap.classList.add("hidden");
+          newWrap.classList.remove("flex");
+        }
+        if (newInput) {
+          newInput.value = "";
+          newInput.removeAttribute("required");
+        }
+      }
+    }
+
+    function populateModalCategorySelect(selectedVal = "") {
+      const catSelect = document.getElementById("form-txn-category");
+      if (!catSelect) return;
+
+      const isAdmin = getActiveUser() === "admin";
+      const trimmedSelected = (selectedVal || "").trim();
+      const cats = getAllUniqueCategories();
+      if (trimmedSelected && !cats.some((c) => c === trimmedSelected)) {
+        cats.push(trimmedSelected);
+        cats.sort((a, b) => a.localeCompare(b));
+      }
+
+      catSelect.innerHTML =
+        `<option value="">-- Select Category --</option>` +
+        cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("") +
+        (isAdmin ? `<option value="__ADD_NEW__" class="font-bold text-amber-300">+ Add New Category...</option>` : "");
+
+      catSelect.value = trimmedSelected || "";
+      setModalNewCategoryMode(false);
+    }
+
     function openCreateModal() {
       const user = getActiveUser();
       const isSuresh = user === "suresh";
@@ -1918,7 +2019,7 @@ import "../styles/global.css";
       document.getElementById("form-txn-date").value = `${dd}.${mm}.${yyyy}`;
       document.getElementById("form-txn-year").value = selectedYear !== "ALL" ? selectedYear : yyyy;
       document.getElementById("form-txn-amount").value = "";
-      document.getElementById("form-txn-category").value = "";
+      populateModalCategorySelect("");
       document.getElementById("form-txn-paidto").value = "";
       document.getElementById("form-txn-description").value = "";
       document.getElementById("form-txn-project").value = "";
@@ -1974,7 +2075,7 @@ import "../styles/global.css";
       document.getElementById("form-txn-date").value = r.date || "";
       document.getElementById("form-txn-year").value = r.year || new Date().getFullYear();
       document.getElementById("form-txn-amount").value = r.amount || 0;
-      document.getElementById("form-txn-category").value = r.category || "";
+      populateModalCategorySelect(r.category || "");
       document.getElementById("form-txn-paidto").value = r.paidTo || "";
       document.getElementById("form-txn-description").value = r.description || "";
       document.getElementById("form-txn-project").value = r.project || "";
@@ -2794,6 +2895,37 @@ import "../styles/global.css";
         });
       }
 
+      // Category Dropdown & Admin-only New Category Listeners
+      const formCatSelect = document.getElementById("form-txn-category");
+      const btnToggleNewCat = document.getElementById("btn-toggle-new-category");
+      const btnCancelNewCat = document.getElementById("btn-cancel-new-category");
+
+      if (formCatSelect) {
+        formCatSelect.addEventListener("change", () => {
+          if (formCatSelect.value === "__ADD_NEW__") {
+            if (getActiveUser() === "admin") {
+              setModalNewCategoryMode(true);
+            } else {
+              formCatSelect.value = "";
+            }
+          }
+        });
+      }
+
+      if (btnToggleNewCat) {
+        btnToggleNewCat.addEventListener("click", () => {
+          if (getActiveUser() === "admin") {
+            setModalNewCategoryMode(true);
+          }
+        });
+      }
+
+      if (btnCancelNewCat) {
+        btnCancelNewCat.addEventListener("click", () => {
+          setModalNewCategoryMode(false);
+        });
+      }
+
       // Form Submit (Add / Edit)
       const txnForm = document.getElementById("txn-form");
       if (txnForm) {
@@ -2810,8 +2942,47 @@ import "../styles/global.css";
             }
           }
           if (!yr || isNaN(yr)) yr = new Date().getFullYear();
+
+          const user = getActiveUser();
+          const isSuresh = user === "suresh";
+          const isAdmin = user === "admin";
+
+          const newCatWrap = document.getElementById("form-txn-category-new-wrap");
+          const newCatInput = document.getElementById("form-txn-category-new");
+          const catSelectEl = document.getElementById("form-txn-category");
+          const isCreatingNewCat = newCatWrap && !newCatWrap.classList.contains("hidden");
+
+          let cat = "";
+          if (isCreatingNewCat) {
+            if (!isAdmin) {
+              alert("Only Admin can create a new category. Please select an existing category from the dropdown.");
+              setModalNewCategoryMode(false);
+              return;
+            }
+            cat = (newCatInput?.value || "").trim();
+            if (!cat) {
+              alert("Please enter a name for the new category.");
+              if (newCatInput) newCatInput.focus();
+              return;
+            }
+          } else {
+            cat = (catSelectEl?.value || "").trim();
+            if (!cat || cat === "__ADD_NEW__") {
+              alert("Please select a category from the dropdown list.");
+              if (catSelectEl) catSelectEl.focus();
+              return;
+            }
+            if (!isAdmin) {
+              const allowedCats = getAllUniqueCategories();
+              const prevRec = id ? records.find(x => x.id === id) : null;
+              if (!allowedCats.includes(cat) && (!prevRec || prevRec.category !== cat)) {
+                alert("Only Admin can add new categories. Please select an existing category.");
+                return;
+              }
+            }
+          }
+
           const amt = parseFloat(document.getElementById("form-txn-amount").value) || 0;
-          const cat = document.getElementById("form-txn-category").value.trim();
           const paidTo = document.getElementById("form-txn-paidto").value.trim();
           const desc = document.getElementById("form-txn-description").value.trim();
           const proj = document.getElementById("form-txn-project").value.trim();
@@ -2829,9 +3000,6 @@ import "../styles/global.css";
             );
             if (!ok) return;
           }
-
-          const user = getActiveUser();
-          const isSuresh = user === "suresh";
 
           if (id) {
             // Edit existing
