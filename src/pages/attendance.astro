@@ -43,14 +43,17 @@ import "../styles/global.css";
         #admin-app,
         #employee-modal,
         #timesheet-modal,
+        #payslip-modal.hidden,
+        #attendance-list-modal.hidden,
         .no-print,
         header,
         footer {
           display: none !important;
         }
 
-        /* 2. Un-fix payslip modal so it flows as a normal top-level document */
-        #payslip-modal {
+        /* 2. Un-fix active printable modal so it flows as a normal top-level document */
+        #payslip-modal:not(.hidden),
+        #attendance-list-modal:not(.hidden) {
           display: block !important;
           position: static !important;
           inset: auto !important;
@@ -69,7 +72,8 @@ import "../styles/global.css";
           z-index: auto !important;
         }
 
-        #payslip-modal > div {
+        #payslip-modal:not(.hidden) > div,
+        #attendance-list-modal:not(.hidden) > div {
           display: block !important;
           position: static !important;
           width: 100% !important;
@@ -175,6 +179,80 @@ import "../styles/global.css";
           display: inline-block !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
+        }
+
+        /* 4. Printable Multi-Page Attendance Sheet Formatting */
+        #printable-attendance-list {
+          display: block !important;
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          background: transparent !important;
+        }
+
+        .att-sheet-page {
+          display: block !important;
+          width: 100% !important;
+          margin: 0 auto !important;
+          padding: 14px 18px !important;
+          background: #ffffff !important;
+          color: #000000 !important;
+          border: 1.5px solid #000000 !important;
+          border-radius: 0 !important;
+          box-shadow: none !important;
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+          page-break-after: always !important;
+          break-after: page !important;
+        }
+
+        .att-sheet-page:last-child {
+          page-break-after: auto !important;
+          break-after: auto !important;
+        }
+
+        .att-sheet-page * {
+          visibility: visible !important;
+          color: #000000 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        .att-sheet-page table {
+          width: 100% !important;
+          border-collapse: collapse !important;
+          border: 1.5px solid #000000 !important;
+        }
+
+        .att-sheet-page th,
+        .att-sheet-page td {
+          border: 1px solid #000000 !important;
+          padding: 2.5px 6px !important;
+          font-size: 9.5px !important;
+          line-height: 1.25 !important;
+        }
+
+        .att-sheet-page thead,
+        .att-sheet-page tfoot {
+          background-color: #f3f4f6 !important;
+        }
+
+        .att-sheet-page tr.att-friday-row {
+          background-color: #f8fafc !important;
+        }
+
+        .att-sheet-page img.stamp-img {
+          height: 62px !important;
+          width: 62px !important;
+          object-fit: contain !important;
+          display: inline-block !important;
+        }
+
+        .att-sheet-page img.signature-img {
+          height: 44px !important;
+          width: auto !important;
+          object-fit: contain !important;
+          display: inline-block !important;
         }
       }
     </style>
@@ -397,8 +475,25 @@ import "../styles/global.css";
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="relative min-w-[200px] sm:w-64">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              id="open-attendance-list-btn"
+              class="inline-flex items-center gap-1.5 rounded-sm border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 shadow-xs transition-colors hover:bg-amber-500 hover:text-black"
+              title="Select single or multiple employees to view & print Daily Attendance List PDF"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span id="open-attendance-list-btn-text">Attendance List (PDF)</span>
+            </button>
+            <button
+              type="button"
+              id="clear-emp-selection-btn"
+              class="hidden rounded-sm border border-white/15 bg-white/5 px-2 py-1.5 text-[11px] font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white"
+              title="Clear selected employees"
+            >
+              Clear
+            </button>
+            <div class="relative min-w-[180px] sm:w-56">
               <input
                 type="text"
                 id="search-input"
@@ -419,7 +514,15 @@ import "../styles/global.css";
             <table class="w-full text-left text-xs">
               <thead class="border-b border-white/15 bg-[#1a1e27] text-[10.5px] font-bold uppercase tracking-wider text-white/70 shadow-sm">
                 <tr>
-                  <th class="w-[75px] py-2.5 pl-2.5 pr-1">Emp #</th>
+                  <th class="w-[34px] py-2.5 pl-2.5 pr-1 text-center" title="Select all visible employees for Attendance List PDF">
+                    <input
+                      type="checkbox"
+                      id="select-all-emp-cb"
+                      class="h-3.5 w-3.5 cursor-pointer accent-amber-500 rounded-xs"
+                      aria-label="Select all employees"
+                    />
+                  </th>
+                  <th class="w-[75px] py-2.5 pl-1.5 pr-1">Emp #</th>
                   <th class="w-[160px] px-2 py-2.5">Staff Name</th>
                   <th class="w-[110px] px-1.5 py-2.5">Designation</th>
                   <th class="w-[125px] px-1.5 py-2.5" title="Month-specific basic salary (can be adjusted per month)">Basic (OMR) ✏️</th>
@@ -429,7 +532,7 @@ import "../styles/global.css";
                   <th class="w-[100px] px-1.5 py-2.5">OT Hours</th>
                   <th class="w-[105px] px-1.5 py-2.5">OT Earning</th>
                   <th class="w-[115px] px-1.5 py-2.5">Net Pay (OMR)</th>
-                  <th class="w-[110px] py-2.5 pl-1 pr-2 text-center">Actions</th>
+                  <th class="w-[140px] py-2.5 pl-1 pr-2 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody id="payroll-table-body" class="divide-y divide-white/5">
@@ -865,6 +968,42 @@ import "../styles/global.css";
       </div>
     </div>
 
+    <!-- ================= OFFICIAL PRINTABLE ATTENDANCE LIST MODAL (SINGLE / MULTI-EMPLOYEE PDF) ================= -->
+    <div id="attendance-list-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xs">
+      <div class="relative max-h-[95vh] w-full max-w-4xl overflow-y-auto border border-white/20 bg-[#161920] p-4 shadow-2xl sm:p-6">
+        <!-- Modal Controls (Hidden in print) -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Daily Attendance List Preview</span>
+            <span id="att-list-count-badge" class="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[10.5px] font-bold text-amber-300 border border-amber-500/30">1 employee</span>
+            <span id="att-list-file-name-badge" class="hidden sm:inline-block font-mono text-[11px] text-white/50 bg-white/5 px-2 py-0.5 rounded border border-white/10" title="PDF File Name"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="print-attendance-list-btn"
+              class="inline-flex items-center gap-1.5 bg-amber-500 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow transition-colors hover:bg-amber-400"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>Print / Save Single PDF</span>
+            </button>
+            <button
+              type="button"
+              id="close-attendance-list-btn"
+              class="border border-white/20 px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:border-white/40 hover:text-white"
+            >
+              ✕ Close
+            </button>
+          </div>
+        </div>
+
+        <!-- Printable Multi-Page Attendance Container -->
+        <div id="printable-attendance-list" class="mt-4 space-y-6">
+          <!-- Dynamically populated .att-sheet-page cards (1 page per selected employee) -->
+        </div>
+      </div>
+    </div>
+
     <!-- Client-Side Attendance Logic -->
     <script is:inline>
       const AUTH_KEY = "nsts_admin_auth";
@@ -1210,6 +1349,91 @@ import "../styles/global.css";
       const closePayslipBtn = document.getElementById("close-payslip-btn");
       const printPayslipBtn = document.getElementById("print-payslip-btn");
 
+      // Attendance List Selection & Modal Elements
+      let selectedEmpIds = new Set();
+      let lastVisibleFilteredEmployees = [];
+      const attendanceListModal = document.getElementById("attendance-list-modal");
+      const closeAttendanceListBtn = document.getElementById("close-attendance-list-btn");
+      const printAttendanceListBtn = document.getElementById("print-attendance-list-btn");
+      const attListCountBadge = document.getElementById("att-list-count-badge");
+      const attListFileNameBadge = document.getElementById("att-list-file-name-badge");
+      const printableAttendanceList = document.getElementById("printable-attendance-list");
+      const openAttendanceListBtn = document.getElementById("open-attendance-list-btn");
+      const openAttendanceListBtnText = document.getElementById("open-attendance-list-btn-text");
+      const clearEmpSelectionBtn = document.getElementById("clear-emp-selection-btn");
+      const selectAllEmpCb = document.getElementById("select-all-emp-cb");
+
+      function updateSelectionUI() {
+        const validIds = new Set(employees.map((e) => e.id));
+        for (const id of Array.from(selectedEmpIds)) {
+          if (!validIds.has(id)) selectedEmpIds.delete(id);
+        }
+        const totalSelected = selectedEmpIds.size;
+        if (openAttendanceListBtnText) {
+          openAttendanceListBtnText.textContent = totalSelected > 0
+            ? `Attendance List (${totalSelected} selected)`
+            : "Attendance List (PDF)";
+        }
+        if (clearEmpSelectionBtn) {
+          if (totalSelected > 0) {
+            clearEmpSelectionBtn.classList.remove("hidden");
+          } else {
+            clearEmpSelectionBtn.classList.add("hidden");
+          }
+        }
+        if (selectAllEmpCb) {
+          const visibleCount = lastVisibleFilteredEmployees.length;
+          const visibleSelectedCount = lastVisibleFilteredEmployees.filter((e) => selectedEmpIds.has(e.id)).length;
+          selectAllEmpCb.disabled = visibleCount === 0;
+          selectAllEmpCb.checked = visibleCount > 0 && visibleSelectedCount === visibleCount;
+          selectAllEmpCb.indeterminate = visibleSelectedCount > 0 && visibleSelectedCount < visibleCount;
+        }
+      }
+
+      window._toggleSelectEmp = function(id, isChecked) {
+        if (isChecked) {
+          selectedEmpIds.add(id);
+        } else {
+          selectedEmpIds.delete(id);
+        }
+        updateSelectionUI();
+      };
+
+      if (selectAllEmpCb) {
+        selectAllEmpCb.addEventListener("change", (e) => {
+          const checked = !!e.target.checked;
+          lastVisibleFilteredEmployees.forEach((emp) => {
+            if (checked) {
+              selectedEmpIds.add(emp.id);
+            } else {
+              selectedEmpIds.delete(emp.id);
+            }
+          });
+          document.querySelectorAll(".emp-select-cb").forEach((cb) => {
+            cb.checked = checked;
+          });
+          updateSelectionUI();
+        });
+      }
+
+      if (clearEmpSelectionBtn) {
+        clearEmpSelectionBtn.addEventListener("click", () => {
+          selectedEmpIds.clear();
+          document.querySelectorAll(".emp-select-cb").forEach((cb) => {
+            cb.checked = false;
+          });
+          updateSelectionUI();
+        });
+      }
+
+      if (openAttendanceListBtn) {
+        openAttendanceListBtn.addEventListener("click", () => {
+          if (typeof window._openAttendanceList === "function") {
+            window._openAttendanceList(Array.from(selectedEmpIds));
+          }
+        });
+      }
+
       // Timesheet Modal Elements
       const timesheetModal = document.getElementById("timesheet-modal");
       const tsEmpBadge = document.getElementById("ts-emp-badge");
@@ -1341,10 +1565,24 @@ import "../styles/global.css";
           metricNetSub.textContent = tempCount > 0 ? "Staff Payroll + Temp Manpower" : "Basic + Overtime";
         }
 
+        // Selection State Helpers
+        function escapeHtml(str) {
+          if (str === null || str === undefined) return "";
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
         // Render Table Body
+        lastVisibleFilteredEmployees = filtered;
+
         if (filtered.length === 0) {
           tableBody.innerHTML = "";
           noStaffMsg.classList.remove("hidden");
+          updateSelectionUI();
           return;
         }
         noStaffMsg.classList.add("hidden");
@@ -1352,6 +1590,7 @@ import "../styles/global.css";
         tableBody.innerHTML = filtered.map(emp => {
           const empMonth = currentPeriodRecords[emp.id] || {};
           const isTemp = isTempEmp(emp);
+          const isSelected = selectedEmpIds.has(emp.id);
 
           if (isTemp) {
             const hourlyRate = (empMonth.hourlyRate !== undefined && empMonth.hourlyRate !== null && empMonth.hourlyRate !== "")
@@ -1369,16 +1608,28 @@ import "../styles/global.css";
             const net = totalHours * hourlyRate;
 
             return `
-              <tr class="transition-colors hover:bg-purple-500/[0.04] bg-purple-500/[0.01]">
+              <tr class="transition-colors hover:bg-purple-500/[0.04] ${isSelected ? 'bg-amber-500/[0.08]' : 'bg-purple-500/[0.01]'}">
+                <!-- Select Checkbox -->
+                <td class="w-[34px] py-2.5 pl-2.5 pr-1 text-center">
+                  <input
+                    type="checkbox"
+                    class="emp-select-cb h-3.5 w-3.5 cursor-pointer accent-amber-500 rounded-xs"
+                    data-emp-id="${emp.id}"
+                    ${isSelected ? "checked" : ""}
+                    onchange="window._toggleSelectEmp('${emp.id}', this.checked)"
+                    aria-label="Select ${escapeHtml(emp.name || 'employee')}"
+                  />
+                </td>
+
                 <!-- Emp # (Click to print voucher) -->
-                <td class="w-[75px] py-2.5 pl-2.5 pr-1">
+                <td class="w-[75px] py-2.5 pl-1.5 pr-1">
                   <button
                     type="button"
                     onclick="window._viewPaySlip('${emp.id}')"
                     class="font-mono font-bold text-purple-400 transition-colors hover:underline text-[11px] inline-flex items-center gap-1"
                     title="Click to view & print Temporary Manpower Voucher"
                   >
-                    <span>${emp.empNum || "—"}</span>
+                    <span>${escapeHtml(emp.empNum || "—")}</span>
                     <span class="rounded bg-purple-500/25 px-1 py-0.2 text-[8px] font-sans font-bold text-purple-300 border border-purple-500/30">TEMP</span>
                   </button>
                 </td>
@@ -1391,14 +1642,14 @@ import "../styles/global.css";
                     class="text-left text-purple-200 hover:text-purple-300 hover:underline transition-colors flex items-center justify-between gap-1 w-full group cursor-pointer"
                     title="Click to view & log daily hours"
                   >
-                    <span class="truncate">${emp.name || "—"}</span>
+                    <span class="truncate">${escapeHtml(emp.name || "—")}</span>
                     <span class="rounded bg-purple-500/20 border border-purple-500/40 px-1 py-0.5 text-[9px] font-mono text-purple-300 group-hover:bg-purple-500/35 shrink-0">Daily 📅</span>
                   </button>
                 </td>
 
                 <!-- Designation -->
                 <td class="w-[110px] px-1.5 py-2.5 text-white/80 text-[11px]">
-                  <span class="rounded bg-purple-500/15 border border-purple-500/25 px-1.5 py-0.5 text-purple-200 text-[10px]">${emp.designation || "Temp Helper"}</span>
+                  <span class="rounded bg-purple-500/15 border border-purple-500/25 px-1.5 py-0.5 text-purple-200 text-[10px]">${escapeHtml(emp.designation || "Temp Helper")}</span>
                 </td>
 
                 <!-- Basic / Hourly Rate -->
@@ -1458,8 +1709,16 @@ import "../styles/global.css";
                 </td>
 
                 <!-- Actions -->
-                <td class="w-[110px] py-2.5 pl-1 pr-2 text-center">
+                <td class="w-[140px] py-2.5 pl-1 pr-2 text-center">
                   <div class="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      onclick="window._openAttendanceList(['${emp.id}'])"
+                      class="rounded-xs border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-300 transition-colors hover:border-amber-400 hover:bg-amber-500/25"
+                      title="View & print Attendance Sheet PDF"
+                    >
+                      Att
+                    </button>
                     <button
                       type="button"
                       onclick="window._viewPaySlip('${emp.id}')"
@@ -1493,16 +1752,28 @@ import "../styles/global.css";
           const calc = getEmployeeMonthCalc(emp);
 
           return `
-            <tr class="transition-colors hover:bg-white/[0.03]">
+            <tr class="transition-colors hover:bg-white/[0.03] ${isSelected ? 'bg-amber-500/[0.08]' : ''}">
+              <!-- Select Checkbox -->
+              <td class="w-[34px] py-2.5 pl-2.5 pr-1 text-center">
+                <input
+                  type="checkbox"
+                  class="emp-select-cb h-3.5 w-3.5 cursor-pointer accent-amber-500 rounded-xs"
+                  data-emp-id="${emp.id}"
+                  ${isSelected ? "checked" : ""}
+                  onchange="window._toggleSelectEmp('${emp.id}', this.checked)"
+                  aria-label="Select ${escapeHtml(emp.name || 'employee')}"
+                />
+              </td>
+
               <!-- Emp # (Click to print payslip) -->
-              <td class="w-[75px] py-2.5 pl-2.5 pr-1">
+              <td class="w-[75px] py-2.5 pl-1.5 pr-1">
                 <button
                   type="button"
                   onclick="window._viewPaySlip('${emp.id}')"
                   class="font-mono font-bold text-flare transition-colors hover:underline text-[11px]"
                   title="Click to view & print pay slip"
                 >
-                  ${emp.empNum || "—"}
+                  ${escapeHtml(emp.empNum || "—")}
                 </button>
               </td>
 
@@ -1514,14 +1785,14 @@ import "../styles/global.css";
                   class="text-left text-white hover:text-amber-400 hover:underline transition-colors flex items-center justify-between gap-1 w-full group cursor-pointer"
                   title="Click to view & log daily Normal & OT hours"
                 >
-                  <span class="truncate">${emp.name || "—"}</span>
+                  <span class="truncate">${escapeHtml(emp.name || "—")}</span>
                   <span class="rounded bg-amber-400/10 border border-amber-400/30 px-1 py-0.5 text-[9px] font-mono text-amber-300 group-hover:bg-amber-400/25 shrink-0">Daily 📅</span>
                 </button>
               </td>
 
               <!-- Designation -->
               <td class="w-[110px] px-1.5 py-2.5 text-white/80 text-[11px]">
-                <span class="rounded bg-white/5 px-1.5 py-0.5">${emp.designation || "—"}</span>
+                <span class="rounded bg-white/5 px-1.5 py-0.5">${escapeHtml(emp.designation || "—")}</span>
               </td>
 
               <!-- Basic Salary (Editable per Month) -->
@@ -1635,8 +1906,16 @@ import "../styles/global.css";
               </td>
 
               <!-- Actions -->
-              <td class="w-[110px] py-2.5 pl-1 pr-2 text-center">
+              <td class="w-[140px] py-2.5 pl-1 pr-2 text-center">
                 <div class="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onclick="window._openAttendanceList(['${emp.id}'])"
+                    class="rounded-xs border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-300 transition-colors hover:border-amber-400 hover:bg-amber-500/25"
+                    title="View & print Attendance Sheet PDF"
+                  >
+                    Att
+                  </button>
                   <button
                     type="button"
                     onclick="window._viewPaySlip('${emp.id}')"
@@ -1666,6 +1945,8 @@ import "../styles/global.css";
             </tr>
           `;
         }).join("");
+
+        updateSelectionUI();
       }
 
       // Event Listeners for Period & Search
@@ -2281,6 +2562,7 @@ import "../styles/global.css";
         const emp = employees.find(e => e.id === id);
         if (emp && confirm(`Remove employee "${emp.name}" (ID: ${emp.empNum})?`)) {
           employees = employees.filter(e => e.id !== id);
+          selectedEmpIds.delete(id);
           saveData();
           render();
         }
@@ -2453,6 +2735,276 @@ import "../styles/global.css";
         });
       }
 
+      // ================= View & Print Single / Multi-Employee Attendance List PDF =================
+      let activeAttendanceFileName = "";
+
+      function escapeAttHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function closeAttendanceList() {
+        if (!attendanceListModal) return;
+        attendanceListModal.classList.add("hidden");
+        attendanceListModal.classList.remove("flex");
+        document.title = DEFAULT_PORTAL_TITLE;
+      }
+
+      function buildEmployeeAttendancePageHtml(emp, p, sheetIndex, totalSheets) {
+        const empMonth = (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][emp.id]) || {};
+        const isTemp = isTempEmp(emp);
+        const savedDays = empMonth.days || null;
+        const monthNamesLong = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const monthNamesShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const dayNamesShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const mShort = monthNamesShort[p.month - 1] || "Per";
+        const mLong = monthNamesLong[p.month - 1] || "Period";
+
+        let sumNorm = 0;
+        let sumOt = 0;
+        let sumTotal = 0;
+        let loggedDays = 0;
+        let rowsHtml = "";
+
+        for (let d = 1; d <= p.days; d++) {
+          const dateObj = new Date(p.year, p.month - 1, d);
+          const weekdayIdx = dateObj.getDay();
+          const dayName = dayNamesShort[weekdayIdx];
+          const isFriday = weekdayIdx === 5;
+          const dateStr = `${String(d).padStart(2, "0")} ${mShort} ${p.year}`;
+
+          let norm = isTemp ? 0 : 8;
+          let ot = 0;
+
+          if (savedDays && savedDays[d] !== undefined) {
+            norm = (savedDays[d].normal !== undefined && savedDays[d].normal !== "" && Number(savedDays[d].normal) >= 0)
+              ? Number(savedDays[d].normal)
+              : (isTemp ? 0 : 8);
+            ot = (savedDays[d].ot !== undefined && savedDays[d].ot !== "" && Number(savedDays[d].ot) >= 0)
+              ? Number(savedDays[d].ot)
+              : 0;
+          } else {
+            if (isTemp) {
+              norm = (d === 1 && empMonth.totalHours !== undefined) ? (Number(empMonth.totalHours) || 0) : 0;
+              ot = 0;
+            } else {
+              norm = 8;
+              ot = (d === 1 && empMonth.otHours !== undefined) ? (Number(empMonth.otHours) || 0) : 0;
+            }
+          }
+
+          const dayTotal = norm + ot;
+          sumNorm += norm;
+          sumOt += ot;
+          sumTotal += dayTotal;
+          if (dayTotal > 0) loggedDays += 1;
+
+          let statusLabel = "Present";
+          let statusClass = "text-emerald-800";
+          if (dayTotal === 0) {
+            statusLabel = isFriday ? "Weekend / Off" : "Absent / Leave";
+            statusClass = isFriday ? "text-slate-500" : "text-rose-700 font-semibold";
+          } else if (ot > 0 && norm === 0) {
+            statusLabel = isFriday ? "Friday OT" : "Overtime Only";
+            statusClass = "text-amber-800 font-semibold";
+          } else if (ot > 0) {
+            statusLabel = `Present + ${ot}h OT`;
+            statusClass = "text-amber-800 font-semibold";
+          } else if (!isTemp && norm < 8) {
+            statusLabel = `Partial (${norm}h)`;
+            statusClass = "text-amber-700";
+          }
+
+          const rowBg = isFriday ? "att-friday-row bg-slate-100/90" : (d % 2 === 0 ? "bg-gray-50/50" : "bg-white");
+
+          rowsHtml += `
+            <tr class="${rowBg}">
+              <td class="border border-black px-2 py-0.5 font-mono text-[10px]">${dateStr}</td>
+              <td class="border border-black px-2 py-0.5 text-center font-semibold text-[10px] ${isFriday ? 'text-amber-800' : ''}">${dayName}</td>
+              <td class="border border-black px-2 py-0.5 text-center font-mono text-[10px] font-semibold">${norm}</td>
+              <td class="border border-black px-2 py-0.5 text-center font-mono text-[10px] ${ot > 0 ? 'font-bold text-amber-800' : 'text-gray-400'}">${ot > 0 ? ot : "0"}</td>
+              <td class="border border-black px-2 py-0.5 text-center font-mono text-[10px] font-bold">${dayTotal}</td>
+              <td class="border border-black px-2 py-0.5 text-[10px] ${statusClass}">${statusLabel}</td>
+            </tr>
+          `;
+        }
+
+        const hasSummaryOnlyFallback = !savedDays && ((isTemp && Number(empMonth.totalHours || 0) > 0) || (!isTemp && Number(empMonth.otHours || 0) > 0));
+        const noteText = hasSummaryOnlyFallback
+          ? "Note: Monthly summary hours shown on Day 1 (open Daily Timesheet to distribute day-by-day)."
+          : "Generated from verified North Star daily timesheet records.";
+
+        return `
+          <div class="att-sheet-page rounded-md border-2 border-black bg-white p-5 text-black shadow-lg">
+            <!-- Header -->
+            <div class="flex items-start justify-between border-b-2 border-black pb-2.5 gap-3">
+              <div class="flex items-center gap-2.5">
+                <img src="/logo.png" alt="North Star logo" class="h-9 w-auto object-contain" />
+                <div>
+                  <h4 class="font-extrabold text-[13px] tracking-wider uppercase text-black">NORTH STAR TECHNICAL SERVICES LLC</h4>
+                  <p class="text-[10px] font-bold uppercase tracking-widest text-gray-700">Monthly Daily Attendance Sheet</p>
+                  <p class="text-[9px] text-gray-600">C.R. No: 1081582 | Sohar, Sultanate of Oman</p>
+                </div>
+              </div>
+              <div class="text-right font-mono text-[10px] leading-snug shrink-0">
+                <div class="font-bold text-black uppercase">${mLong} ${p.year}</div>
+                <div>EMP ID: <strong>${escapeAttHtml(emp.empNum || "—")}</strong></div>
+                <div class="text-gray-600">Sheet ${sheetIndex + 1} of ${totalSheets}</div>
+              </div>
+            </div>
+
+            <!-- Employee Meta Strip -->
+            <div class="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2 border border-black bg-gray-50 px-2.5 py-1.5 text-[10px]">
+              <div>
+                <span class="text-gray-600 uppercase text-[8.5px] font-bold block">Employee Name</span>
+                <span class="font-bold text-black">${escapeAttHtml(emp.name || "—")}</span>
+              </div>
+              <div>
+                <span class="text-gray-600 uppercase text-[8.5px] font-bold block">Trade / Designation</span>
+                <span class="font-semibold text-black">${escapeAttHtml(emp.designation || (isTemp ? "Temp Helper" : "—"))}</span>
+              </div>
+              <div>
+                <span class="text-gray-600 uppercase text-[8.5px] font-bold block">Category</span>
+                <span class="font-semibold text-black">${isTemp ? "Temporary Manpower" : "Permanent Staff"}</span>
+              </div>
+              <div>
+                <span class="text-gray-600 uppercase text-[8.5px] font-bold block">Hours Summary</span>
+                <span class="font-mono font-bold text-black">${sumNorm}h Norm + ${sumOt}h OT = ${sumTotal}h</span>
+              </div>
+            </div>
+
+            <!-- Daily Table -->
+            <div class="mt-2.5">
+              <table class="w-full border-collapse border border-black text-left">
+                <thead class="bg-gray-100 text-[9.5px] font-bold uppercase">
+                  <tr>
+                    <th class="border border-black px-2 py-1 w-24">Date</th>
+                    <th class="border border-black px-2 py-1 w-14 text-center">Day</th>
+                    <th class="border border-black px-2 py-1 w-20 text-center">Normal Hrs</th>
+                    <th class="border border-black px-2 py-1 w-16 text-center">OT Hrs</th>
+                    <th class="border border-black px-2 py-1 w-20 text-center">Total Hrs</th>
+                    <th class="border border-black px-2 py-1">Status / Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+                <tfoot class="bg-gray-100 font-bold border-t-2 border-black">
+                  <tr>
+                    <td colspan="2" class="border border-black px-2 py-1 text-[10px] uppercase">Monthly Total (${loggedDays} / ${p.days} days active)</td>
+                    <td class="border border-black px-2 py-1 text-center font-mono text-[10.5px]">${sumNorm} hrs</td>
+                    <td class="border border-black px-2 py-1 text-center font-mono text-[10.5px]">${sumOt} hrs</td>
+                    <td class="border border-black px-2 py-1 text-center font-mono text-[10.5px] font-extrabold">${sumTotal} hrs</td>
+                    <td class="border border-black px-2 py-1 text-[9.5px] font-semibold">Verified Total Hours</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- Footer Verification & Official Stamp -->
+            <div class="mt-3 pt-2 border-t border-black/70 flex items-end justify-between gap-4">
+              <div class="text-[9.5px] text-gray-700 space-y-0.5 max-w-md">
+                <p class="font-bold text-black uppercase tracking-wide">NORTH STAR TECHNICAL SERVICES LLC</p>
+                <p class="text-gray-600 italic">${noteText}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right mr-1">
+                  <div class="text-[9.5px] font-bold uppercase tracking-wider text-black">Authorized Signatory</div>
+                  <div class="text-[8.5px] text-gray-600">Management / HR Verification</div>
+                </div>
+                <img src="/stamp-nsts.png" alt="North Star Company Stamp" class="stamp-img h-16 w-16 object-contain pointer-events-none select-none" />
+                <img src="/signature-althaf.png" alt="Authorized Signature" class="signature-img h-12 w-auto object-contain -ml-6 pointer-events-none select-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      window._openAttendanceList = function(empIdsArray = null) {
+        let targetIds = Array.isArray(empIdsArray) && empIdsArray.length > 0
+          ? empIdsArray
+          : Array.from(selectedEmpIds);
+
+        if (targetIds.length === 0) {
+          if (lastVisibleFilteredEmployees.length === 0) {
+            alert("No employees match the current search/filter to generate an attendance list.");
+            return;
+          }
+          if (!confirm(`No individual employees are checked.\n\nGenerate combined Attendance List PDF for all ${lastVisibleFilteredEmployees.length} visible employee(s)?`)) {
+            return;
+          }
+          targetIds = lastVisibleFilteredEmployees.map((e) => e.id);
+        }
+
+        const targetSet = new Set(targetIds);
+        // Preserve visible order first, then any remaining selected employees in roster order
+        const visibleOrdered = lastVisibleFilteredEmployees.filter((e) => targetSet.has(e.id));
+        const visibleIdsSet = new Set(visibleOrdered.map((e) => e.id));
+        const remainingOrdered = employees.filter((e) => targetSet.has(e.id) && !visibleIdsSet.has(e.id));
+        const targetEmployees = [...visibleOrdered, ...remainingOrdered];
+
+        if (targetEmployees.length === 0) {
+          alert("Selected employees were not found.");
+          return;
+        }
+
+        const p = getPeriodDetails(selectedPeriod);
+        const monthNamesShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const mAbbr = monthNamesShort[p.month - 1] || "Period";
+
+        if (targetEmployees.length === 1) {
+          let cleanName = (targetEmployees[0].name || targetEmployees[0].empNum || "Staff").trim();
+          cleanName = cleanName.replace(/\s+[A-Za-z]$/, "").replace(/[^a-zA-Z0-9_-]/g, "_").replace(/_+/g, "_");
+          activeAttendanceFileName = `Attendance_${cleanName}_${mAbbr}_${p.year}`;
+        } else {
+          activeAttendanceFileName = `Attendance_List_${targetEmployees.length}_Staff_${mAbbr}_${p.year}`;
+        }
+
+        document.title = activeAttendanceFileName;
+
+        if (attListCountBadge) {
+          attListCountBadge.textContent = targetEmployees.length === 1
+            ? "1 employee (1 page)"
+            : `${targetEmployees.length} employees (${targetEmployees.length} pages in 1 PDF)`;
+        }
+        if (attListFileNameBadge) {
+          attListFileNameBadge.textContent = `${activeAttendanceFileName}.pdf`;
+        }
+        if (printableAttendanceList) {
+          printableAttendanceList.innerHTML = targetEmployees
+            .map((emp, idx) => buildEmployeeAttendancePageHtml(emp, p, idx, targetEmployees.length))
+            .join("");
+        }
+
+        if (attendanceListModal) {
+          attendanceListModal.classList.remove("hidden");
+          attendanceListModal.classList.add("flex");
+        }
+      };
+
+      if (closeAttendanceListBtn) {
+        closeAttendanceListBtn.addEventListener("click", closeAttendanceList);
+      }
+      if (printAttendanceListBtn) {
+        printAttendanceListBtn.addEventListener("click", () => {
+          if (activeAttendanceFileName) {
+            document.title = activeAttendanceFileName;
+          }
+          window.print();
+        });
+      }
+      if (attendanceListModal) {
+        attendanceListModal.addEventListener("click", (e) => {
+          if (e.target === attendanceListModal) {
+            closeAttendanceList();
+          }
+        });
+      }
+
       // Escape key to close modals
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
@@ -2460,6 +3012,9 @@ import "../styles/global.css";
           closeEmployeeModal();
           if (payslipModal && !payslipModal.classList.contains("hidden")) {
             closePayslip();
+          }
+          if (attendanceListModal && !attendanceListModal.classList.contains("hidden")) {
+            closeAttendanceList();
           }
         }
       });
