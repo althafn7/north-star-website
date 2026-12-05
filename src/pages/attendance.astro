@@ -45,6 +45,7 @@ import "../styles/global.css";
         #timesheet-modal,
         #payslip-modal.hidden,
         #attendance-list-modal.hidden,
+        #combined-timesheet-modal.hidden,
         .no-print,
         header,
         footer {
@@ -53,7 +54,8 @@ import "../styles/global.css";
 
         /* 2. Un-fix active printable modal so it flows as a normal top-level document */
         #payslip-modal:not(.hidden),
-        #attendance-list-modal:not(.hidden) {
+        #attendance-list-modal:not(.hidden),
+        #combined-timesheet-modal:not(.hidden) {
           display: block !important;
           position: static !important;
           inset: auto !important;
@@ -73,7 +75,8 @@ import "../styles/global.css";
         }
 
         #payslip-modal:not(.hidden) > div,
-        #attendance-list-modal:not(.hidden) > div {
+        #attendance-list-modal:not(.hidden) > div,
+        #combined-timesheet-modal:not(.hidden) > div {
           display: block !important;
           position: static !important;
           width: 100% !important;
@@ -250,6 +253,60 @@ import "../styles/global.css";
 
         .att-sheet-page img.signature-img {
           height: 44px !important;
+          width: auto !important;
+          object-fit: contain !important;
+          display: inline-block !important;
+        }
+
+        /* 5. Printable Single-Page Combined Timesheet Matrix Formatting */
+        #printable-combined-timesheet {
+          display: block !important;
+          width: 100% !important;
+          margin: 0 auto !important;
+          padding: 12px 14px !important;
+          background: #ffffff !important;
+          color: #000000 !important;
+          border: 1.5px solid #000000 !important;
+          border-radius: 0 !important;
+          box-shadow: none !important;
+        }
+
+        #printable-combined-timesheet * {
+          visibility: visible !important;
+          color: #000000 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+
+        #printable-combined-timesheet table {
+          width: 100% !important;
+          border-collapse: collapse !important;
+          border: 1.5px solid #000000 !important;
+          table-layout: auto !important;
+        }
+
+        #printable-combined-timesheet th,
+        #printable-combined-timesheet td {
+          border: 1px solid #000000 !important;
+          padding: 2.5px 4px !important;
+          font-size: 8.5px !important;
+          line-height: 1.2 !important;
+        }
+
+        #printable-combined-timesheet thead,
+        #printable-combined-timesheet tfoot {
+          background-color: #f3f4f6 !important;
+        }
+
+        #printable-combined-timesheet img.stamp-img {
+          height: 54px !important;
+          width: 54px !important;
+          object-fit: contain !important;
+          display: inline-block !important;
+        }
+
+        #printable-combined-timesheet img.signature-img {
+          height: 38px !important;
           width: auto !important;
           object-fit: contain !important;
           display: inline-block !important;
@@ -484,6 +541,15 @@ import "../styles/global.css";
             >
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
               <span id="open-attendance-list-btn-text">Attendance List (PDF)</span>
+            </button>
+            <button
+              type="button"
+              id="open-combined-timesheet-btn"
+              class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 shadow-xs transition-colors hover:bg-emerald-500 hover:text-black"
+              title="View & print all selected employees together on a single Combined Timesheet page"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+              <span id="open-combined-timesheet-btn-text">Combined Timesheet</span>
             </button>
             <button
               type="button"
@@ -1017,6 +1083,75 @@ import "../styles/global.css";
       </div>
     </div>
 
+    <!-- ================= COMBINED MULTI-EMPLOYEE TIMESHEET MATRIX MODAL ================= -->
+    <div id="combined-timesheet-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xs">
+      <div class="relative max-h-[95vh] w-full max-w-[96vw] overflow-y-auto border border-white/20 bg-[#161920] p-4 shadow-2xl sm:p-5">
+        <!-- Modal Controls (Hidden in print) -->
+        <div class="no-print flex flex-col gap-3 border-b border-white/10 pb-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Combined Timesheet Matrix</span>
+              <span id="combined-ts-count-badge" class="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[10.5px] font-bold text-emerald-300 border border-emerald-500/30">0 employees</span>
+              <span id="combined-ts-file-name-badge" class="hidden sm:inline-block font-mono text-[11px] text-white/50 bg-white/5 px-2 py-0.5 rounded border border-white/10" title="PDF File Name"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="export-combined-ts-csv-btn"
+                class="inline-flex items-center gap-1.5 border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:border-white/50 hover:bg-white/10"
+              >
+                <span>Export CSV / Excel</span>
+              </button>
+              <button
+                type="button"
+                id="print-combined-ts-btn"
+                class="inline-flex items-center gap-1.5 bg-emerald-500 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow transition-colors hover:bg-emerald-400"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print / Save PDF</span>
+              </button>
+              <button
+                type="button"
+                id="close-combined-ts-btn"
+                class="border border-white/20 px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:border-white/40 hover:text-white"
+              >
+                ✕ Close
+              </button>
+            </div>
+          </div>
+
+          <!-- Date Range & Presets -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded border border-white/10 bg-[#0f1115] px-3 py-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="combined-ts-from" class="text-[11px] font-semibold uppercase tracking-wider text-white/60">From:</label>
+              <input
+                type="date"
+                id="combined-ts-from"
+                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none"
+              />
+              <label for="combined-ts-to" class="text-[11px] font-semibold uppercase tracking-wider text-white/60 ml-1">To:</label>
+              <input
+                type="date"
+                id="combined-ts-to"
+                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none"
+              />
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-cts-preset="full_month" class="cts-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-emerald-400/50 hover:text-emerald-300">Full Month</button>
+              <button type="button" data-cts-preset="first_half" class="cts-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-emerald-400/50 hover:text-emerald-300">1st–15th</button>
+              <button type="button" data-cts-preset="second_half" class="cts-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-emerald-400/50 hover:text-emerald-300">16th–End</button>
+              <button type="button" data-cts-preset="last_7" class="cts-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-emerald-400/50 hover:text-emerald-300">Last 7 Days</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Printable Single-Page Matrix Wrapper -->
+        <div id="printable-combined-timesheet" class="mt-4 overflow-x-auto rounded-md border-2 border-black bg-white p-4 text-black shadow-lg">
+          <!-- Dynamically populated Combined Timesheet Grid -->
+        </div>
+      </div>
+    </div>
+
     <!-- Client-Side Attendance Logic -->
     <script is:inline>
       const AUTH_KEY = "nsts_admin_auth";
@@ -1390,6 +1525,17 @@ import "../styles/global.css";
       const printableAttendanceList = document.getElementById("printable-attendance-list");
       const openAttendanceListBtn = document.getElementById("open-attendance-list-btn");
       const openAttendanceListBtnText = document.getElementById("open-attendance-list-btn-text");
+      const openCombinedTimesheetBtn = document.getElementById("open-combined-timesheet-btn");
+      const openCombinedTimesheetBtnText = document.getElementById("open-combined-timesheet-btn-text");
+      const combinedTimesheetModal = document.getElementById("combined-timesheet-modal");
+      const closeCombinedTsBtn = document.getElementById("close-combined-ts-btn");
+      const printCombinedTsBtn = document.getElementById("print-combined-ts-btn");
+      const exportCombinedTsCsvBtn = document.getElementById("export-combined-ts-csv-btn");
+      const combinedTsFromInput = document.getElementById("combined-ts-from");
+      const combinedTsToInput = document.getElementById("combined-ts-to");
+      const combinedTsCountBadge = document.getElementById("combined-ts-count-badge");
+      const combinedTsFileNameBadge = document.getElementById("combined-ts-file-name-badge");
+      const printableCombinedTimesheet = document.getElementById("printable-combined-timesheet");
       const clearEmpSelectionBtn = document.getElementById("clear-emp-selection-btn");
       const selectAllEmpCb = document.getElementById("select-all-emp-cb");
 
@@ -1403,6 +1549,11 @@ import "../styles/global.css";
           openAttendanceListBtnText.textContent = totalSelected > 0
             ? `Attendance List (${totalSelected} selected)`
             : "Attendance List (PDF)";
+        }
+        if (openCombinedTimesheetBtnText) {
+          openCombinedTimesheetBtnText.textContent = totalSelected > 0
+            ? `Combined Timesheet (${totalSelected})`
+            : "Combined Timesheet";
         }
         if (clearEmpSelectionBtn) {
           if (totalSelected > 0) {
@@ -1460,6 +1611,14 @@ import "../styles/global.css";
         openAttendanceListBtn.addEventListener("click", () => {
           if (typeof window._openAttendanceList === "function") {
             window._openAttendanceList(Array.from(selectedEmpIds));
+          }
+        });
+      }
+
+      if (openCombinedTimesheetBtn) {
+        openCombinedTimesheetBtn.addEventListener("click", () => {
+          if (typeof window._openCombinedTimesheet === "function") {
+            window._openCombinedTimesheet(Array.from(selectedEmpIds));
           }
         });
       }
@@ -3080,6 +3239,329 @@ import "../styles/global.css";
         });
       }
 
+      // ================= Combined Multi-Employee Timesheet Matrix =================
+      let activeCombinedEmployees = [];
+      let activeCombinedDates = [];
+      let activeCombinedFileName = "";
+
+      function closeCombinedTimesheet() {
+        if (!combinedTimesheetModal) return;
+        combinedTimesheetModal.classList.add("hidden");
+        combinedTimesheetModal.classList.remove("flex");
+        document.title = DEFAULT_PORTAL_TITLE;
+      }
+
+      function formatYmd(y, m, d) {
+        return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      }
+
+      function parseYmd(str) {
+        const parts = String(str || "").split("-").map(n => parseInt(n, 10));
+        if (parts.length !== 3 || parts.some(isNaN)) return null;
+        return { y: parts[0], m: parts[1], d: parts[2] };
+      }
+
+      function getCombinedDateList(fromStr, toStr) {
+        const start = parseYmd(fromStr);
+        const end = parseYmd(toStr);
+        if (!start || !end) return [];
+        const startDate = new Date(start.y, start.m - 1, start.d);
+        const endDate = new Date(end.y, end.m - 1, end.d);
+        if (endDate < startDate) return [];
+
+        const monthNamesShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const out = [];
+        const cur = new Date(startDate);
+        const maxDays = 45;
+        while (cur <= endDate && out.length < maxDays) {
+          const y = cur.getFullYear();
+          const m = cur.getMonth() + 1;
+          const d = cur.getDate();
+          const mAbbr = monthNamesShort[m - 1] || "M";
+          const dStr = String(d).padStart(2, "0");
+          out.push({
+            y,
+            m,
+            d,
+            ymd: formatYmd(y, m, d),
+            periodKey: `${y}-${String(m).padStart(2, "0")}`,
+            dayNumStr: dStr,
+            monthShort: mAbbr,
+            labelDash: `${dStr}-${mAbbr}`,
+            isFriday: cur.getDay() === 5
+          });
+          cur.setDate(cur.getDate() + 1);
+        }
+        return out;
+      }
+
+      function getCombinedEmpDayHours(emp, dtObj) {
+        const pKey = dtObj.periodKey;
+        const empMonth = (monthlyData[pKey] && monthlyData[pKey][emp.id]) || {};
+        const isTemp = isTempEmp(emp);
+        const savedDays = empMonth.days || null;
+
+        if (savedDays && savedDays[dtObj.d] !== undefined) {
+          const norm = (savedDays[dtObj.d].normal !== undefined && savedDays[dtObj.d].normal !== "" && Number(savedDays[dtObj.d].normal) >= 0)
+            ? Number(savedDays[dtObj.d].normal)
+            : (isTemp ? 0 : 8);
+          const ot = (savedDays[dtObj.d].ot !== undefined && savedDays[dtObj.d].ot !== "" && Number(savedDays[dtObj.d].ot) >= 0)
+            ? Number(savedDays[dtObj.d].ot)
+            : 0;
+          return norm + ot;
+        }
+
+        if (isTemp) {
+          if (emp.period && emp.period !== pKey) return 0;
+          return (dtObj.d === 1 && empMonth.totalHours !== undefined) ? (Number(empMonth.totalHours) || 0) : 0;
+        }
+
+        const ot = (dtObj.d === 1 && empMonth.otHours !== undefined) ? (Number(empMonth.otHours) || 0) : 0;
+        return 8 + ot;
+      }
+
+      function renderCombinedTimesheetGrid() {
+        if (!printableCombinedTimesheet || activeCombinedEmployees.length === 0) return;
+        const fromStr = combinedTsFromInput ? combinedTsFromInput.value : "";
+        const toStr = combinedTsToInput ? combinedTsToInput.value : "";
+        const dates = getCombinedDateList(fromStr, toStr);
+        activeCombinedDates = dates;
+
+        if (dates.length === 0) {
+          printableCombinedTimesheet.innerHTML = `<div class="py-8 text-center text-xs font-semibold text-red-700">Please choose a valid From / To date range (To date must be on or after From date).</div>`;
+          return;
+        }
+
+        const startLabel = `${dates[0].labelDash}-${dates[0].y}`;
+        const endLabel = `${dates[dates.length - 1].labelDash}-${dates[dates.length - 1].y}`;
+        activeCombinedFileName = `Combined_Timesheet_${dates[0].labelDash}_to_${dates[dates.length - 1].labelDash}_${dates[dates.length - 1].y}`;
+        document.title = activeCombinedFileName;
+
+        if (combinedTsCountBadge) {
+          combinedTsCountBadge.textContent = `${activeCombinedEmployees.length} employee${activeCombinedEmployees.length === 1 ? "" : "s"} • ${dates.length} day${dates.length === 1 ? "" : "s"}`;
+        }
+        if (combinedTsFileNameBadge) {
+          combinedTsFileNameBadge.textContent = `${activeCombinedFileName}.pdf`;
+        }
+
+        const isCompact = dates.length > 16;
+        const colTotals = new Array(dates.length).fill(0);
+        let grandTotalHrs = 0;
+
+        const headerColsHtml = dates.map((dt) => {
+          const fridayClass = dt.isFriday ? "bg-slate-200/80" : "";
+          if (isCompact) {
+            return `<th class="border border-black px-1 py-1 text-center font-bold leading-none ${fridayClass}" title="${dt.labelDash}-${dt.y}"><div>${dt.dayNumStr}</div><div class="text-[7.5px] font-medium text-gray-600">${dt.monthShort}</div></th>`;
+          }
+          return `<th class="border border-black px-1.5 py-1.5 text-center font-bold whitespace-nowrap ${fridayClass}">${dt.labelDash}</th>`;
+        }).join("");
+
+        const rowsHtml = activeCombinedEmployees.map((emp, rowIdx) => {
+          let rowTotal = 0;
+          const isTemp = isTempEmp(emp);
+          const tradeText = (emp.designation || (isTemp ? "TEMP HELPER" : "STAFF")).toUpperCase();
+          const dayCells = dates.map((dt, colIdx) => {
+            const hrs = getCombinedEmpDayHours(emp, dt);
+            rowTotal += hrs;
+            colTotals[colIdx] += hrs;
+            const fridayBg = dt.isFriday ? "bg-slate-100/80" : (rowIdx % 2 === 1 ? "bg-gray-50/40" : "bg-white");
+            const cellVal = hrs > 0
+              ? (isCompact ? `${hrs}h` : `${hrs} hrs`)
+              : "x";
+            const cellStyle = hrs > 0
+              ? "font-semibold text-black"
+              : "text-gray-500 font-medium";
+            return `<td class="border border-black px-1 py-1 text-center font-mono whitespace-nowrap ${fridayBg} ${cellStyle}">${cellVal}</td>`;
+          }).join("");
+
+          grandTotalHrs += rowTotal;
+          const rowBg = rowIdx % 2 === 1 ? "bg-gray-50/40" : "bg-white";
+          return `
+            <tr class="${rowBg}">
+              <td class="border border-black px-2 py-1 font-bold text-black uppercase whitespace-nowrap">${escapeAttHtml(emp.name || emp.empNum || "—")}</td>
+              <td class="border border-black px-2 py-1 text-center font-semibold text-gray-800 uppercase whitespace-nowrap">${escapeAttHtml(tradeText)}</td>
+              ${dayCells}
+              <td class="border border-black px-2 py-1 text-center font-mono font-extrabold text-black whitespace-nowrap bg-gray-100">${rowTotal} hrs</td>
+            </tr>
+          `;
+        }).join("");
+
+        const footerColTotalsHtml = colTotals.map((sum) => {
+          const val = sum > 0 ? (isCompact ? `${sum}h` : `${sum} hrs`) : "x";
+          return `<td class="border border-black px-1 py-1 text-center font-mono font-bold whitespace-nowrap">${val}</td>`;
+        }).join("");
+
+        printableCombinedTimesheet.innerHTML = `
+          <div>
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b-2 border-black pb-2 mb-2.5 gap-3">
+              <div class="flex items-center gap-2.5">
+                <img src="/logo.png" alt="North Star logo" class="h-8 w-auto object-contain" />
+                <div>
+                  <h4 class="font-extrabold text-[13px] tracking-wider uppercase text-black">NORTH STAR TECHNICAL SERVICES LLC</h4>
+                  <p class="text-[10px] font-bold uppercase tracking-widest text-gray-700">Combined Staff Daily Timesheet</p>
+                </div>
+              </div>
+              <div class="text-right font-mono text-[10px] leading-snug shrink-0">
+                <div class="font-bold text-black uppercase">${startLabel} to ${endLabel}</div>
+                <div class="text-gray-600">${activeCombinedEmployees.length} Employee(s) • ${dates.length} Day(s)</div>
+              </div>
+            </div>
+
+            <!-- Spreadsheet Matrix Table -->
+            <table class="w-full border-collapse border border-black text-left ${isCompact ? 'text-[9.5px]' : 'text-[11px]'}">
+              <thead class="bg-gray-100 font-bold uppercase">
+                <tr>
+                  <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap">NAME</th>
+                  <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap">TRADE</th>
+                  ${headerColsHtml}
+                  <th class="border border-black px-2 py-1.5 text-center whitespace-nowrap bg-gray-200/80">TOTAL</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+              <tfoot class="bg-gray-100 font-bold border-t-2 border-black">
+                <tr>
+                  <td colspan="2" class="border border-black px-2 py-1 uppercase whitespace-nowrap">TOTAL (${activeCombinedEmployees.length} Staff)</td>
+                  ${footerColTotalsHtml}
+                  <td class="border border-black px-2 py-1 text-center font-mono font-extrabold whitespace-nowrap bg-gray-200">${grandTotalHrs} hrs</td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <!-- Footer Stamp & Signature -->
+            <div class="mt-3 pt-2 border-t border-black/70 flex items-end justify-between gap-4">
+              <div class="text-[9.5px] text-gray-700 space-y-0.5">
+                <p class="font-bold text-black uppercase tracking-wide">NORTH STAR TECHNICAL SERVICES LLC • C.R. No: 1081582</p>
+                <p class="text-gray-600 italic">"x" indicates off / 0 hours logged. Combined attendance summary across selected dates.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right mr-1">
+                  <div class="text-[9.5px] font-bold uppercase tracking-wider text-black">Authorized Signatory</div>
+                  <div class="text-[8.5px] text-gray-600">Management / HR Verification</div>
+                </div>
+                <img src="/stamp-nsts.png" alt="North Star Company Stamp" class="stamp-img h-14 w-14 object-contain pointer-events-none select-none" />
+                <img src="/signature-althaf.png" alt="Authorized Signature" class="signature-img h-10 w-auto object-contain -ml-5 pointer-events-none select-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function applyCombinedPreset(presetName) {
+        const p = getPeriodDetails(selectedPeriod);
+        const lastDay = p.days;
+        let fromStr = formatYmd(p.year, p.month, 1);
+        let toStr = formatYmd(p.year, p.month, lastDay);
+
+        if (presetName === "first_half") {
+          fromStr = formatYmd(p.year, p.month, 1);
+          toStr = formatYmd(p.year, p.month, Math.min(15, lastDay));
+        } else if (presetName === "second_half") {
+          fromStr = formatYmd(p.year, p.month, Math.min(16, lastDay));
+          toStr = formatYmd(p.year, p.month, lastDay);
+        } else if (presetName === "last_7") {
+          const endDate = new Date();
+          const curYm = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}`;
+          const anchor = (curYm === p.periodStr)
+            ? endDate
+            : new Date(p.year, p.month - 1, lastDay);
+          const startDate = new Date(anchor);
+          startDate.setDate(anchor.getDate() - 6);
+          fromStr = formatYmd(startDate.getFullYear(), startDate.getMonth() + 1, startDate.getDate());
+          toStr = formatYmd(anchor.getFullYear(), anchor.getMonth() + 1, anchor.getDate());
+        }
+
+        if (combinedTsFromInput) combinedTsFromInput.value = fromStr;
+        if (combinedTsToInput) combinedTsToInput.value = toStr;
+        renderCombinedTimesheetGrid();
+      }
+
+      window._openCombinedTimesheet = function(empIdsArray = null) {
+        let targetIds = Array.isArray(empIdsArray) && empIdsArray.length > 0
+          ? empIdsArray
+          : Array.from(selectedEmpIds);
+
+        if (targetIds.length === 0) {
+          if (lastVisibleFilteredEmployees.length === 0) {
+            alert("No employees match the current search/filter to generate a combined timesheet.");
+            return;
+          }
+          if (!confirm(`No individual employees are checked.\n\nGenerate Combined Timesheet for all ${lastVisibleFilteredEmployees.length} visible employee(s)?`)) {
+            return;
+          }
+          targetIds = lastVisibleFilteredEmployees.map((e) => e.id);
+        }
+
+        const targetSet = new Set(targetIds);
+        const visibleOrdered = lastVisibleFilteredEmployees.filter((e) => targetSet.has(e.id));
+        const visibleIdsSet = new Set(visibleOrdered.map((e) => e.id));
+        const remainingOrdered = employees.filter((e) => targetSet.has(e.id) && !visibleIdsSet.has(e.id));
+        activeCombinedEmployees = [...visibleOrdered, ...remainingOrdered];
+
+        if (activeCombinedEmployees.length === 0) {
+          alert("Selected employees were not found.");
+          return;
+        }
+
+        applyCombinedPreset("full_month");
+        if (combinedTimesheetModal) {
+          combinedTimesheetModal.classList.remove("hidden");
+          combinedTimesheetModal.classList.add("flex");
+        }
+      };
+
+      if (combinedTsFromInput) combinedTsFromInput.addEventListener("change", renderCombinedTimesheetGrid);
+      if (combinedTsToInput) combinedTsToInput.addEventListener("change", renderCombinedTimesheetGrid);
+      document.querySelectorAll(".cts-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyCombinedPreset(btn.getAttribute("data-cts-preset"));
+        });
+      });
+
+      if (exportCombinedTsCsvBtn) {
+        exportCombinedTsCsvBtn.addEventListener("click", () => {
+          if (activeCombinedEmployees.length === 0 || activeCombinedDates.length === 0) return;
+          const header = ["NAME", "DESIGNATION", ...activeCombinedDates.map(dt => dt.labelDash), "TOTAL"];
+          const rows = activeCombinedEmployees.map((emp) => {
+            let rowTotal = 0;
+            const tradeText = (emp.designation || (isTempEmp(emp) ? "TEMP HELPER" : "STAFF")).toUpperCase();
+            const vals = activeCombinedDates.map((dt) => {
+              const hrs = getCombinedEmpDayHours(emp, dt);
+              rowTotal += hrs;
+              return hrs > 0 ? `${hrs} hrs` : "x";
+            });
+            return [
+              `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
+              `"${tradeText.replace(/"/g, '""')}"`,
+              ...vals.map(v => `"${v}"`),
+              `"${rowTotal} hrs"`
+            ];
+          });
+          const csvContent = "data:text/csv;charset=utf-8," + [header.join(","), ...rows.map(r => r.join(","))].join("\n");
+          const link = document.createElement("a");
+          link.setAttribute("href", encodeURI(csvContent));
+          link.setAttribute("download", `${activeCombinedFileName || "Combined_Timesheet"}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        });
+      }
+
+      if (closeCombinedTsBtn) closeCombinedTsBtn.addEventListener("click", closeCombinedTimesheet);
+      if (printCombinedTsBtn) {
+        printCombinedTsBtn.addEventListener("click", () => {
+          if (activeCombinedFileName) document.title = activeCombinedFileName;
+          window.print();
+        });
+      }
+      if (combinedTimesheetModal) {
+        combinedTimesheetModal.addEventListener("click", (e) => {
+          if (e.target === combinedTimesheetModal) closeCombinedTimesheet();
+        });
+      }
+
       // Escape key to close modals
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
@@ -3090,6 +3572,9 @@ import "../styles/global.css";
           }
           if (attendanceListModal && !attendanceListModal.classList.contains("hidden")) {
             closeAttendanceList();
+          }
+          if (combinedTimesheetModal && !combinedTimesheetModal.classList.contains("hidden")) {
+            closeCombinedTimesheet();
           }
         }
       });
