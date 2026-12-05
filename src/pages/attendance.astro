@@ -3295,10 +3295,34 @@ import "../styles/global.css";
         return out;
       }
 
+      function getCombinedEmpForPeriod(emp, pKey) {
+        if (!emp) return null;
+        if (monthlyData[pKey] && monthlyData[pKey][emp.id]) return emp;
+
+        if (isTempEmp(emp)) {
+          const targetName = String(emp.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+          if (targetName) {
+            const matches = employees.filter((other) => {
+              if (!other || !isTempEmp(other)) return false;
+              const otherName = String(other.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+              if (otherName !== targetName) return false;
+              const hasPeriodRecord = Boolean(monthlyData[pKey] && monthlyData[pKey][other.id]);
+              return other.period === pKey || hasPeriodRecord;
+            });
+            if (matches.length > 0) {
+              const exactNumMatch = matches.find((m) => (m.empNum || "") === (emp.empNum || ""));
+              return exactNumMatch || matches[0];
+            }
+          }
+        }
+        return emp;
+      }
+
       function getCombinedEmpDayHours(emp, dtObj) {
         const pKey = dtObj.periodKey;
-        const empMonth = (monthlyData[pKey] && monthlyData[pKey][emp.id]) || {};
-        const isTemp = isTempEmp(emp);
+        const resolvedEmp = getCombinedEmpForPeriod(emp, pKey) || emp;
+        const empMonth = (monthlyData[pKey] && monthlyData[pKey][resolvedEmp.id]) || {};
+        const isTemp = isTempEmp(resolvedEmp);
         const savedDays = empMonth.days || null;
 
         if (savedDays && savedDays[dtObj.d] !== undefined) {
@@ -3312,7 +3336,7 @@ import "../styles/global.css";
         }
 
         if (isTemp) {
-          if (emp.period && emp.period !== pKey) return 0;
+          if (resolvedEmp.period && resolvedEmp.period !== pKey) return 0;
           return (dtObj.d === 1 && empMonth.totalHours !== undefined) ? (Number(empMonth.totalHours) || 0) : 0;
         }
 
