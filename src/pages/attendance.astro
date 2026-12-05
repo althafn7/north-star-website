@@ -762,10 +762,23 @@ import "../styles/global.css";
             </div>
           </div>
 
-          <!-- Temporary Manpower Calculation Info Box -->
-          <div id="temp-info-box" class="rounded border border-purple-500/30 bg-purple-500/10 p-2.5 text-xs text-purple-200 hidden">
-            <span class="font-bold text-purple-300 block mb-0.5">⚡ Temporary Manpower Hourly Calculation:</span>
-            <span>Paid strictly per hour worked: <strong>Total Hours × Hourly Rate</strong>. (e.g. 10 hours @ OMR 1.000 = <strong>OMR 10.000</strong>).</span>
+          <!-- Temporary Manpower Calculation Info Box & Month Scope -->
+          <div id="temp-info-box" class="rounded border border-purple-500/30 bg-purple-500/10 p-3 text-xs text-purple-200 space-y-2.5 hidden">
+            <div>
+              <span class="font-bold text-purple-300 block mb-0.5">⚡ Temporary Manpower Hourly Calculation:</span>
+              <span>Paid strictly per hour worked: <strong>Total Hours × Hourly Rate</strong>. (e.g. 10 hours @ OMR 1.000 = <strong>OMR 10.000</strong>).</span>
+            </div>
+            <div class="pt-2 border-t border-purple-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <label for="form-temp-period" class="block text-[11px] font-bold uppercase tracking-wider text-purple-300">Active Month Only:</label>
+                <span class="text-[10.5px] text-purple-200/75">Only appears in this selected month (not carried to next/other months).</span>
+              </div>
+              <input
+                type="month"
+                id="form-temp-period"
+                class="border border-purple-400/40 bg-[#0f1115] px-2.5 py-1.5 text-xs font-mono font-bold text-white focus:border-purple-400 focus:outline-none shrink-0"
+              />
+            </div>
           </div>
 
           <!-- Salary Scope Options (Visible when editing) -->
@@ -1032,7 +1045,8 @@ import "../styles/global.css";
         INITIAL_EMPLOYEES.forEach(emp => map.set(emp.empNum || emp.id, { ...emp }));
         if (Array.isArray(currentList)) {
           currentList.forEach(emp => {
-            const key = emp.empNum || emp.id;
+            const isTemp = emp && (emp.type === "temporary" || (emp.empNum && String(emp.empNum).trim().toUpperCase().startsWith("T")));
+            const key = isTemp ? (emp.id || `${emp.empNum}_${emp.period || "temp"}`) : (emp.empNum || emp.id);
             if (map.has(key)) {
               map.set(key, { ...map.get(key), ...emp });
             } else {
@@ -1231,9 +1245,25 @@ import "../styles/global.css";
         return emp.type === "temporary" || (emp.empNum && String(emp.empNum).trim().toUpperCase().startsWith("T"));
       }
 
+      function isEmpInPeriod(emp, periodKey = selectedPeriod) {
+        if (!emp) return false;
+        if (!isTempEmp(emp)) return true;
+        if (emp.period) {
+          return emp.period === periodKey;
+        }
+        const loggedMonths = Object.keys(monthlyData || {}).filter(
+          (m) => monthlyData[m] && monthlyData[m][emp.id]
+        );
+        if (loggedMonths.length > 0) {
+          return loggedMonths.includes(periodKey);
+        }
+        return true;
+      }
+
       function getNextEmpNum(isTemp = false) {
         if (isTemp) {
           const tNums = employees
+            .filter(e => isEmpInPeriod(e, selectedPeriod))
             .map(e => e.empNum)
             .filter(n => n && String(n).trim().toUpperCase().startsWith("T"))
             .map(n => parseInt(String(n).replace(/\D/g, ""), 10) || 0);
@@ -1364,7 +1394,7 @@ import "../styles/global.css";
       const selectAllEmpCb = document.getElementById("select-all-emp-cb");
 
       function updateSelectionUI() {
-        const validIds = new Set(employees.map((e) => e.id));
+        const validIds = new Set(employees.filter(e => isEmpInPeriod(e, selectedPeriod)).map((e) => e.id));
         for (const id of Array.from(selectedEmpIds)) {
           if (!validIds.has(id)) selectedEmpIds.delete(id);
         }
@@ -1511,7 +1541,8 @@ import "../styles/global.css";
         }
 
         const q = searchInput ? searchInput.value.trim().toLowerCase() : "";
-        const filtered = employees.filter(e => {
+        const periodEmployees = employees.filter(e => isEmpInPeriod(e, selectedPeriod));
+        const filtered = periodEmployees.filter(e => {
           if (!q) return true;
           return (
             (e.name && e.name.toLowerCase().includes(q)) ||
@@ -1521,7 +1552,7 @@ import "../styles/global.css";
         });
 
         if (staffCountBadge) staffCountBadge.textContent = filtered.length;
-        if (metricStaffCount) metricStaffCount.textContent = employees.length;
+        if (metricStaffCount) metricStaffCount.textContent = periodEmployees.length;
 
         // Ensure period container in monthlyData
         if (!monthlyData[selectedPeriod]) {
@@ -1537,7 +1568,7 @@ import "../styles/global.css";
         let tempCount = 0;
 
         // Calculate metrics across all employees for this period
-        employees.forEach(emp => {
+        periodEmployees.forEach(emp => {
           const calc = getEmployeeMonthCalc(emp);
 
           if (calc.isTemp) {
@@ -1667,9 +1698,15 @@ import "../styles/global.css";
                   </div>
                 </td>
 
-                <!-- Std Hrs -->
-                <td class="w-[85px] px-1.5 py-2.5 font-mono text-purple-300/60 text-[10.5px]">
-                  Hourly
+                <!-- Std Hrs / Period Scope -->
+                <td class="w-[85px] px-1.5 py-2.5 font-mono text-purple-300/70 text-[10.5px]">
+                  <div class="leading-tight">
+                    <div>Hourly</div>
+                    ${emp.period
+                      ? `<span class="text-[8.5px] font-sans text-purple-300/60" title="Visible only in ${escapeHtml(emp.period)}">${escapeHtml((() => { const dp = getPeriodDetails(emp.period); return (monthNames[dp.month - 1] || "") + " " + dp.year + " only"; })())}</span>`
+                      : `<span class="text-[8.5px] font-sans text-amber-300/80" title="Legacy temp entry — click Edit to assign a single month">Legacy (Edit)</span>`
+                    }
+                  </div>
                 </td>
 
                 <!-- Mess (OMR) -->
@@ -2059,7 +2096,10 @@ import "../styles/global.css";
         monthlyData[selectedPeriod][empId].hourlyRate = rate;
 
         const emp = employees.find(e => e.id === empId);
-        if (emp) emp.hourlyRate = rate;
+        if (emp) {
+          emp.hourlyRate = rate;
+          if (isTempEmp(emp) && !emp.period) emp.period = selectedPeriod;
+        }
 
         saveData();
         render();
@@ -2073,6 +2113,11 @@ import "../styles/global.css";
         monthlyData[selectedPeriod][empId].totalHours = hrs;
         monthlyData[selectedPeriod][empId].normalHours = hrs;
         monthlyData[selectedPeriod][empId].otHours = 0;
+
+        const emp = employees.find(e => e.id === empId);
+        if (emp && isTempEmp(emp) && !emp.period) {
+          emp.period = selectedPeriod;
+        }
 
         saveData();
         render();
@@ -2315,6 +2360,10 @@ import "../styles/global.css";
             totalHours: totalNorm + totalOt
           };
 
+          if (isTemp && curEmp && !curEmp.period) {
+            curEmp.period = selectedPeriod;
+          }
+
           saveData();
           closeTimesheetModal();
           render();
@@ -2322,6 +2371,8 @@ import "../styles/global.css";
       }
 
       // ================= Staff Category Radios & Employee Modal =================
+      const tempPeriodInput = document.getElementById("form-temp-period");
+
       if (typePermRadio && typeTempRadio) {
         typePermRadio.addEventListener("change", () => {
           if (typePermRadio.checked) {
@@ -2329,7 +2380,12 @@ import "../styles/global.css";
             if (tempInfoBox) tempInfoBox.classList.add("hidden");
             const allowGroup = document.getElementById("form-allowances-group");
             if (allowGroup) allowGroup.classList.remove("hidden");
+            const scopeContainer = document.getElementById("form-salary-scope-container");
             const id = document.getElementById("emp-internal-id").value;
+            if (scopeContainer) {
+              if (id) scopeContainer.classList.remove("hidden");
+              else scopeContainer.classList.add("hidden");
+            }
             if (!id) {
               document.getElementById("form-emp-num").value = getNextEmpNum(false);
               document.getElementById("form-emp-basic").placeholder = "e.g. 180.000";
@@ -2342,8 +2398,11 @@ import "../styles/global.css";
           if (typeTempRadio.checked) {
             if (labelFormBasic) labelFormBasic.textContent = "Hourly Pay Rate (OMR / hr)";
             if (tempInfoBox) tempInfoBox.classList.remove("hidden");
+            if (tempPeriodInput && !tempPeriodInput.value) tempPeriodInput.value = selectedPeriod;
             const allowGroup = document.getElementById("form-allowances-group");
             if (allowGroup) allowGroup.classList.add("hidden");
+            const scopeContainer = document.getElementById("form-salary-scope-container");
+            if (scopeContainer) scopeContainer.classList.add("hidden");
             const id = document.getElementById("emp-internal-id").value;
             if (!id) {
               document.getElementById("form-emp-num").value = getNextEmpNum(true);
@@ -2377,8 +2436,10 @@ import "../styles/global.css";
             if (typeTempRadio) typeTempRadio.checked = true;
             if (labelFormBasic) labelFormBasic.textContent = "Hourly Pay Rate (OMR / hr)";
             if (tempInfoBox) tempInfoBox.classList.remove("hidden");
+            if (tempPeriodInput) tempPeriodInput.value = emp.period || selectedPeriod;
             const allowGroup = document.getElementById("form-allowances-group");
             if (allowGroup) allowGroup.classList.add("hidden");
+            if (scopeContainer) scopeContainer.classList.add("hidden");
             const empMonth = (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][emp.id]) || {};
             const curRate = (empMonth.hourlyRate !== undefined && empMonth.hourlyRate !== null && empMonth.hourlyRate !== "")
               ? Number(empMonth.hourlyRate)
@@ -2405,9 +2466,9 @@ import "../styles/global.css";
             const rentInp = document.getElementById("form-emp-rent");
             if (messInp) messInp.value = currentMess;
             if (rentInp) rentInp.value = currentRent;
+            if (scopeContainer) scopeContainer.classList.remove("hidden");
           }
 
-          if (scopeContainer) scopeContainer.classList.remove("hidden");
           const defaultRadio = document.querySelector('input[name="salary-scope"][value="month_only"]');
           if (defaultRadio) defaultRadio.checked = true;
         } else {
@@ -2422,6 +2483,7 @@ import "../styles/global.css";
             document.getElementById("modal-title").textContent = "Add Temporary Employee";
             if (labelFormBasic) labelFormBasic.textContent = "Hourly Pay Rate (OMR / hr)";
             if (tempInfoBox) tempInfoBox.classList.remove("hidden");
+            if (tempPeriodInput) tempPeriodInput.value = selectedPeriod;
             if (allowGroup) allowGroup.classList.add("hidden");
             document.getElementById("form-emp-num").value = getNextEmpNum(true);
             document.getElementById("form-emp-basic").placeholder = "e.g. 1.000";
@@ -2433,6 +2495,7 @@ import "../styles/global.css";
             document.getElementById("modal-title").textContent = "Add New Employee";
             if (labelFormBasic) labelFormBasic.textContent = "Basic Salary (OMR)";
             if (tempInfoBox) tempInfoBox.classList.add("hidden");
+            if (tempPeriodInput) tempPeriodInput.value = selectedPeriod;
             if (allowGroup) allowGroup.classList.remove("hidden");
             document.getElementById("form-emp-num").value = getNextEmpNum(false);
             document.getElementById("form-emp-basic").placeholder = "e.g. 180.000";
@@ -2473,6 +2536,7 @@ import "../styles/global.css";
         const valMess = Math.max(0, parseFloat(document.getElementById("form-emp-mess")?.value) || 0);
         const valRent = Math.max(0, parseFloat(document.getElementById("form-emp-rent")?.value) || 0);
         const isTemp = (typeTempRadio && typeTempRadio.checked) || (empNum.toUpperCase().startsWith("T"));
+        const targetTempPeriod = (tempPeriodInput?.value || selectedPeriod || "").trim() || selectedPeriod;
 
         const scopeRadios = document.getElementsByName("salary-scope");
         let scopeVal = "month_only";
@@ -2484,20 +2548,22 @@ import "../styles/global.css";
           const idx = employees.findIndex(emp => emp.id === id);
           if (idx >= 0) {
             if (isTemp) {
-              if (scopeVal === "all_months") {
-                employees[idx] = { ...employees[idx], empNum, name, designation, type: "temporary", hourlyRate: valBasicOrRate, basic: 0 };
-                if (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][id]) {
-                  delete monthlyData[selectedPeriod][id].hourlyRate;
-                }
-              } else {
-                employees[idx] = { ...employees[idx], empNum, name, designation, type: "temporary" };
-                if (!monthlyData[selectedPeriod]) monthlyData[selectedPeriod] = {};
-                if (!monthlyData[selectedPeriod][id]) monthlyData[selectedPeriod][id] = {};
-                monthlyData[selectedPeriod][id].hourlyRate = valBasicOrRate;
-              }
+              employees[idx] = {
+                ...employees[idx],
+                empNum,
+                name,
+                designation: designation || "Helper (Temp)",
+                type: "temporary",
+                period: targetTempPeriod,
+                hourlyRate: valBasicOrRate,
+                basic: 0
+              };
+              if (!monthlyData[targetTempPeriod]) monthlyData[targetTempPeriod] = {};
+              if (!monthlyData[targetTempPeriod][id]) monthlyData[targetTempPeriod][id] = {};
+              monthlyData[targetTempPeriod][id].hourlyRate = valBasicOrRate;
             } else {
               if (scopeVal === "all_months") {
-                employees[idx] = {
+                const updatedPerm = {
                   ...employees[idx],
                   empNum,
                   name,
@@ -2507,13 +2573,17 @@ import "../styles/global.css";
                   mess: valMess,
                   rent: valRent
                 };
+                delete updatedPerm.period;
+                employees[idx] = updatedPerm;
                 if (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][id]) {
                   delete monthlyData[selectedPeriod][id].basic;
                   delete monthlyData[selectedPeriod][id].mess;
                   delete monthlyData[selectedPeriod][id].rent;
                 }
               } else {
-                employees[idx] = { ...employees[idx], empNum, name, designation, type: "permanent" };
+                const updatedPerm = { ...employees[idx], empNum, name, designation, type: "permanent" };
+                delete updatedPerm.period;
+                employees[idx] = updatedPerm;
                 if (!monthlyData[selectedPeriod]) monthlyData[selectedPeriod] = {};
                 if (!monthlyData[selectedPeriod][id]) monthlyData[selectedPeriod][id] = {};
                 monthlyData[selectedPeriod][id].basic = valBasicOrRate;
@@ -2531,9 +2601,14 @@ import "../styles/global.css";
               name,
               designation: designation || "Helper (Temp)",
               type: "temporary",
+              period: targetTempPeriod,
               hourlyRate: valBasicOrRate,
               basic: 0
             });
+            if (targetTempPeriod && targetTempPeriod !== selectedPeriod) {
+              selectedPeriod = targetTempPeriod;
+              if (periodSelect) periodSelect.value = targetTempPeriod;
+            }
           } else {
             employees.push({
               id: newId,
@@ -3044,7 +3119,7 @@ import "../styles/global.css";
             "Net Pay (OMR)"
           ];
 
-          const rows = employees.map(emp => {
+          const rows = employees.filter(e => isEmpInPeriod(e, selectedPeriod)).map(emp => {
             const isTemp = isTempEmp(emp);
             const empMonth = currentPeriodRecords[emp.id] || {};
 
