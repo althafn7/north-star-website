@@ -223,6 +223,17 @@ import "../styles/global.css";
           </button>
 
           <button
+            id="open-clients-modal-btn"
+            type="button"
+            title="Manage Saved Regular Clients (Addresses, VAT TINs & Contacts)"
+            class="inline-flex items-center gap-1.5 rounded-sm border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 transition-colors hover:border-cyan-400 hover:bg-cyan-500 hover:text-black"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="hidden sm:inline">Clients</span>
+            <span id="clients-count-badge" class="rounded bg-cyan-500/25 px-1.5 py-0.2 font-mono text-[10px] font-bold text-cyan-200">0</span>
+          </button>
+
+          <button
             id="open-create-modal-btn"
             type="button"
             class="inline-flex items-center gap-1 bg-flare px-2.5 py-1.5 text-xs font-semibold text-white shadow-md transition-colors hover:bg-red-700"
@@ -599,9 +610,42 @@ import "../styles/global.css";
               <input type="date" id="form-date" required class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-flare focus:outline-none" />
             </div>
 
-            <div>
-              <label for="form-client" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Client Name</label>
-              <input type="text" id="form-client" required placeholder="e.g. OQ, Sohar Aluminium, Vale..." class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+            <div class="sm:col-span-2 grid grid-cols-1 gap-3.5 sm:grid-cols-2 rounded border border-white/10 bg-[#0b0d11]/50 p-2.5">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="form-saved-client-select" class="block text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Saved Regular Client</label>
+                  <button
+                    type="button"
+                    id="quick-manage-clients-btn"
+                    class="text-[10px] font-semibold text-cyan-400 hover:text-cyan-200 hover:underline"
+                  >
+                    Manage / Edit List &rarr;
+                  </button>
+                </div>
+                <select id="form-saved-client-select" class="mt-1 w-full border border-cyan-500/30 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                  <option value="">-- Choose Saved Client (Optional) --</option>
+                </select>
+                <input type="hidden" id="form-client-id" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="form-client" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Client Name (Shown in Register)</label>
+                  <button
+                    type="button"
+                    id="quick-save-client-btn"
+                    class="text-[10px] font-semibold text-amber-300 hover:text-amber-200 hover:underline"
+                    title="Save or update this client in your permanent Regular Clients directory"
+                  >
+                    + Save to Clients List
+                  </button>
+                </div>
+                <input type="text" id="form-client" required placeholder="e.g. OQ, Sohar Aluminium, Vale..." class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+              </div>
+
+              <div id="form-client-meta-preview" class="sm:col-span-2 hidden rounded border border-cyan-500/20 bg-cyan-500/5 px-2.5 py-1.5 text-[11px] text-cyan-200/90">
+                <!-- Populated dynamically when linked to a Saved Client -->
+              </div>
             </div>
 
             <div class="sm:col-span-2 grid grid-cols-1 gap-3 sm:grid-cols-3 rounded border border-white/10 bg-[#0b0d11]/60 p-2.5">
@@ -895,15 +939,277 @@ import "../styles/global.css";
     </div>
   </div>
 
+  <!-- ================= SAVED REGULAR CLIENTS DIRECTORY MODAL ================= -->
+  <div id="clients-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xs">
+    <div class="relative max-h-[94vh] w-full max-w-5xl overflow-y-auto border border-white/15 border-t-4 border-t-cyan-500 bg-[#161920] p-5 shadow-2xl sm:p-7">
+      <!-- Close button -->
+      <button
+        id="clients-modal-close-btn"
+        type="button"
+        class="absolute right-4 top-4 rounded-sm border border-white/15 p-1.5 text-white/60 transition-colors hover:border-white/40 hover:bg-white/10 hover:text-white"
+        aria-label="Close"
+        title="Close Clients Directory (Esc)"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <!-- Header -->
+      <div class="flex flex-wrap items-center gap-2.5 pr-10">
+        <span class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">Customer Master Directory</span>
+        <span id="clients-sync-status-badge" class="rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-300 border border-cyan-500/30">Ready</span>
+      </div>
+      <h2 class="mt-1 font-display text-2xl font-extrabold text-white sm:text-3xl">Saved Regular Clients</h2>
+      <p class="mt-1 text-xs text-white/55">
+        Save official company names, Oman VAT TIN numbers, billing addresses, and contact details once — auto-used in Quotations &amp; Tax Invoices.
+      </p>
+
+      <!-- Add / Edit Client Form -->
+      <form id="client-directory-form" class="mt-4 rounded border border-cyan-500/25 bg-[#0f1115] p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <span id="client-form-heading" class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">+ Add New Regular Client</span>
+          <button type="button" id="clients-form-reset-btn" class="text-[11px] text-white/50 hover:text-white underline">Clear / Reset Form</button>
+        </div>
+        <input type="hidden" id="cli-id" />
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label for="cli-short-name" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Workflow Short Name *</label>
+            <input type="text" id="cli-short-name" required placeholder="e.g. ALSIG, BEC, OCEAN MASTER" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="cli-company-name" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Official Company Name (For Quote / Invoice PDF) *</label>
+            <input type="text" id="cli-company-name" required placeholder="e.g. M/s Ocean Master Marine Services LLC" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <div>
+            <label for="cli-vat-tin" class="block text-[10.5px] font-semibold uppercase tracking-wider text-amber-300">Oman VAT TIN</label>
+            <input type="text" id="cli-vat-tin" placeholder="e.g. OM 100557336" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="cli-attention" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Attention / Contact</label>
+            <input type="text" id="cli-attention" placeholder="e.g. Procurement Team" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="cli-phone" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Phone / Mobile</label>
+            <input type="text" id="cli-phone" placeholder="e.g. +968 9xxxxxxx" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="cli-email" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Email</label>
+            <input type="email" id="cli-email" placeholder="e.g. accounts@client.com" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="sm:col-span-2">
+            <label for="cli-address" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Billing Address</label>
+            <input type="text" id="cli-address" placeholder="e.g. PO Box 264, PC 130, Azaiba, Sultanate of Oman" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="cli-payment-terms" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Default Payment Terms</label>
+            <input type="text" id="cli-payment-terms" placeholder="e.g. 30 Days (Net 30) / As per LPO" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="clients-sync-from-quotes-btn"
+              class="rounded-xs border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[11px] font-semibold text-amber-300 transition-colors hover:bg-amber-500/20"
+              title="Scan all existing Workflow quotes & add any missing client names to this list"
+            >
+              Auto-Import Clients from Quotes
+            </button>
+            <button
+              type="button"
+              id="clients-backup-json-btn"
+              class="rounded-xs border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white"
+            >
+              Download Clients JSON
+            </button>
+          </div>
+          <button
+            type="submit"
+            id="clients-form-save-btn"
+            class="bg-cyan-500 px-5 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow transition-colors hover:bg-cyan-400"
+          >
+            Save Client
+          </button>
+        </div>
+      </form>
+
+      <!-- Search & Clients Table -->
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="relative w-full sm:w-72">
+          <input
+            type="text"
+            id="clients-search-input"
+            placeholder="Search saved client name, VAT TIN, address..."
+            class="w-full border border-white/15 bg-[#0f1115] py-1.5 pl-8 pr-3 text-xs text-white placeholder-white/40 focus:border-cyan-400 focus:outline-none"
+          />
+          <svg class="absolute left-2.5 top-2 h-3.5 w-3.5 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <span class="text-xs text-white/60">Total Saved: <strong id="clients-modal-total" class="font-mono text-cyan-300">0</strong></span>
+      </div>
+
+      <div class="mt-2.5 overflow-x-auto border border-white/10 bg-[#0f1115]">
+        <table class="w-full text-left text-xs">
+          <thead class="border-b border-white/15 bg-[#1a1e27] text-[10.5px] font-bold uppercase tracking-wider text-white/70">
+            <tr>
+              <th class="px-3 py-2">Short Name</th>
+              <th class="px-3 py-2">Official Company Name &amp; Address</th>
+              <th class="px-3 py-2">VAT TIN</th>
+              <th class="px-3 py-2">Contact &amp; Terms</th>
+              <th class="px-3 py-2 text-center">Jobs</th>
+              <th class="px-3 py-2 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="clients-list-tbody" class="divide-y divide-white/10">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- Client-Side Portal Logic -->
   <script is:inline>
     // Config & Credential
     const AUTH_KEY = "nsts_admin_auth";
     const STORAGE_KEY = "nsts_workflow_records_2026_v4";
+    const STORAGE_KEY_CLIENTS = "nsts_saved_clients_v1";
+    const CLIENTS_SYNC_ENDPOINT = "/api/clients-sync";
+    const CLIENTS_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/clients_directory.json";
     const CUSTOM_PASS_KEY = "nsts_custom_password";
     const DEFAULT_USER = "admin";
     const DEFAULT_PASS = "nsts2026";
     const RECOVERY_EMAIL = "info@northstaroman.com";
+
+    const INITIAL_SAVED_CLIENTS = [
+      {
+        id: "cli_ocean_master",
+        shortName: "OCEAN MASTER MARINE SERVICES LLC",
+        companyName: "M/s Ocean Master Marine Services LLC",
+        vatTin: "OM 100557336",
+        address: "PO Box 264, PC 130, Azaiba, Sultanate of Oman",
+        attention: "Procurement & Marine Operations Team",
+        phone: "",
+        email: "",
+        paymentTerms: "As per LPO"
+      },
+      {
+        id: "cli_alsig",
+        shortName: "ALSIG",
+        companyName: "Al Siraj Ghalilah LLC (ALSIG)",
+        vatTin: "",
+        address: "Sohar Industrial Estate, Sultanate of Oman",
+        attention: "Procurement & Plant Maintenance Team",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_bec",
+        shortName: "BEC",
+        companyName: "Bahwan Engineering Company LLC (BEC)",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "Procurement Department",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_mht",
+        shortName: "MHT",
+        companyName: "MHT",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_omc",
+        shortName: "OMC",
+        companyName: "OMC",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_g4s",
+        shortName: "G4s",
+        companyName: "G4S",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_linde",
+        shortName: "Linde",
+        companyName: "Linde",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_maxwell",
+        shortName: "Maxwell",
+        companyName: "Maxwell",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_beaver",
+        shortName: "Beaver",
+        companyName: "Beaver",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_ahat",
+        shortName: "Ahat",
+        companyName: "Ahat",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      },
+      {
+        id: "cli_yasser",
+        shortName: "YASSER",
+        companyName: "YASSER",
+        vatTin: "",
+        address: "Sultanate of Oman",
+        attention: "",
+        phone: "",
+        email: "",
+        paymentTerms: "30 Days (Net 30)"
+      }
+    ];
 
     function getActivePassword() {
       return localStorage.getItem(CUSTOM_PASS_KEY) || DEFAULT_PASS;
@@ -2632,6 +2938,7 @@ import "../styles/global.css";
         loginGate.classList.add("hidden");
         adminApp.classList.remove("hidden");
         adminApp.classList.add("flex");
+        loadClients();
         loadRecords();
         render();
       } else {
@@ -3635,6 +3942,17 @@ import "../styles/global.css";
         document.getElementById("form-ref").value = editRecord.ref || "";
         document.getElementById("form-date").value = editRecord.quoteDate || "";
         document.getElementById("form-client").value = editRecord.client || "";
+        const matchedCli = typeof findSavedClient === "function"
+          ? findSavedClient(editRecord.clientId || editRecord.client)
+          : null;
+        if (typeof populateRecordClientDropdown === "function") {
+          populateRecordClientDropdown(matchedCli ? matchedCli.id : "");
+        }
+        const formClientIdEl = document.getElementById("form-client-id");
+        if (formClientIdEl) formClientIdEl.value = matchedCli ? matchedCli.id : (editRecord.clientId || "");
+        if (typeof updateRecordClientPreview === "function") {
+          updateRecordClientPreview(matchedCli);
+        }
         const bAmt = editRecord.basicAmt !== undefined ? editRecord.basicAmt : (editRecord.quoteAmt ? editRecord.quoteAmt / 1.05 : "");
         const vAmt = editRecord.vatAmt !== undefined ? editRecord.vatAmt : (bAmt ? bAmt * 0.05 : "");
         const tAmt = editRecord.totalAmt || editRecord.quoteAmt || "";
@@ -3688,6 +4006,14 @@ import "../styles/global.css";
         setEntryType("QUOTE");
         recordForm.reset();
         document.getElementById("record-id").value = "";
+        if (typeof populateRecordClientDropdown === "function") {
+          populateRecordClientDropdown("");
+        }
+        const formClientIdEl = document.getElementById("form-client-id");
+        if (formClientIdEl) formClientIdEl.value = "";
+        if (typeof updateRecordClientPreview === "function") {
+          updateRecordClientPreview(null);
+        }
         // Default today's date
         const today = new Date().toISOString().split("T")[0];
         document.getElementById("form-date").value = today;
@@ -3817,6 +4143,7 @@ import "../styles/global.css";
         ref: document.getElementById("form-ref").value.trim(),
         quoteDate: document.getElementById("form-date").value,
         client: document.getElementById("form-client").value.trim(),
+        clientId: (document.getElementById("form-client-id")?.value || (typeof findSavedClient === "function" ? (findSavedClient(document.getElementById("form-client").value.trim())?.id || "") : "")),
         basicAmt,
         vatAmt,
         totalAmt,
@@ -3884,6 +4211,7 @@ import "../styles/global.css";
       if (e.key === "Escape") {
         closeViewModal();
         closeModal();
+        if (typeof closeClientsModal === "function") closeClientsModal();
       }
     });
 
@@ -4532,13 +4860,508 @@ import "../styles/global.css";
     if (cloudSyncBtn) {
       cloudSyncBtn.addEventListener("click", () => {
         fetchFromCloud(false);
+        fetchClientsFromCloud(true);
       });
     }
 
     // Auto-fetch fresh cloud updates whenever user returns to window/tab (e.g. switches from mobile to laptop)
     window.addEventListener("focus", () => {
       fetchFromCloud(true);
+      fetchClientsFromCloud(true);
     });
+
+    // ================= Saved Regular Clients Directory =================
+    let savedClients = [];
+    let clientsSyncDebounce = null;
+    const clientsModal = document.getElementById("clients-modal");
+    const openClientsModalBtn = document.getElementById("open-clients-modal-btn");
+    const clientsCountBadge = document.getElementById("clients-count-badge");
+    const clientsModalCloseBtn = document.getElementById("clients-modal-close-btn");
+    const clientDirectoryForm = document.getElementById("client-directory-form");
+    const clientFormHeading = document.getElementById("client-form-heading");
+    const clientsFormResetBtn = document.getElementById("clients-form-reset-btn");
+    const clientsFormSaveBtn = document.getElementById("clients-form-save-btn");
+    const clientsSyncFromQuotesBtn = document.getElementById("clients-sync-from-quotes-btn");
+    const clientsBackupJsonBtn = document.getElementById("clients-backup-json-btn");
+    const clientsSyncStatusBadge = document.getElementById("clients-sync-status-badge");
+    const clientsSearchInput = document.getElementById("clients-search-input");
+    const clientsModalTotal = document.getElementById("clients-modal-total");
+    const clientsListTbody = document.getElementById("clients-list-tbody");
+
+    const formSavedClientSelect = document.getElementById("form-saved-client-select");
+    const formClientInput = document.getElementById("form-client");
+    const formClientIdInput = document.getElementById("form-client-id");
+    const formClientMetaPreview = document.getElementById("form-client-meta-preview");
+    const quickSaveClientBtn = document.getElementById("quick-save-client-btn");
+    const quickManageClientsBtn = document.getElementById("quick-manage-clients-btn");
+
+    function escapeClientHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizeClientKey(str) {
+      return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function mergeInitialClients(list) {
+      const map = new Map();
+      INITIAL_SAVED_CLIENTS.forEach((c) => {
+        map.set(normalizeClientKey(c.shortName || c.id), { ...c });
+      });
+      if (Array.isArray(list)) {
+        list.forEach((c) => {
+          if (!c || (!c.shortName && !c.companyName)) return;
+          const k = normalizeClientKey(c.shortName || c.companyName || c.id);
+          if (map.has(k)) {
+            map.set(k, { ...map.get(k), ...c });
+          } else {
+            map.set(k, { ...c });
+          }
+        });
+      }
+      return Array.from(map.values()).sort((a, b) =>
+        (a.shortName || a.companyName || "").localeCompare(b.shortName || b.companyName || "")
+      );
+    }
+
+    function findSavedClient(query) {
+      if (!query) return null;
+      const qRaw = String(query).trim();
+      const qNorm = normalizeClientKey(qRaw);
+      return (
+        savedClients.find((c) => c.id === qRaw) ||
+        savedClients.find((c) => normalizeClientKey(c.shortName) === qNorm) ||
+        savedClients.find((c) => normalizeClientKey(c.companyName) === qNorm) ||
+        null
+      );
+    }
+
+    function updateClientsBadges() {
+      if (clientsCountBadge) clientsCountBadge.textContent = savedClients.length;
+      if (clientsModalTotal) clientsModalTotal.textContent = savedClients.length;
+    }
+
+    function setClientsSyncBadge(text, tone = "info") {
+      if (!clientsSyncStatusBadge) return;
+      clientsSyncStatusBadge.textContent = text;
+      if (tone === "ok") {
+        clientsSyncStatusBadge.className = "rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30";
+      } else if (tone === "warn") {
+        clientsSyncStatusBadge.className = "rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 border border-amber-500/30";
+      } else {
+        clientsSyncStatusBadge.className = "rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-300 border border-cyan-500/30";
+      }
+    }
+
+    async function syncClientsToCloud(listToSave) {
+      setClientsSyncBadge("Saving Clients...", "warn");
+      try {
+        const res = await fetch(CLIENTS_SYNC_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clients: listToSave })
+        });
+        if (res.ok) {
+          const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          setClientsSyncBadge(`Synced ${nowStr}`, "ok");
+        } else {
+          setClientsSyncBadge("Saved Locally", "warn");
+        }
+      } catch (err) {
+        console.warn("Clients cloud sync note:", err);
+        setClientsSyncBadge("Saved Locally", "warn");
+      }
+    }
+
+    async function fetchClientsFromCloud(silent = false) {
+      if (!silent) setClientsSyncBadge("Checking Cloud...", "warn");
+      try {
+        let cloudClients = null;
+        try {
+          const res = await fetch(`${CLIENTS_SYNC_ENDPOINT}?t=${Date.now()}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.clients) && data.clients.length > 0) {
+              cloudClients = data.clients;
+            }
+          }
+        } catch (err) {
+          console.warn("Clients API offline:", err);
+        }
+
+        if (!cloudClients) {
+          try {
+            const fbRes = await fetch(`${CLIENTS_RAW_GIST_ENDPOINT}?t=${Date.now()}`);
+            if (fbRes.ok) {
+              const fbData = await fbRes.json();
+              if (Array.isArray(fbData) && fbData.length > 0) cloudClients = fbData;
+            }
+          } catch (fbErr) {}
+        }
+
+        if (cloudClients && cloudClients.length > 0) {
+          savedClients = cloudClients.slice().sort((a, b) =>
+            (a.shortName || a.companyName || "").localeCompare(b.shortName || b.companyName || "")
+          );
+          localStorage.setItem(STORAGE_KEY_CLIENTS, JSON.stringify(savedClients));
+          updateClientsBadges();
+          renderClientsDirectory();
+          populateRecordClientDropdown(formClientIdInput ? formClientIdInput.value : "");
+          setClientsSyncBadge("Cloud Synced", "ok");
+        } else {
+          setClientsSyncBadge("Local Directory Active", "info");
+        }
+      } catch (e) {
+        setClientsSyncBadge("Saved Locally", "warn");
+      }
+    }
+
+    function loadClients() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CLIENTS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            savedClients = parsed;
+          } else {
+            savedClients = mergeInitialClients([]);
+          }
+        } else {
+          savedClients = mergeInitialClients([]);
+        }
+      } catch (e) {
+        savedClients = mergeInitialClients([]);
+      }
+      updateClientsBadges();
+      populateRecordClientDropdown("");
+      fetchClientsFromCloud(true);
+    }
+
+    function saveClients() {
+      savedClients.sort((a, b) =>
+        (a.shortName || a.companyName || "").localeCompare(b.shortName || b.companyName || "")
+      );
+      localStorage.setItem(STORAGE_KEY_CLIENTS, JSON.stringify(savedClients));
+      updateClientsBadges();
+      renderClientsDirectory();
+      populateRecordClientDropdown(formClientIdInput ? formClientIdInput.value : "");
+      clearTimeout(clientsSyncDebounce);
+      clientsSyncDebounce = setTimeout(() => {
+        syncClientsToCloud(savedClients);
+      }, 300);
+    }
+
+    function updateRecordClientPreview(cli) {
+      if (!formClientMetaPreview) return;
+      if (!cli) {
+        formClientMetaPreview.classList.add("hidden");
+        formClientMetaPreview.innerHTML = "";
+        return;
+      }
+      const parts = [];
+      if (cli.companyName) parts.push(`<strong>${escapeClientHtml(cli.companyName)}</strong>`);
+      if (cli.vatTin) parts.push(`VAT TIN: <span class="font-mono text-amber-300">${escapeClientHtml(cli.vatTin)}</span>`);
+      if (cli.address) parts.push(`Address: ${escapeClientHtml(cli.address)}`);
+      if (cli.paymentTerms) parts.push(`Terms: ${escapeClientHtml(cli.paymentTerms)}`);
+      formClientMetaPreview.innerHTML = parts.join(" &bull; ");
+      formClientMetaPreview.classList.remove("hidden");
+    }
+
+    function populateRecordClientDropdown(selectedId = "") {
+      if (!formSavedClientSelect) return;
+      const curVal = selectedId || formSavedClientSelect.value || "";
+      const optionsHtml = [
+        `<option value="">-- Choose Saved Client (Optional) --</option>`,
+        ...savedClients.map((c) => {
+          const label = c.companyName && normalizeClientKey(c.companyName) !== normalizeClientKey(c.shortName)
+            ? `${c.shortName} — ${c.companyName}`
+            : (c.shortName || c.companyName);
+          return `<option value="${escapeClientHtml(c.id)}">${escapeClientHtml(label)}</option>`;
+        })
+      ].join("");
+      formSavedClientSelect.innerHTML = optionsHtml;
+      if (curVal && savedClients.some((c) => c.id === curVal)) {
+        formSavedClientSelect.value = curVal;
+      } else {
+        formSavedClientSelect.value = "";
+      }
+    }
+
+    function resetClientForm(prefillShortName = "") {
+      if (!clientDirectoryForm) return;
+      clientDirectoryForm.reset();
+      document.getElementById("cli-id").value = "";
+      if (prefillShortName) {
+        document.getElementById("cli-short-name").value = prefillShortName;
+        document.getElementById("cli-company-name").value = prefillShortName;
+      }
+      if (clientFormHeading) clientFormHeading.textContent = "+ Add New Regular Client";
+      if (clientsFormSaveBtn) clientsFormSaveBtn.textContent = "Save Client";
+    }
+
+    function renderClientsDirectory() {
+      if (!clientsListTbody) return;
+      const q = clientsSearchInput ? clientsSearchInput.value.trim().toLowerCase() : "";
+      const list = savedClients.filter((c) => {
+        if (!q) return true;
+        return (
+          (c.shortName && c.shortName.toLowerCase().includes(q)) ||
+          (c.companyName && c.companyName.toLowerCase().includes(q)) ||
+          (c.vatTin && c.vatTin.toLowerCase().includes(q)) ||
+          (c.address && c.address.toLowerCase().includes(q)) ||
+          (c.attention && c.attention.toLowerCase().includes(q))
+        );
+      });
+
+      updateClientsBadges();
+
+      if (list.length === 0) {
+        clientsListTbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-white/40">No saved clients match "${escapeClientHtml(q)}". Add a client above or click Auto-Import.</td></tr>`;
+        return;
+      }
+
+      clientsListTbody.innerHTML = list.map((c) => {
+        const jobCount = records.filter((r) =>
+          r.clientId === c.id || normalizeClientKey(r.client) === normalizeClientKey(c.shortName)
+        ).length;
+        const contactParts = [c.attention, c.phone, c.email].filter(Boolean).map(escapeClientHtml);
+        return `
+          <tr class="hover:bg-white/[0.03] transition-colors">
+            <td class="px-3 py-2.5 font-bold text-cyan-300 align-top whitespace-nowrap">${escapeClientHtml(c.shortName)}</td>
+            <td class="px-3 py-2.5 align-top">
+              <div class="font-semibold text-white">${escapeClientHtml(c.companyName || c.shortName)}</div>
+              <div class="text-[10.5px] text-white/50 mt-0.5">${c.address ? escapeClientHtml(c.address) : "<span class='italic text-white/30'>No address added</span>"}</div>
+            </td>
+            <td class="px-3 py-2.5 align-top font-mono text-[11px] whitespace-nowrap">
+              ${c.vatTin ? `<span class="rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-amber-300">${escapeClientHtml(c.vatTin)}</span>` : "<span class='text-white/30'>—</span>"}
+            </td>
+            <td class="px-3 py-2.5 align-top text-[10.5px] text-white/75">
+              <div>${contactParts.length > 0 ? contactParts.join(" &bull; ") : "<span class='text-white/30'>No contact info</span>"}</div>
+              ${c.paymentTerms ? `<div class="mt-0.5 text-emerald-300/80 font-medium">Terms: ${escapeClientHtml(c.paymentTerms)}</div>` : ""}
+            </td>
+            <td class="px-3 py-2.5 align-top text-center">
+              <span class="rounded bg-white/10 px-2 py-0.5 font-mono text-[10.5px] text-white/80">${jobCount}</span>
+            </td>
+            <td class="px-3 py-2.5 align-top text-right whitespace-nowrap">
+              <button
+                type="button"
+                onclick="window._editSavedClient('${escapeClientHtml(c.id)}')"
+                class="rounded-xs border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-cyan-300 hover:bg-cyan-500 hover:text-black transition-colors mr-1"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onclick="window._deleteSavedClient('${escapeClientHtml(c.id)}')"
+                class="rounded-xs border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[10.5px] font-medium text-red-300 hover:bg-red-500/25 transition-colors"
+              >
+                Del
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openClientsModal(prefillShortName = "") {
+      resetClientForm(prefillShortName);
+      renderClientsDirectory();
+      if (clientsModal) {
+        clientsModal.classList.remove("hidden");
+        clientsModal.classList.add("flex");
+      }
+      if (prefillShortName) {
+        const companyInp = document.getElementById("cli-company-name");
+        if (companyInp) companyInp.focus();
+      }
+    }
+
+    function closeClientsModal() {
+      if (!clientsModal) return;
+      clientsModal.classList.add("hidden");
+      clientsModal.classList.remove("flex");
+    }
+
+    window._editSavedClient = function(id) {
+      const cli = savedClients.find((c) => c.id === id);
+      if (!cli) return;
+      document.getElementById("cli-id").value = cli.id;
+      document.getElementById("cli-short-name").value = cli.shortName || "";
+      document.getElementById("cli-company-name").value = cli.companyName || cli.shortName || "";
+      document.getElementById("cli-vat-tin").value = cli.vatTin || "";
+      document.getElementById("cli-attention").value = cli.attention || "";
+      document.getElementById("cli-phone").value = cli.phone || "";
+      document.getElementById("cli-email").value = cli.email || "";
+      document.getElementById("cli-address").value = cli.address || "";
+      document.getElementById("cli-payment-terms").value = cli.paymentTerms || "";
+      if (clientFormHeading) clientFormHeading.textContent = `Editing Client: ${cli.shortName}`;
+      if (clientsFormSaveBtn) clientsFormSaveBtn.textContent = "Update Client";
+      clientsModal?.querySelector("div")?.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window._deleteSavedClient = function(id) {
+      const cli = savedClients.find((c) => c.id === id);
+      if (!cli) return;
+      if (confirm(`Remove saved client "${cli.shortName}" from directory? (Existing quotes in Workflow will not be deleted.)`)) {
+        savedClients = savedClients.filter((c) => c.id !== id);
+        saveClients();
+      }
+    };
+
+    if (openClientsModalBtn) openClientsModalBtn.addEventListener("click", () => openClientsModal(""));
+    if (clientsModalCloseBtn) clientsModalCloseBtn.addEventListener("click", closeClientsModal);
+    if (clientsModal) {
+      clientsModal.addEventListener("click", (e) => {
+        if (e.target === clientsModal) closeClientsModal();
+      });
+    }
+    if (clientsFormResetBtn) clientsFormResetBtn.addEventListener("click", () => resetClientForm(""));
+    if (clientsSearchInput) clientsSearchInput.addEventListener("input", renderClientsDirectory);
+
+    if (clientDirectoryForm) {
+      clientDirectoryForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("cli-id").value.trim();
+        const shortName = document.getElementById("cli-short-name").value.trim();
+        const companyName = document.getElementById("cli-company-name").value.trim() || shortName;
+        if (!shortName) return;
+
+        const payload = {
+          id: id || ("cli_" + Date.now()),
+          shortName,
+          companyName,
+          vatTin: document.getElementById("cli-vat-tin").value.trim(),
+          attention: document.getElementById("cli-attention").value.trim(),
+          phone: document.getElementById("cli-phone").value.trim(),
+          email: document.getElementById("cli-email").value.trim(),
+          address: document.getElementById("cli-address").value.trim(),
+          paymentTerms: document.getElementById("cli-payment-terms").value.trim()
+        };
+
+        if (id) {
+          const idx = savedClients.findIndex((c) => c.id === id);
+          if (idx >= 0) savedClients[idx] = payload;
+          else savedClients.push(payload);
+        } else {
+          const dupIdx = savedClients.findIndex((c) => normalizeClientKey(c.shortName) === normalizeClientKey(shortName));
+          if (dupIdx >= 0) {
+            if (!confirm(`Client "${savedClients[dupIdx].shortName}" already exists. Update its details instead?`)) {
+              return;
+            }
+            payload.id = savedClients[dupIdx].id;
+            savedClients[dupIdx] = payload;
+          } else {
+            savedClients.push(payload);
+          }
+        }
+
+        saveClients();
+        // If quote modal is currently open and waiting for this client, auto-select it
+        if (recordModal && !recordModal.classList.contains("hidden")) {
+          if (formClientInput) formClientInput.value = payload.shortName;
+          if (formClientIdInput) formClientIdInput.value = payload.id;
+          populateRecordClientDropdown(payload.id);
+          updateRecordClientPreview(payload);
+        }
+        resetClientForm("");
+      });
+    }
+
+    if (clientsSyncFromQuotesBtn) {
+      clientsSyncFromQuotesBtn.addEventListener("click", () => {
+        let addedCount = 0;
+        const seenKeys = new Set(savedClients.map((c) => normalizeClientKey(c.shortName)));
+        records.forEach((r) => {
+          const name = String(r.client || "").trim();
+          const key = normalizeClientKey(name);
+          if (!name || seenKeys.has(key)) return;
+          seenKeys.add(key);
+          savedClients.push({
+            id: "cli_" + Date.now() + "_" + addedCount,
+            shortName: name,
+            companyName: name,
+            vatTin: "",
+            address: "Sultanate of Oman",
+            attention: "",
+            phone: "",
+            email: "",
+            paymentTerms: "30 Days (Net 30)"
+          });
+          addedCount++;
+        });
+        if (addedCount > 0) {
+          saveClients();
+          alert(`Added ${addedCount} missing client(s) from your Workflow quotes!`);
+        } else {
+          alert("All clients in your current Workflow register are already in your Saved Clients list.");
+        }
+      });
+    }
+
+    if (clientsBackupJsonBtn) {
+      clientsBackupJsonBtn.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(savedClients, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `NorthStar_Clients_${new Date().toISOString().split("T")[0]}.json`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+    }
+
+    if (formSavedClientSelect) {
+      formSavedClientSelect.addEventListener("change", () => {
+        const selId = formSavedClientSelect.value;
+        const cli = savedClients.find((c) => c.id === selId) || null;
+        if (cli) {
+          if (formClientInput) formClientInput.value = cli.shortName;
+          if (formClientIdInput) formClientIdInput.value = cli.id;
+          updateRecordClientPreview(cli);
+        } else {
+          if (formClientIdInput) formClientIdInput.value = "";
+          updateRecordClientPreview(null);
+        }
+      });
+    }
+
+    if (formClientInput) {
+      formClientInput.addEventListener("input", () => {
+        const matched = findSavedClient(formClientInput.value);
+        if (matched) {
+          if (formSavedClientSelect) formSavedClientSelect.value = matched.id;
+          if (formClientIdInput) formClientIdInput.value = matched.id;
+          updateRecordClientPreview(matched);
+        } else {
+          if (formSavedClientSelect) formSavedClientSelect.value = "";
+          if (formClientIdInput) formClientIdInput.value = "";
+          updateRecordClientPreview(null);
+        }
+      });
+    }
+
+    if (quickSaveClientBtn) {
+      quickSaveClientBtn.addEventListener("click", () => {
+        const typedName = formClientInput ? formClientInput.value.trim() : "";
+        const existing = findSavedClient(typedName);
+        openClientsModal("");
+        if (existing) {
+          window._editSavedClient(existing.id);
+        } else if (typedName) {
+          resetClientForm(typedName);
+        }
+      });
+    }
+
+    if (quickManageClientsBtn) {
+      quickManageClientsBtn.addEventListener("click", () => openClientsModal(""));
+    }
 
     // Run
     checkAuth();
