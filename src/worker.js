@@ -410,6 +410,142 @@ export default {
       }
     }
 
+    // Live Saved Regular Clients Directory Sync API
+    if (url.pathname.startsWith("/api/clients-sync")) {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+
+      const token = getGithubToken(env);
+      const CLIENTS_GIST_FILE = "clients_directory.json";
+
+      if (request.method === "GET") {
+        try {
+          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            headers: {
+              "User-Agent": "NorthStar-ClientsSync",
+              "Authorization": `Bearer ${token}`,
+              "Accept": "application/vnd.github+json"
+            }
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            const fileObj = data.files && data.files[CLIENTS_GIST_FILE];
+            if (fileObj) {
+              let clients = null;
+              if (fileObj.truncated || !fileObj.content) {
+                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${CLIENTS_GIST_FILE}?t=${Date.now()}`;
+                const rawRes = await fetch(rawUrl);
+                if (rawRes.ok) clients = await rawRes.json();
+              } else {
+                try {
+                  clients = JSON.parse(fileObj.content);
+                } catch (pe) {
+                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${CLIENTS_GIST_FILE}?t=${Date.now()}`;
+                  const rawRes = await fetch(rawUrl);
+                  if (rawRes.ok) clients = await rawRes.json();
+                }
+              }
+
+              return new Response(JSON.stringify({
+                success: true,
+                clients: Array.isArray(clients) ? clients : [],
+                updatedAt: data.updated_at,
+                count: Array.isArray(clients) ? clients.length : 0,
+                source: "gist-api"
+              }), {
+                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+              });
+            }
+
+            // Directory file not created in gist yet
+            return new Response(JSON.stringify({
+              success: true,
+              clients: [],
+              initialized: false,
+              source: "empty"
+            }), {
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${CLIENTS_GIST_FILE}?t=${Date.now()}`);
+          if (rawRes.ok) {
+            const rawData = await rawRes.json();
+            return new Response(JSON.stringify({
+              success: true,
+              clients: Array.isArray(rawData) ? rawData : [],
+              count: Array.isArray(rawData) ? rawData.length : 0,
+              source: "gist-raw"
+            }), {
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          return new Response(JSON.stringify({ success: false, error: "Clients directory unavailable" }), {
+            status: 502,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        } catch (e) {
+          return new Response(JSON.stringify({ success: false, error: e.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+      }
+
+      if (request.method === "POST") {
+        try {
+          const body = await request.json();
+          if (!body || !Array.isArray(body.clients)) {
+            return new Response(JSON.stringify({ success: false, error: "'clients' must be an array" }), {
+              status: 400,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            method: "PATCH",
+            headers: {
+              "User-Agent": "NorthStar-ClientsSync",
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json",
+              "Accept": "application/vnd.github+json"
+            },
+            body: JSON.stringify({
+              description: `North Star Clients Directory Sync (Clients: ${body.clients.length})`,
+              files: {
+                [CLIENTS_GIST_FILE]: { content: JSON.stringify(body.clients, null, 2) }
+              }
+            })
+          });
+
+          if (!patchRes.ok) {
+            const errText = await patchRes.text();
+            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
+              status: patchRes.status,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const updated = await patchRes.json();
+          return new Response(JSON.stringify({
+            success: true,
+            updatedAt: updated.updated_at,
+            count: body.clients.length
+          }), {
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        } catch (e) {
+          return new Response(JSON.stringify({ success: false, error: e.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+      }
+    }
+
     // Pass through to static assets from ./dist
     if (env.ASSETS && env.ASSETS.fetch) {
       return env.ASSETS.fetch(request);
