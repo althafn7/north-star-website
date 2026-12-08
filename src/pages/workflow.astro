@@ -480,6 +480,7 @@ import "../styles/global.css";
           <div class="mt-3 border-t border-white/5 pt-2.5">
             <span class="block text-[10.5px] uppercase font-semibold text-white/50">Job / Scope Description:</span>
             <p id="view-scope" class="mt-1 text-white/90 leading-relaxed text-xs"></p>
+            <div id="view-quote-items-wrap" class="mt-2.5 hidden"></div>
           </div>
         </div>
 
@@ -648,23 +649,84 @@ import "../styles/global.css";
               </div>
             </div>
 
-            <div class="sm:col-span-2 grid grid-cols-1 gap-3 sm:grid-cols-3 rounded border border-white/10 bg-[#0b0d11]/60 p-2.5">
-              <div>
-                <label for="form-basic-amt" id="label-form-basic-amt" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Basic Amount (OMR)</label>
-                <input type="number" step="0.001" id="form-basic-amt" required placeholder="0.000" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs font-mono text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+            <!-- Pricing Header + Multi-Item Toggle -->
+            <div class="sm:col-span-2 rounded border border-white/10 bg-[#0b0d11]/60 p-2.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-white/80">Quotation Pricing</span>
+                  <span id="quote-pricing-mode-badge" class="rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/70">Single Amount</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    id="btn-toggle-multi-items"
+                    class="inline-flex items-center gap-1 rounded-sm border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+                    title="Switch to itemized pricing (Item 1, Item 2, Item 3...) and auto-calculate Total"
+                  >
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>+ Add Multiple Items</span>
+                  </button>
+                </div>
               </div>
-              <div>
-                <label for="form-vat-amt" class="block text-[11px] font-semibold uppercase tracking-wider text-amber-300">VAT 5% (OMR)</label>
-                <input type="number" step="0.001" id="form-vat-amt" placeholder="0.000" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs font-mono text-amber-300 placeholder-white/30 focus:border-flare focus:outline-none" />
+
+              <!-- Optional Multiple Items Breakdown Panel -->
+              <div id="quote-items-panel" class="hidden space-y-2 rounded border border-amber-500/25 bg-[#12151c] p-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-[10.5px] font-semibold uppercase tracking-wider text-amber-300">Itemized Quotation Breakdown</span>
+                  <button
+                    type="button"
+                    id="btn-clear-quote-items"
+                    class="text-[10.5px] font-semibold text-white/55 hover:text-red-300 underline"
+                  >
+                    Switch back to Single Amount
+                  </button>
+                </div>
+
+                <datalist id="quote-unit-presets">
+                  <option value="Hrs"></option>
+                  <option value="Days"></option>
+                  <option value="LS"></option>
+                  <option value="Nos"></option>
+                  <option value="Set"></option>
+                  <option value="Month"></option>
+                  <option value="Meter"></option>
+                </datalist>
+
+                <div id="modal-quote-items-list" class="space-y-2">
+                  <!-- Dynamically populated item rows -->
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+                  <button
+                    type="button"
+                    id="btn-add-quote-item"
+                    class="inline-flex items-center gap-1 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+                  >
+                    <span>+ Add Another Item</span>
+                  </button>
+                  <span class="text-[11px] text-white/70">Items Basic Subtotal: <strong id="modal-items-subtotal" class="font-mono text-amber-300">OMR 0.000</strong></span>
+                </div>
               </div>
-              <div>
-                <label for="form-total-amt" id="label-form-total-amt" class="block text-[11px] font-semibold uppercase tracking-wider text-flare font-bold">Total Quoted (OMR)</label>
-                <input type="number" step="0.001" id="form-total-amt" readonly class="mt-1 w-full border border-flare/40 bg-flare/10 px-3 py-2 text-xs font-mono font-bold text-flare focus:outline-none cursor-not-allowed" />
+
+              <!-- Basic / VAT / Total Summary Strip -->
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label for="form-basic-amt" id="label-form-basic-amt" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Basic Amount (OMR)</label>
+                  <input type="number" step="0.001" id="form-basic-amt" required placeholder="0.000" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs font-mono text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                </div>
+                <div>
+                  <label for="form-vat-amt" class="block text-[11px] font-semibold uppercase tracking-wider text-amber-300">VAT 5% (OMR)</label>
+                  <input type="number" step="0.001" id="form-vat-amt" placeholder="0.000" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs font-mono text-amber-300 placeholder-white/30 focus:border-flare focus:outline-none" />
+                </div>
+                <div>
+                  <label for="form-total-amt" id="label-form-total-amt" class="block text-[11px] font-semibold uppercase tracking-wider text-flare font-bold">Total Quoted (OMR)</label>
+                  <input type="number" step="0.001" id="form-total-amt" readonly class="mt-1 w-full border border-flare/40 bg-flare/10 px-3 py-2 text-xs font-mono font-bold text-flare focus:outline-none cursor-not-allowed" />
+                </div>
               </div>
             </div>
 
             <div class="sm:col-span-2">
-              <label for="form-scope" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Job / Scope Description</label>
+              <label for="form-scope" id="label-form-scope" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Job / Scope Description</label>
               <textarea id="form-scope" rows="2" required placeholder="e.g. API 650 Storage Tank Shell Rehabilitation & Pad Plate Testing" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none"></textarea>
             </div>
           </div>
@@ -3855,6 +3917,238 @@ import "../styles/global.css";
       });
     }
 
+    // ================= Multiple Quotation Items (Optional Itemized Mode) =================
+    let currentModalQuoteItems = [];
+    const quoteItemsPanel = document.getElementById("quote-items-panel");
+    const modalQuoteItemsList = document.getElementById("modal-quote-items-list");
+    const btnToggleMultiItems = document.getElementById("btn-toggle-multi-items");
+    const btnAddQuoteItem = document.getElementById("btn-add-quote-item");
+    const btnClearQuoteItems = document.getElementById("btn-clear-quote-items");
+    const modalItemsSubtotal = document.getElementById("modal-items-subtotal");
+    const quotePricingModeBadge = document.getElementById("quote-pricing-mode-badge");
+    const labelFormBasicAmt = document.getElementById("label-form-basic-amt");
+    const labelFormScope = document.getElementById("label-form-scope");
+    const formScopeEl = document.getElementById("form-scope");
+
+    function round3(n) {
+      return Math.round((Number(n) || 0) * 1000) / 1000;
+    }
+
+    function syncQuoteTotalsFromItems() {
+      const sumBasic = round3(
+        currentModalQuoteItems.reduce((sum, it) => sum + (parseFloat(it.amount) || 0), 0)
+      );
+      if (modalItemsSubtotal) {
+        modalItemsSubtotal.textContent = `OMR ${fmtOmr(sumBasic)}`;
+      }
+      if (currentModalQuoteItems.length > 0) {
+        const basicInp = document.getElementById("form-basic-amt");
+        const vatInp = document.getElementById("form-vat-amt");
+        const totalInp = document.getElementById("form-total-amt");
+        const vat = round3(sumBasic * 0.05);
+        if (basicInp) basicInp.value = sumBasic.toFixed(3);
+        if (vatInp) vatInp.value = vat.toFixed(3);
+        if (totalInp) totalInp.value = (sumBasic + vat).toFixed(3);
+        updateModalInvoiceSummary();
+      }
+    }
+
+    function renderModalQuoteItems() {
+      const basicInp = document.getElementById("form-basic-amt");
+      const hasItems = currentModalQuoteItems.length > 0;
+
+      if (quoteItemsPanel) {
+        quoteItemsPanel.classList.toggle("hidden", !hasItems);
+      }
+      if (btnToggleMultiItems) {
+        btnToggleMultiItems.classList.toggle("hidden", hasItems);
+      }
+      if (quotePricingModeBadge) {
+        if (hasItems) {
+          quotePricingModeBadge.textContent = `Multiple Items (${currentModalQuoteItems.length})`;
+          quotePricingModeBadge.className = "rounded bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-300";
+        } else {
+          quotePricingModeBadge.textContent = "Single Amount";
+          quotePricingModeBadge.className = "rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/70";
+        }
+      }
+      if (basicInp) {
+        basicInp.readOnly = hasItems;
+        basicInp.classList.toggle("opacity-75", hasItems);
+        basicInp.classList.toggle("cursor-not-allowed", hasItems);
+      }
+      if (labelFormBasicAmt) {
+        const entryType = document.getElementById("form-entry-type")?.value || "QUOTE";
+        if (hasItems) {
+          labelFormBasicAmt.textContent = "Basic Amount (Auto from Items)";
+        } else {
+          labelFormBasicAmt.textContent = entryType === "DIRECT" ? "Taxable Amount (OMR)" : "Basic Amount (OMR)";
+        }
+      }
+      if (formScopeEl) {
+        formScopeEl.required = !hasItems;
+        formScopeEl.placeholder = hasItems
+          ? "Optional summary title (auto-generated from items below if left blank)"
+          : "e.g. API 650 Storage Tank Shell Rehabilitation & Pad Plate Testing";
+      }
+      if (labelFormScope) {
+        labelFormScope.textContent = hasItems
+          ? "Job / Scope Summary (Optional — Item details below)"
+          : "Job / Scope Description";
+      }
+
+      if (!modalQuoteItemsList) return;
+      modalQuoteItemsList.innerHTML = "";
+
+      if (hasItems) {
+        currentModalQuoteItems.forEach((it, idx) => {
+          const row = document.createElement("div");
+          row.className = "grid grid-cols-12 gap-2 items-end rounded border border-white/10 bg-[#0f1115] p-2";
+          row.innerHTML = `
+            <div class="col-span-12 sm:col-span-5">
+              <label class="block text-[10px] font-semibold uppercase text-white/55">Item #${idx + 1} Description</label>
+              <input type="text" data-field="description" data-index="${idx}" placeholder="e.g. Certified Welder / Material Supply..." value="${escapeHtml(it.description || "")}" class="qi-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div class="col-span-4 sm:col-span-1">
+              <label class="block text-[10px] font-semibold uppercase text-white/55">Qty</label>
+              <input type="number" step="0.01" min="0" data-field="qty" data-index="${idx}" value="${it.qty !== undefined && it.qty !== null ? it.qty : 1}" class="qi-input qi-qty mt-0.5 w-full border border-white/15 bg-[#161920] px-1.5 py-1.5 text-center text-xs font-mono text-white focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div class="col-span-4 sm:col-span-2">
+              <label class="block text-[10px] font-semibold uppercase text-white/55">Unit</label>
+              <input type="text" list="quote-unit-presets" data-field="unit" data-index="${idx}" placeholder="LS / Hrs" value="${escapeHtml(it.unit || "LS")}" class="qi-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div class="col-span-4 sm:col-span-2">
+              <label class="block text-[10px] font-semibold uppercase text-white/55">Unit Rate</label>
+              <input type="number" step="0.001" min="0" data-field="rate" data-index="${idx}" placeholder="0.000" value="${it.rate !== undefined && it.rate !== null ? it.rate : ""}" class="qi-input qi-rate mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-right text-xs font-mono text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div class="col-span-10 sm:col-span-1">
+              <label class="block text-[10px] font-semibold uppercase text-amber-300">Amount</label>
+              <input type="number" step="0.001" min="0" data-field="amount" data-index="${idx}" placeholder="0.000" value="${it.amount !== undefined && it.amount !== null ? it.amount : ""}" class="qi-input qi-amount mt-0.5 w-full border border-amber-500/35 bg-[#161920] px-1.5 py-1.5 text-right text-xs font-mono font-bold text-amber-300 placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div class="col-span-2 sm:col-span-1 flex items-center justify-center pb-0.5">
+              <button type="button" data-remove-qi="${idx}" class="btn-remove-qi p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors" title="Remove Item">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+          `;
+          modalQuoteItemsList.appendChild(row);
+        });
+      }
+
+      syncQuoteTotalsFromItems();
+    }
+
+    if (btnToggleMultiItems) {
+      btnToggleMultiItems.addEventListener("click", () => {
+        const existingScope = (document.getElementById("form-scope")?.value || "").trim();
+        const existingBasic = parseFloat(document.getElementById("form-basic-amt")?.value) || 0;
+        currentModalQuoteItems = [
+          {
+            description: existingScope,
+            qty: 1,
+            unit: "LS",
+            rate: existingBasic > 0 ? existingBasic : "",
+            amount: existingBasic > 0 ? round3(existingBasic) : ""
+          },
+          {
+            description: "",
+            qty: 1,
+            unit: "LS",
+            rate: "",
+            amount: ""
+          }
+        ];
+        renderModalQuoteItems();
+      });
+    }
+
+    if (btnAddQuoteItem) {
+      btnAddQuoteItem.addEventListener("click", () => {
+        currentModalQuoteItems.push({
+          description: "",
+          qty: 1,
+          unit: "LS",
+          rate: "",
+          amount: ""
+        });
+        renderModalQuoteItems();
+      });
+    }
+
+    if (btnClearQuoteItems) {
+      btnClearQuoteItems.addEventListener("click", () => {
+        const hasFilled = currentModalQuoteItems.some(
+          (it) => (it.description && it.description.trim()) || (parseFloat(it.amount) || 0) > 0
+        );
+        if (hasFilled && !confirm("Switch back to Single Amount mode? Current itemized rows will be cleared (subtotal will stay in Basic Amount).")) {
+          return;
+        }
+        const curSum = round3(currentModalQuoteItems.reduce((s, it) => s + (parseFloat(it.amount) || 0), 0));
+        currentModalQuoteItems = [];
+        renderModalQuoteItems();
+        if (curSum > 0) {
+          const basicInp = document.getElementById("form-basic-amt");
+          if (basicInp) {
+            basicInp.value = curSum.toFixed(3);
+            basicInp.dispatchEvent(new Event("input"));
+          }
+        }
+      });
+    }
+
+    if (modalQuoteItemsList) {
+      modalQuoteItemsList.addEventListener("input", (e) => {
+        const target = e.target;
+        if (!target || !target.classList.contains("qi-input")) return;
+        const idx = parseInt(target.getAttribute("data-index"), 10);
+        const field = target.getAttribute("data-field");
+        const item = currentModalQuoteItems[idx];
+        if (isNaN(idx) || !item) return;
+
+        const rowEl = target.closest(".grid");
+        if (field === "description" || field === "unit") {
+          item[field] = target.value;
+          return;
+        }
+
+        if (field === "qty" || field === "rate") {
+          item[field] = target.value === "" ? "" : (parseFloat(target.value) || 0);
+          const q = parseFloat(item.qty) || 0;
+          const r = parseFloat(item.rate) || 0;
+          const amt = round3(q * r);
+          item.amount = (item.rate === "" && item.qty === "") ? "" : amt;
+          const amtEl = rowEl ? rowEl.querySelector(".qi-amount") : null;
+          if (amtEl) amtEl.value = item.amount === "" ? "" : amt.toFixed(3);
+        } else if (field === "amount") {
+          const amt = target.value === "" ? "" : (parseFloat(target.value) || 0);
+          item.amount = amt;
+          const q = parseFloat(item.qty) || 1;
+          if (amt !== "" && q > 0) {
+            const derivedRate = round3(amt / q);
+            item.rate = derivedRate;
+            const rateEl = rowEl ? rowEl.querySelector(".qi-rate") : null;
+            if (rateEl) rateEl.value = derivedRate.toFixed(3);
+          } else if (amt === "") {
+            item.rate = "";
+            const rateEl = rowEl ? rowEl.querySelector(".qi-rate") : null;
+            if (rateEl) rateEl.value = "";
+          }
+        }
+
+        syncQuoteTotalsFromItems();
+      });
+
+      modalQuoteItemsList.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-remove-qi");
+        if (!btn) return;
+        const idx = parseInt(btn.getAttribute("data-remove-qi"), 10);
+        if (!isNaN(idx)) {
+          currentModalQuoteItems.splice(idx, 1);
+          renderModalQuoteItems();
+        }
+      });
+    }
+
     // Helper to toggle entry type mode inside record modal
     function setEntryType(t) {
       const typeBtnQuote = document.getElementById("type-btn-quote");
@@ -3903,6 +4197,9 @@ import "../styles/global.css";
 
         modalSecPo?.classList.remove("hidden");
         directPoNotice?.classList.add("hidden");
+      }
+      if (lblBasic && currentModalQuoteItems.length > 0) {
+        lblBasic.textContent = "Basic Amount (Auto from Items)";
       }
       updateModalInvoiceSummary();
     }
@@ -3961,6 +4258,12 @@ import "../styles/global.css";
         document.getElementById("form-total-amt").value = tAmt !== "" ? Number(tAmt).toFixed(3) : "";
 
         document.getElementById("form-scope").value = editRecord.scope || "";
+        if (Array.isArray(editRecord.quoteItems) && editRecord.quoteItems.length > 0) {
+          currentModalQuoteItems = JSON.parse(JSON.stringify(editRecord.quoteItems));
+        } else {
+          currentModalQuoteItems = [];
+        }
+        renderModalQuoteItems();
         document.getElementById("form-status").value = editRecord.status || "Pending";
         document.getElementById("form-po-number").value = editRecord.poNumber || "";
 
@@ -3996,7 +4299,9 @@ import "../styles/global.css";
             remarks: "Direct Full Invoice"
           }];
         } else {
-          currentModalInvoices = [];
+          currentModalQuoteItems = [];
+        renderModalQuoteItems();
+        currentModalInvoices = [];
         }
         syncFormPaymentStatusFromInvoices(fallbackPay);
         renderModalInvoices();
@@ -4024,6 +4329,8 @@ import "../styles/global.css";
         document.getElementById("form-po-basic-amt").value = "";
         document.getElementById("form-po-vat-amt").value = "";
         document.getElementById("form-po-total-amt").value = "";
+        currentModalQuoteItems = [];
+        renderModalQuoteItems();
         currentModalInvoices = [];
         syncFormPaymentStatusFromInvoices("Not Received");
         renderModalInvoices();
@@ -4137,6 +4444,24 @@ import "../styles/global.css";
       const paySummary = getRecordPaymentSummary({ entryType, invoices: invoicesVal });
       const paymentStatusVal = paySummary.status === "NONE" ? "" : paySummary.status;
 
+      const quoteItemsVal = currentModalQuoteItems
+        .map((it) => {
+          const desc = String(it.description || "").trim();
+          const qty = parseFloat(it.qty) || 0;
+          const unit = String(it.unit || "LS").trim() || "LS";
+          const rate = parseFloat(it.rate) || 0;
+          const amount = round3(it.amount !== "" && it.amount !== undefined ? it.amount : qty * rate);
+          return { description: desc, qty: qty || 1, unit, rate, amount };
+        })
+        .filter((it) => it.description.length > 0 || it.amount > 0);
+
+      let scopeVal = document.getElementById("form-scope").value.trim();
+      if (!scopeVal && quoteItemsVal.length > 0) {
+        scopeVal = quoteItemsVal
+          .map((it, i) => `${i + 1}) ${it.description || "Item"} (${fmtOmr(it.amount)} OMR)`)
+          .join(" | ");
+      }
+
       const updated = {
         id,
         entryType,
@@ -4148,7 +4473,8 @@ import "../styles/global.css";
         vatAmt,
         totalAmt,
         quoteAmt: totalAmt,
-        scope: document.getElementById("form-scope").value.trim(),
+        scope: scopeVal,
+        quoteItems: quoteItemsVal,
         status: statusVal,
         poNumber: poNumberVal,
         poBasicAmt,
@@ -4259,6 +4585,43 @@ import "../styles/global.css";
       document.getElementById("view-quote-vat").textContent = `OMR ${fmtOmr(vAmt)}`;
       document.getElementById("view-quote-total").textContent = `OMR ${fmtOmr(tAmt)}`;
       document.getElementById("view-scope").textContent = r.scope || "No scope description entered.";
+
+      const viewItemsWrap = document.getElementById("view-quote-items-wrap");
+      if (viewItemsWrap) {
+        if (Array.isArray(r.quoteItems) && r.quoteItems.length > 0) {
+          const rowsHtml = r.quoteItems.map((it, idx) => `
+            <tr class="border-t border-white/10">
+              <td class="px-2 py-1.5 text-center font-mono text-white/50">${idx + 1}</td>
+              <td class="px-2 py-1.5 text-white/90">${escapeHtml(it.description || "—")}</td>
+              <td class="px-2 py-1.5 text-center font-mono text-white/80">${it.qty || 1}</td>
+              <td class="px-2 py-1.5 text-center text-white/60">${escapeHtml(it.unit || "LS")}</td>
+              <td class="px-2 py-1.5 text-right font-mono text-white/80">${fmtOmr(it.rate || 0)}</td>
+              <td class="px-2 py-1.5 text-right font-mono font-bold text-amber-300">${fmtOmr(it.amount || 0)}</td>
+            </tr>
+          `).join("");
+          viewItemsWrap.innerHTML = `
+            <div class="overflow-x-auto rounded border border-white/10 bg-[#161920]">
+              <table class="w-full text-left text-[11px]">
+                <thead class="bg-white/5 text-[10px] font-bold uppercase tracking-wider text-white/60">
+                  <tr>
+                    <th class="px-2 py-1.5 text-center w-8">#</th>
+                    <th class="px-2 py-1.5">Item Description</th>
+                    <th class="px-2 py-1.5 text-center w-12">Qty</th>
+                    <th class="px-2 py-1.5 text-center w-14">Unit</th>
+                    <th class="px-2 py-1.5 text-right w-20">Rate (OMR)</th>
+                    <th class="px-2 py-1.5 text-right w-24">Amount (OMR)</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          `;
+          viewItemsWrap.classList.remove("hidden");
+        } else {
+          viewItemsWrap.innerHTML = "";
+          viewItemsWrap.classList.add("hidden");
+        }
+      }
 
       // PO Details
       const poEl = document.getElementById("view-po-details-body");
