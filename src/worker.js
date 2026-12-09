@@ -546,6 +546,34 @@ export default {
       }
     }
 
+    // Force direct file download for Company Brochure across desktop & mobile browsers
+    if (
+      (url.pathname === "/NorthStar-Technical-Services-Brochure.pdf" ||
+        url.pathname === "/api/download-brochure") &&
+      env.ASSETS &&
+      env.ASSETS.fetch
+    ) {
+      const assetReq =
+        url.pathname === "/api/download-brochure"
+          ? new Request(new URL("/NorthStar-Technical-Services-Brochure.pdf", request.url), request)
+          : request;
+      const assetRes = await env.ASSETS.fetch(assetReq);
+      if (assetRes.ok) {
+        const headers = new Headers(assetRes.headers);
+        headers.set("Content-Type", "application/pdf");
+        headers.set(
+          "Content-Disposition",
+          'attachment; filename="NorthStar-Technical-Services-Brochure.pdf"'
+        );
+        headers.set("X-Content-Type-Options", "nosniff");
+        return new Response(assetRes.body, {
+          status: assetRes.status,
+          statusText: assetRes.statusText,
+          headers,
+        });
+      }
+    }
+
     // Pass through to static assets from ./dist
     if (env.ASSETS && env.ASSETS.fetch) {
       return env.ASSETS.fetch(request);

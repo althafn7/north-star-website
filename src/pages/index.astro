@@ -9,7 +9,7 @@ const email = "info@northstaroman.com";
 const map = "https://maps.app.goo.gl/NDR6YhaPXzrMe7Zo9";
 const mapCid = "https://maps.google.com/?cid=15703554867746444663";
 const whatsapp = "https://wa.me/96897248330?text=Hello%20North%20Star%20Technical%20Services%2C%20I%20would%20like%20to%20inquire%20about%20your%20services.";
-const brochureUrl = ""; // Set to "/brochure.pdf" when uploaded
+const brochureUrl = "/NorthStar-Technical-Services-Brochure.pdf";
 const galleryUrl = "";  // Set to "/gallery" when photos are added
 
 const stats = [
@@ -585,7 +585,7 @@ const clients = [
         <div class="grid w-full max-w-md gap-4 sm:gap-5 md:ml-auto">
           <a
             href={brochureUrl || "#library"}
-            download={brochureUrl ? "" : undefined}
+            download={brochureUrl ? "NorthStar-Technical-Services-Brochure.pdf" : undefined}
             data-reveal
             data-library-placeholder={!brochureUrl ? "brochure" : undefined}
             class="group flex items-center justify-between gap-4 rounded-full border border-white/20 bg-white/12 py-1.5 pl-6 pr-1.5 shadow-lg backdrop-blur-sm transition-colors duration-200 hover:border-white/40 hover:bg-white/20 sm:pl-7"
