@@ -12,6 +12,507 @@ import "../styles/global.css";
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style is:global>
+    /* Formal Quotation A4 Document Styles (matching NSTS Quotation Theme) */
+    #quote-pdf-sheet {
+      width: 210mm;
+      min-height: 296.5mm;
+      padding: 8mm 12mm 7.5mm 12mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #FFFFFF;
+      color: #1E293B;
+      font-family: "Segoe UI", Calibri, "Helvetica Neue", Arial, sans-serif;
+      box-sizing: border-box;
+    }
+    #quote-pdf-sheet * {
+      box-sizing: border-box;
+    }
+    .qpdf-top-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6.5px;
+    }
+    .qpdf-header-card {
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .qpdf-header-top {
+      display: grid;
+      grid-template-columns: 42mm 1fr;
+      min-height: 28mm;
+    }
+    .qpdf-logo-box {
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 8px;
+      border-right: 1px solid #E2E8F0;
+    }
+    .qpdf-logo-box img {
+      max-width: 100%;
+      max-height: 25mm;
+      object-fit: contain;
+      display: block;
+    }
+    .qpdf-brand-box {
+      background: #FFFFFF;
+      color: #18181B;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .qpdf-company-ar {
+      font-size: 11.5pt;
+      font-weight: 700;
+      color: #B91C1C;
+      line-height: 1.15;
+      direction: rtl;
+      text-align: left;
+    }
+    .qpdf-company-name {
+      font-size: 15.5pt;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      line-height: 1.12;
+      color: #18181B;
+    }
+    .qpdf-company-tagline {
+      font-size: 9.2pt;
+      font-weight: 600;
+      color: #B91C1C;
+      letter-spacing: 0.2px;
+      margin-bottom: 2px;
+    }
+    .qpdf-company-meta {
+      font-size: 8.2pt;
+      color: #1E293B;
+      line-height: 1.42;
+    }
+    .qpdf-company-reg {
+      font-size: 7.7pt;
+      color: #52525B;
+      margin-top: 1px;
+    }
+    .qpdf-banner-bar {
+      background: #B91C1C;
+      color: #FFFFFF;
+      padding: 7px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .qpdf-banner-title {
+      font-size: 14pt;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+    }
+    .qpdf-banner-sub {
+      font-size: 8.4pt;
+      font-weight: 600;
+      color: #FEF2F2;
+      letter-spacing: 0.5px;
+    }
+    .qpdf-info-grid {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 10px;
+    }
+    .qpdf-info-card {
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+    .qpdf-card-head {
+      background: #F1F5F9;
+      border-bottom: 1px solid #CBD5E1;
+      padding: 5px 10px;
+      font-size: 8pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #18181B;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .qpdf-card-head::before {
+      content: "";
+      display: inline-block;
+      width: 3px;
+      height: 10px;
+      background: #B91C1C;
+      border-radius: 1px;
+    }
+    .qpdf-kv-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .qpdf-kv-table td {
+      padding: 3.6px 9px;
+      font-size: 8.2pt;
+      line-height: 1.3;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: top;
+    }
+    .qpdf-kv-table tr:last-child td {
+      border-bottom: none;
+    }
+    .qpdf-kv-label {
+      width: 34%;
+      font-weight: 700;
+      color: #52525B;
+      background: #F8FAFC;
+    }
+    .qpdf-kv-val {
+      color: #0F172A;
+      font-weight: 500;
+    }
+    .qpdf-kv-val.strong {
+      font-weight: 700;
+      color: #B91C1C;
+    }
+    .qpdf-subject-bar {
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-left: 4px solid #B91C1C;
+      border-radius: 3px;
+      padding: 6px 11px;
+      font-size: 8.8pt;
+      line-height: 1.35;
+      color: #0F172A;
+    }
+    .qpdf-subject-bar strong {
+      color: #18181B;
+      text-transform: uppercase;
+      font-size: 8.2pt;
+      letter-spacing: 0.4px;
+      margin-right: 6px;
+    }
+    .qpdf-intro-note {
+      font-size: 8.3pt;
+      color: #334155;
+      line-height: 1.38;
+      padding: 0 2px;
+    }
+    .qpdf-items-wrap {
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .qpdf-items-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .qpdf-items-table thead th {
+      background: #18181B;
+      color: #FFFFFF;
+      font-size: 8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 7px 8px;
+      text-align: left;
+      border-right: 1px solid #27272A;
+    }
+    .qpdf-items-table thead th:last-child { border-right: none; }
+    .qpdf-items-table thead th.center { text-align: center; }
+    .qpdf-items-table thead th.right { text-align: right; }
+    .qpdf-items-table tbody td {
+      padding: 6.5px 8px;
+      font-size: 8.3pt;
+      line-height: 1.32;
+      border-bottom: 1px solid #E2E8F0;
+      border-right: 1px solid #F1F5F9;
+      vertical-align: top;
+      color: #1E293B;
+    }
+    .qpdf-items-table tbody td:last-child { border-right: none; }
+    .qpdf-items-table tbody tr:nth-child(even) { background: #F8FAFC; }
+    .qpdf-items-table tbody tr:last-child td { border-bottom: none; }
+    .qpdf-col-no { width: 6%; text-align: center; font-weight: 700; color: #B91C1C; }
+    .qpdf-col-desc { width: 49%; }
+    .qpdf-col-unit { width: 8%; text-align: center; color: #334155; }
+    .qpdf-col-qty { width: 8%; text-align: center; font-weight: 600; }
+    .qpdf-col-rate { width: 14%; text-align: right; font-variant-numeric: tabular-nums; }
+    .qpdf-col-amt { width: 15%; text-align: right; font-weight: 700; color: #0F172A; font-variant-numeric: tabular-nums; }
+    .qpdf-item-title { font-weight: 700; color: #0F172A; margin-bottom: 2px; }
+    .qpdf-item-sub { font-size: 7.8pt; color: #52525B; line-height: 1.32; }
+    .qpdf-item-specs {
+      margin-top: 4px;
+      padding-left: 14px;
+      font-size: 7.9pt;
+      color: #334155;
+      line-height: 1.4;
+      list-style-type: disc;
+    }
+    .qpdf-item-specs li { margin-bottom: 1.5px; }
+    .qpdf-scopes-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .qpdf-scope-card {
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+    .qpdf-scope-list {
+      padding: 5.5px 10px 5.5px 22px;
+      font-size: 7.8pt;
+      color: #334155;
+      line-height: 1.32;
+      list-style-type: disc;
+    }
+    .qpdf-scope-list li { margin-bottom: 2px; }
+    .qpdf-scope-list li::marker { color: #B91C1C; }
+    .qpdf-summary-grid {
+      display: grid;
+      grid-template-columns: 1.06fr 0.94fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .qpdf-words-card {
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      padding: 8px 10px;
+      background: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .qpdf-words-label {
+      font-size: 7.5pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #52525B;
+      margin-bottom: 2px;
+    }
+    .qpdf-words-value {
+      font-size: 8.6pt;
+      font-weight: 700;
+      color: #18181B;
+      line-height: 1.35;
+    }
+    .qpdf-bank-box {
+      border-top: 1px dashed #CBD5E1;
+      padding-top: 5px;
+      font-size: 7.6pt;
+      color: #475569;
+      line-height: 1.35;
+    }
+    .qpdf-bank-box strong { color: #18181B; display: block; margin-bottom: 1px; }
+    .qpdf-totals-card {
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+    .qpdf-totals-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+    }
+    .qpdf-totals-table td {
+      padding: 5.5px 10px;
+      font-size: 8.5pt;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .qpdf-totals-table tr:last-child td { border-bottom: none; }
+    .qpdf-tot-label { color: #475569; font-weight: 600; white-space: nowrap; }
+    .qpdf-tot-val {
+      text-align: right;
+      font-weight: 700;
+      color: #0F172A;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .qpdf-grand-row { background: #B91C1C; color: #FFFFFF; }
+    .qpdf-grand-row .qpdf-tot-label,
+    .qpdf-grand-row .qpdf-tot-val {
+      color: #FFFFFF;
+      font-size: 9pt;
+      font-weight: 800;
+      padding-top: 6.5px;
+      padding-bottom: 6.5px;
+    }
+    .qpdf-bottom-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5.5px;
+      margin-top: 6.5px;
+    }
+    .qpdf-terms-card {
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .qpdf-terms-body {
+      padding: 5.5px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+      background: #FFFFFF;
+    }
+    .qpdf-term-row {
+      display: flex;
+      gap: 6px;
+      font-size: 7.9pt;
+      line-height: 1.33;
+      color: #334155;
+    }
+    .qpdf-term-num { font-weight: 700; color: #B91C1C; min-width: 12px; }
+    .qpdf-term-body strong { color: #18181B; }
+    .qpdf-sig-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .qpdf-sig-box {
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .qpdf-sig-head {
+      background: #18181B;
+      color: #FFFFFF;
+      font-size: 7.8pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 4.5px 10px;
+    }
+    .qpdf-sig-head.client { background: #334155; }
+    .qpdf-sig-space {
+      height: 12.5mm;
+      background: #FFFFFF;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 3.5px 10px;
+      font-size: 7.2pt;
+      color: #94A3B8;
+      position: relative;
+    }
+    .qpdf-sig-img {
+      max-height: 11mm;
+      max-width: 34mm;
+      object-fit: contain;
+      display: block;
+    }
+    .qpdf-stamp-img {
+      max-height: 11.5mm;
+      max-width: 24mm;
+      object-fit: contain;
+      display: block;
+    }
+    .qpdf-closing-note {
+      font-size: 7.8pt;
+      color: #334155;
+      font-style: italic;
+      line-height: 1.32;
+      padding: 0 2px;
+    }
+    .qpdf-sig-foot {
+      background: #F8FAFC;
+      padding: 4px 10px;
+      font-size: 7.2pt;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .qpdf-sig-foot strong { color: #18181B; }
+    .qpdf-page-footer {
+      border-top: 2px solid #B91C1C;
+      padding-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.5pt;
+      color: #52525B;
+    }
+    .qpdf-page-footer strong { color: #18181B; }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      html, body {
+        background: #FFFFFF !important;
+        color: #1E293B !important;
+        width: 210mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #login-gate,
+      #admin-app,
+      #forgot-modal,
+      #view-modal,
+      #record-modal,
+      #docs-modal,
+      #clients-modal,
+      #quote-pdf-modal.hidden,
+      #quote-pdf-modal-toolbar,
+      .no-print {
+        display: none !important;
+      }
+      #quote-pdf-modal:not(.hidden) {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 210mm !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+      }
+      #quote-pdf-modal:not(.hidden) > div,
+      #quote-pdf-scroll-wrap {
+        display: block !important;
+        width: 210mm !important;
+        max-width: none !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      #quote-pdf-sheet {
+        width: 210mm !important;
+        min-height: 296.5mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
 </head>
 <body class="min-h-screen bg-[#0f1115] font-sans text-white antialiased">
 
@@ -481,6 +982,7 @@ import "../styles/global.css";
             <span class="block text-[10.5px] uppercase font-semibold text-white/50">Job / Scope Description:</span>
             <p id="view-scope" class="mt-1 text-white/90 leading-relaxed text-xs"></p>
             <div id="view-quote-items-wrap" class="mt-2.5 hidden"></div>
+            <div id="view-quote-doc-extra" class="mt-2.5 hidden"></div>
           </div>
         </div>
 
@@ -531,7 +1033,7 @@ import "../styles/global.css";
         </div>
       </div>
 
-      <!-- Action Footer: Prominent Close Button and Edit Button -->
+      <!-- Action Footer: Prominent Close Button, Quote PDF Button, and Edit Button -->
       <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
         <button
           type="button"
@@ -540,21 +1042,31 @@ import "../styles/global.css";
         >
           ✕ Close Window
         </button>
-        <button
-          type="button"
-          id="view-modal-edit-btn"
-          class="inline-flex items-center gap-1.5 rounded-xs bg-flare px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-md transition-colors hover:bg-red-700"
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          <span>Edit This Record</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="view-modal-quote-pdf-btn"
+            class="inline-flex items-center gap-1.5 rounded-xs border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-amber-300 shadow-md transition-colors hover:bg-amber-500 hover:text-black"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Quote PDF / Share</span>
+          </button>
+          <button
+            type="button"
+            id="view-modal-edit-btn"
+            class="inline-flex items-center gap-1.5 rounded-xs bg-flare px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-md transition-colors hover:bg-red-700"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <span>Edit This Record</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- ================= ADD / EDIT RECORD MODAL ================= -->
   <div id="record-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
-    <div class="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto border border-white/15 border-t-4 border-t-flare bg-[#161920] p-6 shadow-2xl sm:p-8">
+    <div class="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/15 border-t-4 border-t-flare bg-[#161920] p-6 shadow-2xl sm:p-8">
       <button
         id="modal-close-btn"
         type="button"
@@ -728,6 +1240,157 @@ import "../styles/global.css";
             <div class="sm:col-span-2">
               <label for="form-scope" id="label-form-scope" class="block text-[11px] font-semibold uppercase tracking-wider text-white/70">Job / Scope Description</label>
               <textarea id="form-scope" rows="2" required placeholder="e.g. API 650 Storage Tank Shell Rehabilitation & Pad Plate Testing" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none"></textarea>
+            </div>
+
+            <!-- Formal Quotation PDF Document Details -->
+            <div id="modal-quote-formal-fields" class="sm:col-span-2 space-y-3 rounded border border-white/10 bg-[#0b0d11]/60 p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-rose-300">Formal Quotation PDF &amp; Commercial Details</span>
+                  <span class="block text-[10px] text-white/45">Auto-filled from Saved Client &amp; NSTS defaults — customize anything for the printed/shared quote PDF</span>
+                </div>
+                <button
+                  type="button"
+                  id="btn-prefill-quote-defaults"
+                  class="rounded border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-white/80 hover:bg-white/15 transition-colors"
+                >
+                  ↺ Load NSTS Defaults
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label for="form-quote-attention" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Attention (Client Contact)</label>
+                  <input type="text" id="form-quote-attention" placeholder="e.g. Mr. Owen / Procurement" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                </div>
+                <div>
+                  <label for="form-quote-rfq" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Enquiry / RFQ Ref</label>
+                  <input type="text" id="form-quote-rfq" placeholder="e.g. Your Enquiry (Verbal) / RFQ #" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                </div>
+                <div>
+                  <label for="form-quote-validity" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Offer Validity</label>
+                  <input type="text" id="form-quote-validity" list="quote-validity-presets" placeholder="e.g. 10 Days from Date of Submission" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                  <datalist id="quote-validity-presets">
+                    <option value="10 Days from Date of Submission"></option>
+                    <option value="15 Days from Date of Submission"></option>
+                    <option value="30 Days from Date of Issue"></option>
+                    <option value="45 Days from Date of Issue"></option>
+                  </datalist>
+                </div>
+
+                <div>
+                  <label for="form-quote-subtitle" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">PDF Banner Subtitle</label>
+                  <input type="text" id="form-quote-subtitle" placeholder="e.g. COMMERCIAL OFFER  •  FABRICATION WORKS" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="form-quote-subject" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Quotation Subject Line (Shown in Red Accent Bar)</label>
+                  <input type="text" id="form-quote-subject" placeholder="Defaults to Job / Scope Description if left blank" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label for="form-quote-client-address" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Client Address (on Quote PDF)</label>
+                  <input type="text" id="form-quote-client-address" placeholder="e.g. Bousher, Muscat, Sultanate of Oman" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                </div>
+                <div>
+                  <label for="form-quote-client-contact" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Client Phone / Email</label>
+                  <input type="text" id="form-quote-client-contact" placeholder="e.g. +968 9XXX XXXX | email" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                </div>
+              </div>
+
+              <!-- Collapsible Scopes, Intro, Terms, Discount, Bank & Signatory -->
+              <div class="border-t border-white/10 pt-2">
+                <button
+                  type="button"
+                  id="toggle-quote-doc-advanced-btn"
+                  class="flex w-full items-center justify-between rounded bg-white/5 px-3 py-1.5 text-left text-[11px] font-semibold text-amber-300 hover:bg-white/10 transition-colors"
+                >
+                  <span>+ Intro Note, Discount, Scopes of Work, Terms, Bank &amp; Signatory Options</span>
+                  <span id="quote-doc-advanced-arrow" class="font-mono text-xs">▾ Expand</span>
+                </button>
+
+                <div id="quote-doc-advanced-panel" class="hidden mt-3 space-y-3 border-t border-white/10 pt-3">
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label for="form-quote-prepared-by" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Prepared By</label>
+                      <input type="text" id="form-quote-prepared-by" placeholder="Althaf Nizam (Operation Manager)" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
+                    </div>
+                    <div>
+                      <label for="form-quote-subtotal-label" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Subtotal Label</label>
+                      <input type="text" id="form-quote-subtotal-label" list="quote-subtotal-presets" placeholder="Taxable Amount" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
+                      <datalist id="quote-subtotal-presets">
+                        <option value="Taxable Amount"></option>
+                        <option value="Subtotal (Excl. VAT)"></option>
+                      </datalist>
+                    </div>
+                    <div>
+                      <label for="form-quote-discount" class="block text-[10.5px] font-semibold uppercase tracking-wider text-amber-300">Discount (OMR — Multi-Item)</label>
+                      <input type="number" step="0.001" min="0" id="form-quote-discount" placeholder="0.000" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs font-mono text-amber-300 focus:border-flare focus:outline-none" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="form-quote-intro" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Intro / Opening Letter Note</label>
+                    <textarea id="form-quote-intro" rows="2" placeholder="Dear Mr. Owen, With reference to our conversation, we are pleased to submit our lowest offer as detailed below:" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none"></textarea>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label for="form-quote-nsts-scope-title" class="block text-[10.5px] font-semibold uppercase tracking-wider text-emerald-300">Scope Card 1 Title (e.g. North Star Scope)</label>
+                      <input type="text" id="form-quote-nsts-scope-title" placeholder="North Star Scope of Work" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
+                      <textarea id="form-quote-nsts-scope-items" rows="3" placeholder="Bullet points (one per line, optional):&#10;Supply of MS plate material&#10;Cutting, rolling &amp; full seam welding&#10;Delivery to client yard" class="mt-1.5 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none"></textarea>
+                    </div>
+                    <div>
+                      <label for="form-quote-client-scope-title" class="block text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">Scope Card 2 Title (e.g. Client Scope)</label>
+                      <input type="text" id="form-quote-client-scope-title" placeholder="Client Scope" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
+                      <textarea id="form-quote-client-scope-items" rows="3" placeholder="Client responsibilities (one per line, optional):&#10;Approved fabrication drawing &amp; technical confirmation&#10;Site access &amp; gate passes" class="mt-1.5 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none"></textarea>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <label for="form-quote-terms" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Terms &amp; Conditions (One per line as <code class="text-amber-300">Label: Details</code>)</label>
+                    </div>
+                    <textarea id="form-quote-terms" rows="4" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none font-mono"></textarea>
+                  </div>
+
+                  <div>
+                    <label for="form-quote-closing" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Closing Note</label>
+                    <input type="text" id="form-quote-closing" placeholder="We hope that our offer is reasonable and meets your requirements..." class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded border border-white/10 bg-[#12151c] p-2.5">
+                    <div>
+                      <label for="form-quote-sig-person" class="block text-[10px] font-semibold uppercase tracking-wider text-white/70">Signatory Name</label>
+                      <input type="text" id="form-quote-sig-person" placeholder="ALTHAF NIZAM" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2 py-1 text-xs text-white focus:border-flare focus:outline-none" />
+                    </div>
+                    <div>
+                      <label for="form-quote-sig-role" class="block text-[10px] font-semibold uppercase tracking-wider text-white/70">Signatory Role</label>
+                      <input type="text" id="form-quote-sig-role" placeholder="Operation Manager" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2 py-1 text-xs text-white focus:border-flare focus:outline-none" />
+                    </div>
+                    <div>
+                      <label for="form-quote-client-role" class="block text-[10px] font-semibold uppercase tracking-wider text-white/70">Client Acceptance Label</label>
+                      <input type="text" id="form-quote-client-role" placeholder="Authorized Signatory" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2 py-1 text-xs text-white focus:border-flare focus:outline-none" />
+                    </div>
+                    <div class="sm:col-span-3 flex flex-wrap items-center gap-4 pt-1 text-xs text-white/80">
+                      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="form-quote-include-sig" checked class="accent-flare" />
+                        <span>Include Althaf Signature</span>
+                      </label>
+                      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="form-quote-include-stamp" class="accent-flare" />
+                        <span>Include Company Stamp</span>
+                      </label>
+                      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="form-quote-include-bank" class="accent-flare" />
+                        <span>Show Bank Details Box</span>
+                      </label>
+                    </div>
+                    <div id="quote-bank-input-wrap" class="sm:col-span-3 hidden">
+                      <input type="text" id="form-quote-bank-text" placeholder="Bank Name: Sohar International  |  A/C Name: North Star Technical Services LLC  |  IBAN: OM..." class="w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1132,6 +1795,59 @@ import "../styles/global.css";
             <!-- Dynamically populated -->
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FORMAL QUOTATION PDF PREVIEW / PRINT / SHARE MODAL ================= -->
+  <div id="quote-pdf-modal" class="fixed inset-0 z-[60] hidden flex-col bg-black/85 backdrop-blur-xs">
+    <div id="quote-pdf-modal-toolbar" class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-white/15 bg-[#161920] px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <span class="rounded bg-red-600/25 border border-red-500/40 px-2 py-0.5 font-mono text-xs font-bold text-red-300" id="quote-pdf-toolbar-ref">NSTS/QUOTE/...</span>
+        <span class="text-xs font-semibold text-white/80 hidden sm:inline">Formal Quotation Preview (A4)</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="quote-pdf-edit-btn"
+          class="rounded-xs border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15 transition-colors"
+        >
+          ✎ Edit Quote
+        </button>
+        <button
+          type="button"
+          id="quote-pdf-wa-btn"
+          class="rounded-xs border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500 hover:text-black transition-colors"
+        >
+          WhatsApp Summary
+        </button>
+        <button
+          type="button"
+          id="quote-pdf-share-btn"
+          class="rounded-xs border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500 hover:text-black transition-colors"
+        >
+          Share / Copy
+        </button>
+        <button
+          type="button"
+          id="quote-pdf-print-btn"
+          class="rounded-xs bg-flare px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-md hover:bg-red-700 transition-colors"
+        >
+          🖨️ Print / Save PDF
+        </button>
+        <button
+          type="button"
+          id="quote-pdf-close-btn"
+          class="rounded-xs border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/15 transition-colors"
+        >
+          ✕ Close
+        </button>
+      </div>
+    </div>
+
+    <div id="quote-pdf-scroll-wrap" class="flex-1 overflow-auto p-3 sm:p-6">
+      <div id="quote-pdf-sheet" class="mx-auto shadow-2xl">
+        <!-- Populated dynamically by buildQuotePdfHtml(r) -->
       </div>
     </div>
   </div>
@@ -3674,7 +4390,7 @@ import "../styles/global.css";
           </td>
 
           <!-- Actions -->
-          <td class="w-[125px] whitespace-nowrap py-2 pl-1 pr-1 text-left">
+          <td class="w-[155px] whitespace-nowrap py-2 pl-1 pr-1 text-left">
             <div class="inline-flex items-center gap-1">
               <button
                 onclick="window._viewRecord('${r.id}')"
@@ -3684,6 +4400,15 @@ import "../styles/global.css";
               >
                 <svg class="h-3 w-3 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
+              ${!isDirect ? `
+                <button
+                  onclick="window._openQuotePdfModal('${r.id}')"
+                  class="rounded-xs border border-rose-500/35 bg-rose-500/15 px-1.5 py-0.5 text-[10.5px] font-semibold text-rose-300 transition-colors hover:border-rose-500/60 hover:bg-rose-500/30"
+                  title="Preview / Download PDF / Share Formal Quotation"
+                >
+                  Quote
+                </button>
+              ` : ''}
               <button
                 onclick="window._openDocsModal('${r.id}')"
                 class="rounded-xs border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-300 transition-colors hover:border-amber-500/60 hover:bg-amber-500/25"
@@ -3942,13 +4667,15 @@ import "../styles/global.css";
         modalItemsSubtotal.textContent = `OMR ${fmtOmr(sumBasic)}`;
       }
       if (currentModalQuoteItems.length > 0) {
+        const discountVal = Math.max(0, parseFloat(document.getElementById("form-quote-discount")?.value) || 0);
+        const netBasic = Math.max(0, round3(sumBasic - discountVal));
         const basicInp = document.getElementById("form-basic-amt");
         const vatInp = document.getElementById("form-vat-amt");
         const totalInp = document.getElementById("form-total-amt");
-        const vat = round3(sumBasic * 0.05);
-        if (basicInp) basicInp.value = sumBasic.toFixed(3);
+        const vat = round3(netBasic * 0.05);
+        if (basicInp) basicInp.value = netBasic.toFixed(3);
         if (vatInp) vatInp.value = vat.toFixed(3);
-        if (totalInp) totalInp.value = (sumBasic + vat).toFixed(3);
+        if (totalInp) totalInp.value = (netBasic + vat).toFixed(3);
         updateModalInvoiceSummary();
       }
     }
@@ -4002,36 +4729,56 @@ import "../styles/global.css";
 
       if (hasItems) {
         currentModalQuoteItems.forEach((it, idx) => {
-          const row = document.createElement("div");
-          row.className = "grid grid-cols-12 gap-2 items-end rounded border border-white/10 bg-[#0f1115] p-2";
-          row.innerHTML = `
-            <div class="col-span-12 sm:col-span-5">
-              <label class="block text-[10px] font-semibold uppercase text-white/55">Item #${idx + 1} Description</label>
-              <input type="text" data-field="description" data-index="${idx}" placeholder="e.g. Certified Welder / Material Supply..." value="${escapeHtml(it.description || "")}" class="qi-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+          const specsArr = Array.isArray(it.specs) ? it.specs : [];
+          const specsText = it.specsText !== undefined ? it.specsText : specsArr.join("\n");
+          const hasSpecsOpen = Boolean(it._specsOpen || (it.subDescription && it.subDescription.trim()) || (specsText && specsText.trim()));
+          const wrapper = document.createElement("div");
+          wrapper.className = "rounded border border-white/10 bg-[#0f1115] p-2 space-y-2";
+          wrapper.innerHTML = `
+            <div class="grid grid-cols-12 gap-2 items-end">
+              <div class="col-span-12 sm:col-span-5">
+                <div class="flex items-center justify-between gap-1">
+                  <label class="block text-[10px] font-semibold uppercase text-white/55">Item #${idx + 1} Title / Description</label>
+                  <button type="button" data-toggle-specs="${idx}" class="btn-toggle-qi-specs text-[10px] font-semibold ${hasSpecsOpen ? "text-cyan-300" : "text-white/45 hover:text-cyan-300"}">
+                    ${hasSpecsOpen ? "▾ Hide Specs" : "+ Specs / Details"}
+                  </button>
+                </div>
+                <input type="text" data-field="description" data-index="${idx}" placeholder="e.g. Casing Pipe Assembly – 3 mm MS Plate" value="${escapeHtml(it.description || "")}" class="qi-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="col-span-4 sm:col-span-1">
+                <label class="block text-[10px] font-semibold uppercase text-white/55">Qty</label>
+                <input type="number" step="0.01" min="0" data-field="qty" data-index="${idx}" value="${it.qty !== undefined && it.qty !== null ? it.qty : 1}" class="qi-input qi-qty mt-0.5 w-full border border-white/15 bg-[#161920] px-1.5 py-1.5 text-center text-xs font-mono text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <label class="block text-[10px] font-semibold uppercase text-white/55">Unit</label>
+                <input type="text" list="quote-unit-presets" data-field="unit" data-index="${idx}" placeholder="NOS / LS" value="${escapeHtml(it.unit || "LS")}" class="qi-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <label class="block text-[10px] font-semibold uppercase text-white/55">Unit Rate</label>
+                <input type="number" step="0.001" min="0" data-field="rate" data-index="${idx}" placeholder="0.000" value="${it.rate !== undefined && it.rate !== null ? it.rate : ""}" class="qi-input qi-rate mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-right text-xs font-mono text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="col-span-10 sm:col-span-1">
+                <label class="block text-[10px] font-semibold uppercase text-amber-300">Amount</label>
+                <input type="number" step="0.001" min="0" data-field="amount" data-index="${idx}" placeholder="0.000" value="${it.amount !== undefined && it.amount !== null ? it.amount : ""}" class="qi-input qi-amount mt-0.5 w-full border border-amber-500/35 bg-[#161920] px-1.5 py-1.5 text-right text-xs font-mono font-bold text-amber-300 placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="col-span-2 sm:col-span-1 flex items-center justify-center pb-0.5">
+                <button type="button" data-remove-qi="${idx}" class="btn-remove-qi p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors" title="Remove Item">
+                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+              </div>
             </div>
-            <div class="col-span-4 sm:col-span-1">
-              <label class="block text-[10px] font-semibold uppercase text-white/55">Qty</label>
-              <input type="number" step="0.01" min="0" data-field="qty" data-index="${idx}" value="${it.qty !== undefined && it.qty !== null ? it.qty : 1}" class="qi-input qi-qty mt-0.5 w-full border border-white/15 bg-[#161920] px-1.5 py-1.5 text-center text-xs font-mono text-white focus:border-amber-400 focus:outline-none" />
-            </div>
-            <div class="col-span-4 sm:col-span-2">
-              <label class="block text-[10px] font-semibold uppercase text-white/55">Unit</label>
-              <input type="text" list="quote-unit-presets" data-field="unit" data-index="${idx}" placeholder="LS / Hrs" value="${escapeHtml(it.unit || "LS")}" class="qi-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
-            </div>
-            <div class="col-span-4 sm:col-span-2">
-              <label class="block text-[10px] font-semibold uppercase text-white/55">Unit Rate</label>
-              <input type="number" step="0.001" min="0" data-field="rate" data-index="${idx}" placeholder="0.000" value="${it.rate !== undefined && it.rate !== null ? it.rate : ""}" class="qi-input qi-rate mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-right text-xs font-mono text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
-            </div>
-            <div class="col-span-10 sm:col-span-1">
-              <label class="block text-[10px] font-semibold uppercase text-amber-300">Amount</label>
-              <input type="number" step="0.001" min="0" data-field="amount" data-index="${idx}" placeholder="0.000" value="${it.amount !== undefined && it.amount !== null ? it.amount : ""}" class="qi-input qi-amount mt-0.5 w-full border border-amber-500/35 bg-[#161920] px-1.5 py-1.5 text-right text-xs font-mono font-bold text-amber-300 placeholder-white/30 focus:border-amber-400 focus:outline-none" />
-            </div>
-            <div class="col-span-2 sm:col-span-1 flex items-center justify-center pb-0.5">
-              <button type="button" data-remove-qi="${idx}" class="btn-remove-qi p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors" title="Remove Item">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-              </button>
+            <div class="qi-specs-box ${hasSpecsOpen ? "" : "hidden"} grid grid-cols-1 gap-2 border-t border-white/10 pt-2 sm:grid-cols-2">
+              <div>
+                <label class="block text-[10px] font-semibold uppercase text-white/50">Sub-description (Optional)</label>
+                <input type="text" data-field="subDescription" data-index="${idx}" placeholder="Short secondary line under title" value="${escapeHtml(it.subDescription || "")}" class="qi-input mt-0.5 w-full border border-white/10 bg-[#161920] px-2 py-1 text-[11px] text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold uppercase text-cyan-300/80">Technical Bullet Specs (1 per line)</label>
+                <textarea rows="2" data-field="specsText" data-index="${idx}" placeholder="OD: Ø 316 mm | ID: Ø 310 mm | Thk: 3 mm&#10;Full Longitudinal Seam Weld" class="qi-input mt-0.5 w-full border border-white/10 bg-[#161920] px-2 py-1 text-[11px] text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none">${escapeHtml(specsText)}</textarea>
+              </div>
             </div>
           `;
-          modalQuoteItemsList.appendChild(row);
+          modalQuoteItemsList.appendChild(wrapper);
         });
       }
 
@@ -4106,8 +4853,11 @@ import "../styles/global.css";
         if (isNaN(idx) || !item) return;
 
         const rowEl = target.closest(".grid");
-        if (field === "description" || field === "unit") {
+        if (field === "description" || field === "unit" || field === "subDescription" || field === "specsText") {
           item[field] = target.value;
+          if (field === "specsText") {
+            item.specs = target.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          }
           return;
         }
 
@@ -4139,6 +4889,15 @@ import "../styles/global.css";
       });
 
       modalQuoteItemsList.addEventListener("click", (e) => {
+        const specsBtn = e.target.closest(".btn-toggle-qi-specs");
+        if (specsBtn) {
+          const idx = parseInt(specsBtn.getAttribute("data-toggle-specs"), 10);
+          if (!isNaN(idx) && currentModalQuoteItems[idx]) {
+            currentModalQuoteItems[idx]._specsOpen = !currentModalQuoteItems[idx]._specsOpen;
+            renderModalQuoteItems();
+          }
+          return;
+        }
         const btn = e.target.closest(".btn-remove-qi");
         if (!btn) return;
         const idx = parseInt(btn.getAttribute("data-remove-qi"), 10);
@@ -4146,6 +4905,152 @@ import "../styles/global.css";
           currentModalQuoteItems.splice(idx, 1);
           renderModalQuoteItems();
         }
+      });
+    }
+
+    // Formal Quote Doc Helpers (defaults matching NSTS formal quotation template)
+    const DEFAULT_QUOTE_TERMS_ARRAY = [
+      { label: "Payment Terms", text: "50% Advance along with Purchase Order (PO); 50% after job completion." },
+      { label: "Validity", text: "This quotation is valid for a period of 10 days from the date of submission." },
+      { label: "Logistics & Manpower", text: "NSTS will arrange food, accommodation, and transport for its employees." },
+      { label: "Gate Passes", text: "All required site/facility gate passes shall be arranged by the Client." }
+    ];
+    const DEFAULT_QUOTE_CLOSING = "We hope that our offer is reasonable and meets your requirements. Please feel free to contact us for any queries; we look forward to your valuable work order.";
+    const DEFAULT_QUOTE_BANK_TEXT = "Bank Name: Sohar International  |  A/C Name: North Star Technical Services LLC  |  IBAN: OM";
+
+    function formatTermsLines(termsArr) {
+      if (!Array.isArray(termsArr) || termsArr.length === 0) return "";
+      return termsArr.map((t) => `${t.label || "Note"}: ${t.text || ""}`).join("\n");
+    }
+
+    function parseTermsLines(rawText) {
+      return String(rawText || "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const colonIdx = line.indexOf(":");
+          if (colonIdx > 0 && colonIdx < 48) {
+            return {
+              label: line.slice(0, colonIdx).trim(),
+              text: line.slice(colonIdx + 1).trim()
+            };
+          }
+          return { label: "Note", text: line };
+        });
+    }
+
+    const toggleQuoteAdvBtn = document.getElementById("toggle-quote-doc-advanced-btn");
+    const quoteAdvPanel = document.getElementById("quote-doc-advanced-panel");
+    const quoteAdvArrow = document.getElementById("quote-doc-advanced-arrow");
+    if (toggleQuoteAdvBtn && quoteAdvPanel) {
+      toggleQuoteAdvBtn.addEventListener("click", () => {
+        const nowHidden = quoteAdvPanel.classList.toggle("hidden");
+        if (quoteAdvArrow) quoteAdvArrow.textContent = nowHidden ? "▾ Expand" : "▴ Collapse";
+      });
+    }
+
+    const quoteIncludeBankChk = document.getElementById("form-quote-include-bank");
+    const quoteBankInputWrap = document.getElementById("quote-bank-input-wrap");
+    if (quoteIncludeBankChk && quoteBankInputWrap) {
+      quoteIncludeBankChk.addEventListener("change", () => {
+        quoteBankInputWrap.classList.toggle("hidden", !quoteIncludeBankChk.checked);
+      });
+    }
+
+    const quoteDiscountInp = document.getElementById("form-quote-discount");
+    if (quoteDiscountInp) {
+      quoteDiscountInp.addEventListener("input", () => {
+        if (currentModalQuoteItems.length > 0) {
+          syncQuoteTotalsFromItems();
+        }
+      });
+    }
+
+    function populateQuoteDocForm(qDoc = null, matchedCli = null, isNewRecord = false) {
+      const d = qDoc || {};
+      const cliAtt = matchedCli?.attention || "";
+      const cliAddr = matchedCli?.address || "";
+      const cliContact = [matchedCli?.phone, matchedCli?.email].filter(Boolean).join(" | ");
+
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val ?? "";
+      };
+
+      setVal("form-quote-attention", d.attention !== undefined ? d.attention : cliAtt);
+      setVal("form-quote-rfq", d.rfqRef || (isNewRecord ? "Your Enquiry" : ""));
+      setVal("form-quote-validity", d.validity || "10 Days from Date of Submission");
+      setVal("form-quote-subtitle", d.subtitle || "COMMERCIAL OFFER");
+      setVal("form-quote-subject", d.subject || "");
+      setVal("form-quote-client-address", d.clientAddress !== undefined ? d.clientAddress : cliAddr);
+      setVal("form-quote-client-contact", d.clientContact !== undefined ? d.clientContact : cliContact);
+      setVal("form-quote-prepared-by", d.preparedBy || "Althaf Nizam (Operation Manager)");
+      setVal("form-quote-subtotal-label", d.subtotalLabel || "Taxable Amount");
+      setVal("form-quote-discount", d.discount ? Number(d.discount).toFixed(3) : "");
+      setVal("form-quote-intro", d.introNote !== undefined ? d.introNote : (isNewRecord ? "With reference to your enquiry, we are pleased to submit our competitive offer as detailed below:" : ""));
+      setVal("form-quote-nsts-scope-title", d.northStarScopeTitle || "North Star Scope of Work");
+      setVal("form-quote-nsts-scope-items", Array.isArray(d.northStarScopeItems) ? d.northStarScopeItems.join("\n") : "");
+      setVal("form-quote-client-scope-title", d.clientScopeTitle || "Client Scope");
+      setVal("form-quote-client-scope-items", Array.isArray(d.clientScopeItems) ? d.clientScopeItems.join("\n") : "");
+      setVal("form-quote-terms", formatTermsLines(Array.isArray(d.terms) && d.terms.length > 0 ? d.terms : DEFAULT_QUOTE_TERMS_ARRAY));
+      setVal("form-quote-closing", d.closingNote !== undefined ? d.closingNote : DEFAULT_QUOTE_CLOSING);
+      setVal("form-quote-sig-person", d.companyPerson || "ALTHAF NIZAM");
+      setVal("form-quote-sig-role", d.companyRole || "Operation Manager");
+      setVal("form-quote-client-role", d.clientRole || "Authorized Signatory");
+      setVal("form-quote-bank-text", d.bankText || DEFAULT_QUOTE_BANK_TEXT);
+
+      const sigChk = document.getElementById("form-quote-include-sig");
+      if (sigChk) sigChk.checked = d.includeSignature !== false;
+      const stampChk = document.getElementById("form-quote-include-stamp");
+      if (stampChk) stampChk.checked = Boolean(d.includeStamp);
+      const bankChk = document.getElementById("form-quote-include-bank");
+      if (bankChk) {
+        bankChk.checked = Boolean(d.includeBankDetails);
+        if (quoteBankInputWrap) quoteBankInputWrap.classList.toggle("hidden", !bankChk.checked);
+      }
+    }
+
+    function readQuoteDocFromForm() {
+      const getVal = (id) => (document.getElementById(id)?.value || "").trim();
+      const splitLines = (id) => getVal(id).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const discount = Math.max(0, round3(parseFloat(getVal("form-quote-discount")) || 0));
+      const parsedTerms = parseTermsLines(document.getElementById("form-quote-terms")?.value || "");
+      return {
+        attention: getVal("form-quote-attention"),
+        rfqRef: getVal("form-quote-rfq"),
+        validity: getVal("form-quote-validity") || "10 Days from Date of Submission",
+        subtitle: getVal("form-quote-subtitle") || "COMMERCIAL OFFER",
+        subject: getVal("form-quote-subject"),
+        clientAddress: getVal("form-quote-client-address"),
+        clientContact: getVal("form-quote-client-contact"),
+        preparedBy: getVal("form-quote-prepared-by") || "Althaf Nizam (Operation Manager)",
+        subtotalLabel: getVal("form-quote-subtotal-label") || "Taxable Amount",
+        discount,
+        introNote: getVal("form-quote-intro"),
+        northStarScopeTitle: getVal("form-quote-nsts-scope-title") || "North Star Scope of Work",
+        northStarScopeItems: splitLines("form-quote-nsts-scope-items"),
+        clientScopeTitle: getVal("form-quote-client-scope-title") || "Client Scope",
+        clientScopeItems: splitLines("form-quote-client-scope-items"),
+        terms: parsedTerms.length > 0 ? parsedTerms : DEFAULT_QUOTE_TERMS_ARRAY,
+        closingNote: getVal("form-quote-closing") || DEFAULT_QUOTE_CLOSING,
+        companyPerson: getVal("form-quote-sig-person") || "ALTHAF NIZAM",
+        companyRole: getVal("form-quote-sig-role") || "Operation Manager",
+        clientRole: getVal("form-quote-client-role") || "Authorized Signatory",
+        includeSignature: document.getElementById("form-quote-include-sig")?.checked !== false,
+        includeStamp: Boolean(document.getElementById("form-quote-include-stamp")?.checked),
+        includeBankDetails: Boolean(document.getElementById("form-quote-include-bank")?.checked),
+        bankText: getVal("form-quote-bank-text") || DEFAULT_QUOTE_BANK_TEXT
+      };
+    }
+
+    const prefillQuoteDefaultsBtn = document.getElementById("btn-prefill-quote-defaults");
+    if (prefillQuoteDefaultsBtn) {
+      prefillQuoteDefaultsBtn.addEventListener("click", () => {
+        const matchedCli = typeof findSavedClient === "function"
+          ? findSavedClient(document.getElementById("form-client-id")?.value || document.getElementById("form-client")?.value)
+          : null;
+        populateQuoteDocForm(null, matchedCli, true);
       });
     }
 
@@ -4178,6 +5083,7 @@ import "../styles/global.css";
 
         modalSecPo?.classList.add("hidden");
         directPoNotice?.classList.remove("hidden");
+        document.getElementById("modal-quote-formal-fields")?.classList.add("hidden");
 
         const workSt = document.getElementById("form-work-status");
         if (workSt && (!workSt.value || workSt.value === "Not Started")) {
@@ -4197,6 +5103,7 @@ import "../styles/global.css";
 
         modalSecPo?.classList.remove("hidden");
         directPoNotice?.classList.add("hidden");
+        document.getElementById("modal-quote-formal-fields")?.classList.remove("hidden");
       }
       if (lblBasic && currentModalQuoteItems.length > 0) {
         lblBasic.textContent = "Basic Amount (Auto from Items)";
@@ -4258,6 +5165,7 @@ import "../styles/global.css";
         document.getElementById("form-total-amt").value = tAmt !== "" ? Number(tAmt).toFixed(3) : "";
 
         document.getElementById("form-scope").value = editRecord.scope || "";
+        populateQuoteDocForm(editRecord.quoteDoc || null, matchedCli, false);
         if (Array.isArray(editRecord.quoteItems) && editRecord.quoteItems.length > 0) {
           currentModalQuoteItems = JSON.parse(JSON.stringify(editRecord.quoteItems));
         } else {
@@ -4299,9 +5207,7 @@ import "../styles/global.css";
             remarks: "Direct Full Invoice"
           }];
         } else {
-          currentModalQuoteItems = [];
-        renderModalQuoteItems();
-        currentModalInvoices = [];
+          currentModalInvoices = [];
         }
         syncFormPaymentStatusFromInvoices(fallbackPay);
         renderModalInvoices();
@@ -4329,6 +5235,7 @@ import "../styles/global.css";
         document.getElementById("form-po-basic-amt").value = "";
         document.getElementById("form-po-vat-amt").value = "";
         document.getElementById("form-po-total-amt").value = "";
+        populateQuoteDocForm(null, null, true);
         currentModalQuoteItems = [];
         renderModalQuoteItems();
         currentModalInvoices = [];
@@ -4447,15 +5354,27 @@ import "../styles/global.css";
       const quoteItemsVal = currentModalQuoteItems
         .map((it) => {
           const desc = String(it.description || "").trim();
+          const subDescription = String(it.subDescription || "").trim();
+          const specs = Array.isArray(it.specs)
+            ? it.specs.map(s => String(s || "").trim()).filter(Boolean)
+            : String(it.specsText || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
           const qty = parseFloat(it.qty) || 0;
           const unit = String(it.unit || "LS").trim() || "LS";
           const rate = parseFloat(it.rate) || 0;
           const amount = round3(it.amount !== "" && it.amount !== undefined ? it.amount : qty * rate);
-          return { description: desc, qty: qty || 1, unit, rate, amount };
+          const itemObj = { description: desc, qty: qty || 1, unit, rate, amount };
+          if (subDescription) itemObj.subDescription = subDescription;
+          if (specs.length > 0) itemObj.specs = specs;
+          return itemObj;
         })
         .filter((it) => it.description.length > 0 || it.amount > 0);
 
+      const quoteDocVal = entryType === "DIRECT" ? undefined : readQuoteDocFromForm();
+
       let scopeVal = document.getElementById("form-scope").value.trim();
+      if (!scopeVal && quoteDocVal?.subject) {
+        scopeVal = quoteDocVal.subject;
+      }
       if (!scopeVal && quoteItemsVal.length > 0) {
         scopeVal = quoteItemsVal
           .map((it, i) => `${i + 1}) ${it.description || "Item"} (${fmtOmr(it.amount)} OMR)`)
@@ -4475,6 +5394,7 @@ import "../styles/global.css";
         quoteAmt: totalAmt,
         scope: scopeVal,
         quoteItems: quoteItemsVal,
+        ...(quoteDocVal ? { quoteDoc: quoteDocVal } : {}),
         status: statusVal,
         poNumber: poNumberVal,
         poBasicAmt,
@@ -4505,6 +5425,7 @@ import "../styles/global.css";
     const viewModalCloseBtn = document.getElementById("view-modal-close-btn");
     const viewModalCloseBottomBtn = document.getElementById("view-modal-close-bottom-btn");
     const viewModalEditBtn = document.getElementById("view-modal-edit-btn");
+    const viewModalQuotePdfBtn = document.getElementById("view-modal-quote-pdf-btn");
     let activeViewingRecord = null;
 
     function closeViewModal() {
@@ -4532,9 +5453,20 @@ import "../styles/global.css";
       });
     }
 
+    if (viewModalQuotePdfBtn) {
+      viewModalQuotePdfBtn.addEventListener("click", () => {
+        if (activeViewingRecord && typeof window._openQuotePdfModal === "function") {
+          const recToPdf = activeViewingRecord;
+          closeViewModal();
+          window._openQuotePdfModal(recToPdf.id);
+        }
+      });
+    }
+
     // Keyboard ESC to close any open modal
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (typeof closeQuotePdfModal === "function") closeQuotePdfModal();
         closeViewModal();
         closeModal();
         if (typeof closeClientsModal === "function") closeClientsModal();
@@ -4546,6 +5478,9 @@ import "../styles/global.css";
       activeViewingRecord = r;
 
       const isDirect = r.entryType === "DIRECT" || r.poNumber === "Direct (No PO)" || (r.ref && (r.ref.startsWith("INV") || r.ref.includes("DIR")));
+      if (viewModalQuotePdfBtn) {
+        viewModalQuotePdfBtn.classList.toggle("hidden", isDirect);
+      }
 
       const eyebrowEl = document.getElementById("view-eyebrow-type");
       if (eyebrowEl) {
@@ -4589,16 +5524,27 @@ import "../styles/global.css";
       const viewItemsWrap = document.getElementById("view-quote-items-wrap");
       if (viewItemsWrap) {
         if (Array.isArray(r.quoteItems) && r.quoteItems.length > 0) {
-          const rowsHtml = r.quoteItems.map((it, idx) => `
+          const rowsHtml = r.quoteItems.map((it, idx) => {
+            const specsList = Array.isArray(it.specs) && it.specs.length > 0
+              ? `<ul class="mt-1 list-disc pl-4 text-[10px] text-white/65 space-y-0.5">${it.specs.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul>`
+              : "";
+            const subHtml = it.subDescription
+              ? `<div class="text-[10px] text-white/55 mt-0.5">${escapeHtml(it.subDescription)}</div>`
+              : "";
+            return `
             <tr class="border-t border-white/10">
-              <td class="px-2 py-1.5 text-center font-mono text-white/50">${idx + 1}</td>
-              <td class="px-2 py-1.5 text-white/90">${escapeHtml(it.description || "—")}</td>
-              <td class="px-2 py-1.5 text-center font-mono text-white/80">${it.qty || 1}</td>
-              <td class="px-2 py-1.5 text-center text-white/60">${escapeHtml(it.unit || "LS")}</td>
-              <td class="px-2 py-1.5 text-right font-mono text-white/80">${fmtOmr(it.rate || 0)}</td>
-              <td class="px-2 py-1.5 text-right font-mono font-bold text-amber-300">${fmtOmr(it.amount || 0)}</td>
-            </tr>
-          `).join("");
+              <td class="px-2 py-1.5 text-center font-mono text-white/50 align-top">${idx + 1}</td>
+              <td class="px-2 py-1.5 text-white/90 align-top">
+                <div class="font-semibold">${escapeHtml(it.description || "—")}</div>
+                ${subHtml}
+                ${specsList}
+              </td>
+              <td class="px-2 py-1.5 text-center font-mono text-white/80 align-top">${it.qty || 1}</td>
+              <td class="px-2 py-1.5 text-center text-white/60 align-top">${escapeHtml(it.unit || "LS")}</td>
+              <td class="px-2 py-1.5 text-right font-mono text-white/80 align-top">${fmtOmr(it.rate || 0)}</td>
+              <td class="px-2 py-1.5 text-right font-mono font-bold text-amber-300 align-top">${fmtOmr(it.amount || 0)}</td>
+            </tr>`;
+          }).join("");
           viewItemsWrap.innerHTML = `
             <div class="overflow-x-auto rounded border border-white/10 bg-[#161920]">
               <table class="w-full text-left text-[11px]">
@@ -4620,6 +5566,55 @@ import "../styles/global.css";
         } else {
           viewItemsWrap.innerHTML = "";
           viewItemsWrap.classList.add("hidden");
+        }
+      }
+
+      const viewDocExtraEl = document.getElementById("view-quote-doc-extra");
+      if (viewDocExtraEl) {
+        const qd = r.quoteDoc;
+        if (!isDirect && qd && (qd.attention || qd.rfqRef || qd.validity || qd.subject || qd.clientAddress || (qd.northStarScopeItems && qd.northStarScopeItems.length) || (qd.clientScopeItems && qd.clientScopeItems.length) || (qd.terms && qd.terms.length))) {
+          const pills = [];
+          if (qd.attention) pills.push(`<span><strong class="text-white/55">Attn:</strong> ${escapeHtml(qd.attention)}</span>`);
+          if (qd.rfqRef) pills.push(`<span><strong class="text-white/55">RFQ Ref:</strong> ${escapeHtml(qd.rfqRef)}</span>`);
+          if (qd.validity) pills.push(`<span><strong class="text-white/55">Validity:</strong> ${escapeHtml(qd.validity)}</span>`);
+          if (qd.preparedBy) pills.push(`<span><strong class="text-white/55">Prepared By:</strong> ${escapeHtml(qd.preparedBy)}</span>`);
+          if (qd.discount > 0) pills.push(`<span class="text-amber-300"><strong>Discount:</strong> OMR ${fmtOmr(qd.discount)}</span>`);
+
+          const nstsScopeHtml = Array.isArray(qd.northStarScopeItems) && qd.northStarScopeItems.length
+            ? `<div class="rounded border border-white/10 bg-[#161920] p-2">
+                <div class="text-[10px] font-bold uppercase text-emerald-300">${escapeHtml(qd.northStarScopeTitle || "North Star Scope of Work")}</div>
+                <ul class="mt-1 list-disc pl-4 text-[10.5px] text-white/75 space-y-0.5">${qd.northStarScopeItems.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+              </div>`
+            : "";
+          const cliScopeHtml = Array.isArray(qd.clientScopeItems) && qd.clientScopeItems.length
+            ? `<div class="rounded border border-white/10 bg-[#161920] p-2">
+                <div class="text-[10px] font-bold uppercase text-cyan-300">${escapeHtml(qd.clientScopeTitle || "Client Scope")}</div>
+                <ul class="mt-1 list-disc pl-4 text-[10.5px] text-white/75 space-y-0.5">${qd.clientScopeItems.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+              </div>`
+            : "";
+
+          const termsHtml = Array.isArray(qd.terms) && qd.terms.length
+            ? `<div class="rounded border border-white/10 bg-[#161920] p-2">
+                <div class="text-[10px] font-bold uppercase text-rose-300">Terms &amp; Conditions</div>
+                <div class="mt-1 space-y-0.5 text-[10.5px] text-white/75">
+                  ${qd.terms.map((t, i) => `<div><strong class="text-white">${i + 1}. ${escapeHtml(t.label)}:</strong> ${escapeHtml(t.text)}</div>`).join("")}
+                </div>
+              </div>`
+            : "";
+
+          viewDocExtraEl.innerHTML = `
+            <div class="space-y-2 rounded border border-white/10 bg-[#0b0d11]/60 p-2.5">
+              ${qd.subject ? `<div class="text-[11px] text-white/85"><strong class="text-rose-300 uppercase text-[10px] mr-1">Subject:</strong> ${escapeHtml(qd.subject)}</div>` : ""}
+              ${pills.length ? `<div class="flex flex-wrap gap-x-4 gap-y-1 text-[10.5px] text-white/80">${pills.join("")}</div>` : ""}
+              ${(qd.clientAddress || qd.clientContact) ? `<div class="text-[10.5px] text-white/60">${[qd.clientAddress, qd.clientContact].filter(Boolean).map(escapeHtml).join(" &bull; ")}</div>` : ""}
+              ${(nstsScopeHtml || cliScopeHtml) ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${nstsScopeHtml}${cliScopeHtml}</div>` : ""}
+              ${termsHtml}
+            </div>
+          `;
+          viewDocExtraEl.classList.remove("hidden");
+        } else {
+          viewDocExtraEl.innerHTML = "";
+          viewDocExtraEl.classList.add("hidden");
         }
       }
 
@@ -5679,6 +6674,17 @@ import "../styles/global.css";
       });
     }
 
+    function applySavedClientToQuoteFields(cli) {
+      if (!cli) return;
+      const attEl = document.getElementById("form-quote-attention");
+      const addrEl = document.getElementById("form-quote-client-address");
+      const contactEl = document.getElementById("form-quote-client-contact");
+      if (attEl && !attEl.value.trim() && cli.attention) attEl.value = cli.attention;
+      if (addrEl && !addrEl.value.trim() && cli.address) addrEl.value = cli.address;
+      const cStr = [cli.phone, cli.email].filter(Boolean).join(" | ");
+      if (contactEl && !contactEl.value.trim() && cStr) contactEl.value = cStr;
+    }
+
     if (formSavedClientSelect) {
       formSavedClientSelect.addEventListener("change", () => {
         const selId = formSavedClientSelect.value;
@@ -5687,6 +6693,7 @@ import "../styles/global.css";
           if (formClientInput) formClientInput.value = cli.shortName;
           if (formClientIdInput) formClientIdInput.value = cli.id;
           updateRecordClientPreview(cli);
+          applySavedClientToQuoteFields(cli);
         } else {
           if (formClientIdInput) formClientIdInput.value = "";
           updateRecordClientPreview(null);
@@ -5701,6 +6708,7 @@ import "../styles/global.css";
           if (formSavedClientSelect) formSavedClientSelect.value = matched.id;
           if (formClientIdInput) formClientIdInput.value = matched.id;
           updateRecordClientPreview(matched);
+          applySavedClientToQuoteFields(matched);
         } else {
           if (formSavedClientSelect) formSavedClientSelect.value = "";
           if (formClientIdInput) formClientIdInput.value = "";
@@ -5724,6 +6732,449 @@ import "../styles/global.css";
 
     if (quickManageClientsBtn) {
       quickManageClientsBtn.addEventListener("click", () => openClientsModal(""));
+    }
+
+    // ================= Formal Quotation PDF Preview / Print / Share Modal =================
+    const quotePdfModal = document.getElementById("quote-pdf-modal");
+    const quotePdfSheet = document.getElementById("quote-pdf-sheet");
+    const quotePdfToolbarRef = document.getElementById("quote-pdf-toolbar-ref");
+    const quotePdfCloseBtn = document.getElementById("quote-pdf-close-btn");
+    const quotePdfPrintBtn = document.getElementById("quote-pdf-print-btn");
+    const quotePdfShareBtn = document.getElementById("quote-pdf-share-btn");
+    const quotePdfWaBtn = document.getElementById("quote-pdf-wa-btn");
+    const quotePdfEditBtn = document.getElementById("quote-pdf-edit-btn");
+    let activeQuotePdfRecord = null;
+
+    function numberToWordsInt(n) {
+      if (n === 0) return "Zero";
+      const ones = [
+        "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+        "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+        "Seventeen", "Eighteen", "Nineteen"
+      ];
+      const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+      function underThousand(num) {
+        const out = [];
+        if (num >= 100) {
+          out.push(ones[Math.floor(num / 100)] + " Hundred");
+          num %= 100;
+        }
+        if (num >= 20) {
+          let t = tens[Math.floor(num / 10)];
+          if (num % 10) t += "-" + ones[num % 10];
+          out.push(t);
+        } else if (num > 0) {
+          out.push(ones[num]);
+        }
+        return out.join(" ");
+      }
+      const scales = ["", "Thousand", "Million", "Billion"];
+      const parts = [];
+      let idx = 0;
+      let rem = Math.floor(n);
+      while (rem > 0) {
+        const chunk = rem % 1000;
+        if (chunk > 0) {
+          const words = underThousand(chunk);
+          parts.unshift(scales[idx] ? `${words} ${scales[idx]}` : words);
+        }
+        rem = Math.floor(rem / 1000);
+        idx++;
+      }
+      return parts.join(" ");
+    }
+
+    function omrToWords(amount) {
+      const totalBaisa = Math.round(Number(amount || 0) * 1000);
+      const rials = Math.floor(totalBaisa / 1000);
+      const baisa = totalBaisa % 1000;
+      const rialLabel = rials === 1 ? "Omani Rial" : "Omani Rials";
+      if (baisa === 0) return `${rialLabel} ${numberToWordsInt(rials)} Only`;
+      return `${rialLabel} ${numberToWordsInt(rials)} and ${numberToWordsInt(baisa)} Baisa Only`;
+    }
+
+    function fmtQuoteIssueDate(isoDate) {
+      if (!isoDate) return "—";
+      const parts = String(isoDate).split("-");
+      if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      return fmtDate(isoDate);
+    }
+
+    function buildResolvedQuoteData(r) {
+      const matchedCli = typeof findSavedClient === "function"
+        ? findSavedClient(r.clientId || r.client)
+        : null;
+      const qd = r.quoteDoc || {};
+      const clientName = (matchedCli && matchedCli.companyName) ? matchedCli.companyName : (r.client || "Valued Client");
+      const attention = qd.attention || (matchedCli && matchedCli.attention) || "Procurement Department";
+      const clientAddr = qd.clientAddress || (matchedCli && matchedCli.address) || "Sultanate of Oman";
+      const cliContactFallback = matchedCli ? [matchedCli.phone, matchedCli.email].filter(Boolean).join(" | ") : "";
+      const clientContact = qd.clientContact || cliContactFallback || "—";
+      const rfqRef = qd.rfqRef || "Your Enquiry";
+
+      const rawItems = Array.isArray(r.quoteItems) && r.quoteItems.length > 0
+        ? r.quoteItems
+        : [{
+            description: r.scope || "Industrial Engineering / Technical Services",
+            qty: 1,
+            unit: "LS",
+            rate: Number(r.basicAmt !== undefined ? r.basicAmt : (r.totalAmt ? r.totalAmt / 1.05 : 0)) || 0,
+            amount: Number(r.basicAmt !== undefined ? r.basicAmt : (r.totalAmt ? r.totalAmt / 1.05 : 0)) || 0
+          }];
+
+      const computedItems = rawItems.map((it, i) => {
+        const qty = Number(it.qty || 1);
+        const rate = Number(it.rate !== undefined && it.rate !== "" ? it.rate : (qty > 0 ? (Number(it.amount) || 0) / qty : 0));
+        const total = it.amount !== undefined && it.amount !== "" ? round3(it.amount) : round3(qty * rate);
+        return {
+          index: i + 1,
+          title: it.description || `Item ${i + 1}`,
+          subDescription: it.subDescription || "",
+          specs: Array.isArray(it.specs) ? it.specs : [],
+          unit: it.unit || "LS",
+          qty,
+          rate,
+          total
+        };
+      });
+
+      const discount = Math.max(0, round3(qd.discount || 0));
+      const itemsSum = round3(computedItems.reduce((s, it) => s + it.total, 0));
+      const netBasic = Number(r.basicAmt !== undefined ? r.basicAmt : Math.max(0, round3(itemsSum - discount)));
+      const subtotalDisplay = itemsSum > 0 ? itemsSum : round3(netBasic + discount);
+      const vatAmt = Number(r.vatAmt !== undefined ? r.vatAmt : round3(netBasic * 0.05));
+      const grandTotal = Number(r.totalAmt || r.quoteAmt || round3(netBasic + vatAmt));
+
+      const scopes = [];
+      if (Array.isArray(qd.northStarScopeItems) && qd.northStarScopeItems.length > 0) {
+        scopes.push({ title: qd.northStarScopeTitle || "North Star Scope of Work", items: qd.northStarScopeItems });
+      }
+      if (Array.isArray(qd.clientScopeItems) && qd.clientScopeItems.length > 0) {
+        scopes.push({ title: qd.clientScopeTitle || "Client Scope", items: qd.clientScopeItems });
+      }
+
+      const terms = Array.isArray(qd.terms) && qd.terms.length > 0 ? qd.terms : DEFAULT_QUOTE_TERMS_ARRAY;
+
+      return {
+        matchedCli,
+        clientName,
+        attention,
+        clientAddr,
+        clientContact,
+        rfqRef,
+        subtitle: qd.subtitle || "COMMERCIAL OFFER",
+        number: r.ref || "NSTS/QUOTE",
+        date: fmtQuoteIssueDate(r.quoteDate),
+        validity: qd.validity || "10 Days from Date of Submission",
+        preparedBy: qd.preparedBy || "Althaf Nizam (Operation Manager)",
+        subject: qd.subject || r.scope || "Technical Engineering & Fabrication Services",
+        introNote: qd.introNote || "",
+        computedItems,
+        subtotalLabel: qd.subtotalLabel || "Taxable Amount",
+        subtotal: subtotalDisplay,
+        discount,
+        vatPercent: netBasic > 0 ? Math.round((vatAmt / netBasic) * 1000) / 10 : 5,
+        vatAmt,
+        grandTotal,
+        amountWords: omrToWords(grandTotal),
+        includeBankDetails: Boolean(qd.includeBankDetails && qd.bankText),
+        bankText: qd.bankText || "",
+        scopes,
+        terms,
+        closingNote: qd.closingNote || DEFAULT_QUOTE_CLOSING,
+        companyPerson: qd.companyPerson || "ALTHAF NIZAM",
+        companyRole: qd.companyRole || "Operation Manager",
+        includeSignature: qd.includeSignature !== false,
+        includeStamp: Boolean(qd.includeStamp),
+        clientRole: qd.clientRole || "Authorized Signatory"
+      };
+    }
+
+    function buildQuotePdfHtml(r) {
+      const q = buildResolvedQuoteData(r);
+      const itemRowsHtml = q.computedItems.map((it) => {
+        const specsHtml = it.specs.length > 0
+          ? `<ul class="qpdf-item-specs">${it.specs.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>`
+          : "";
+        return `
+          <tr>
+            <td class="qpdf-col-no">${String(it.index).padStart(2, "0")}</td>
+            <td class="qpdf-col-desc">
+              <div class="qpdf-item-title">${escapeHtml(it.title)}</div>
+              ${it.subDescription ? `<div class="qpdf-item-sub">${escapeHtml(it.subDescription)}</div>` : ""}
+              ${specsHtml}
+            </td>
+            <td class="qpdf-col-unit">${escapeHtml(it.unit)}</td>
+            <td class="qpdf-col-qty">${Number.isInteger(it.qty) ? String(it.qty).padStart(2, "0") : it.qty.toFixed(2)}</td>
+            <td class="qpdf-col-rate">${fmtOmr(it.rate)}</td>
+            <td class="qpdf-col-amt">${fmtOmr(it.total)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const scopesHtml = q.scopes.length > 0
+        ? `<div class="qpdf-scopes-grid" ${q.scopes.length === 1 ? 'style="grid-template-columns: 1fr;"' : ""}>
+            ${q.scopes.map((sc) => `
+              <div class="qpdf-scope-card">
+                <div class="qpdf-card-head">${escapeHtml(sc.title)}</div>
+                <ul class="qpdf-scope-list">
+                  ${sc.items.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}
+                </ul>
+              </div>
+            `).join("")}
+          </div>`
+        : "";
+
+      const termsHtml = q.terms.map((t, i) => `
+        <div class="qpdf-term-row">
+          <span class="qpdf-term-num">${i + 1}.</span>
+          <span class="qpdf-term-body"><strong>${escapeHtml(t.label)}:</strong> ${escapeHtml(t.text)}</span>
+        </div>
+      `).join("");
+
+      return `
+        <div class="qpdf-top-stack">
+          <div class="qpdf-header-card">
+            <div class="qpdf-header-top">
+              <div class="qpdf-logo-box">
+                <img src="/logo.png" alt="North Star Technical Services LLC" />
+              </div>
+              <div class="qpdf-brand-box">
+                <div class="qpdf-company-ar">نجم الشمال للخدمات الفنية ش.م.م</div>
+                <div class="qpdf-company-name">NORTH STAR TECHNICAL SERVICES LLC</div>
+                <div class="qpdf-company-tagline">Precision in Engineering. Excellence in Service.</div>
+                <div class="qpdf-company-meta">
+                  <div>P.O Box No 415, PC 322, Falaj Al Qabail, Suhar, Sultanate of Oman</div>
+                  <div>Mob: +968 92924152 &nbsp;|&nbsp; Tel: +968 97771508 &nbsp;|&nbsp; Email: info@northstaroman.com</div>
+                </div>
+                <div class="qpdf-company-reg">Web: www.northstaroman.com &nbsp;|&nbsp; C.R. No.: 1081582 &nbsp;|&nbsp; VATIN: OM1100226713 &nbsp;|&nbsp; Currency: OMR</div>
+              </div>
+            </div>
+            <div class="qpdf-banner-bar">
+              <div class="qpdf-banner-title">QUOTATION</div>
+              <div class="qpdf-banner-sub">${escapeHtml(q.subtitle)}</div>
+            </div>
+          </div>
+
+          <div class="qpdf-info-grid">
+            <div class="qpdf-info-card">
+              <div class="qpdf-card-head">Prepared For (Client Details)</div>
+              <table class="qpdf-kv-table">
+                <tr><td class="qpdf-kv-label">Client / Company:</td><td class="qpdf-kv-val"><strong>${escapeHtml(q.clientName)}</strong></td></tr>
+                <tr><td class="qpdf-kv-label">Attention:</td><td class="qpdf-kv-val">${escapeHtml(q.attention)}</td></tr>
+                <tr><td class="qpdf-kv-label">Address:</td><td class="qpdf-kv-val">${escapeHtml(q.clientAddr)}</td></tr>
+                <tr><td class="qpdf-kv-label">Contact:</td><td class="qpdf-kv-val">${escapeHtml(q.clientContact)}</td></tr>
+                <tr><td class="qpdf-kv-label">Enquiry / RFQ Ref:</td><td class="qpdf-kv-val">${escapeHtml(q.rfqRef)}</td></tr>
+              </table>
+            </div>
+            <div class="qpdf-info-card">
+              <div class="qpdf-card-head">Quotation Summary</div>
+              <table class="qpdf-kv-table">
+                <tr><td class="qpdf-kv-label">Quotation No.:</td><td class="qpdf-kv-val strong">${escapeHtml(q.number)}</td></tr>
+                <tr><td class="qpdf-kv-label">Date of Issue:</td><td class="qpdf-kv-val">${escapeHtml(q.date)}</td></tr>
+                <tr><td class="qpdf-kv-label">Validity:</td><td class="qpdf-kv-val">${escapeHtml(q.validity)}</td></tr>
+                <tr><td class="qpdf-kv-label">Currency:</td><td class="qpdf-kv-val"><strong>OMR (Omani Rial)</strong></td></tr>
+                <tr><td class="qpdf-kv-label">Prepared By:</td><td class="qpdf-kv-val">${escapeHtml(q.preparedBy)}</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="qpdf-subject-bar">
+            <strong>Subject:</strong> ${escapeHtml(q.subject)}
+          </div>
+          ${q.introNote ? `<div class="qpdf-intro-note">${escapeHtml(q.introNote)}</div>` : ""}
+
+          <div class="qpdf-items-wrap">
+            <table class="qpdf-items-table">
+              <thead>
+                <tr>
+                  <th class="center">#</th>
+                  <th>Item &amp; Scope Description</th>
+                  <th class="center">Unit</th>
+                  <th class="center">Qty</th>
+                  <th class="right">Unit Rate (OMR)</th>
+                  <th class="right">Amount (OMR)</th>
+                </tr>
+              </thead>
+              <tbody>${itemRowsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="qpdf-summary-grid">
+            <div class="qpdf-words-card" ${!q.includeBankDetails ? 'style="justify-content: center;"' : ""}>
+              <div>
+                <div class="qpdf-words-label">Total Amount in Words</div>
+                <div class="qpdf-words-value">${escapeHtml(q.amountWords)}</div>
+              </div>
+              ${q.includeBankDetails ? `
+                <div class="qpdf-bank-box">
+                  <strong>Bank / Remittance Details:</strong>
+                  ${escapeHtml(q.bankText)}
+                </div>
+              ` : ""}
+            </div>
+            <div class="qpdf-totals-card">
+              <table class="qpdf-totals-table">
+                <tr>
+                  <td class="qpdf-tot-label">${escapeHtml(q.subtotalLabel)}</td>
+                  <td class="qpdf-tot-val">OMR ${fmtOmr(q.subtotal)}</td>
+                </tr>
+                ${q.discount > 0 ? `
+                  <tr>
+                    <td class="qpdf-tot-label">Discount</td>
+                    <td class="qpdf-tot-val">- OMR ${fmtOmr(q.discount)}</td>
+                  </tr>
+                ` : ""}
+                <tr>
+                  <td class="qpdf-tot-label">VAT @ ${q.vatPercent}%</td>
+                  <td class="qpdf-tot-val">OMR ${fmtOmr(q.vatAmt)}</td>
+                </tr>
+                <tr class="qpdf-grand-row">
+                  <td class="qpdf-tot-label">GRAND TOTAL (INCL. VAT)</td>
+                  <td class="qpdf-tot-val">OMR ${fmtOmr(q.grandTotal)}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          ${scopesHtml}
+        </div>
+
+        <div class="qpdf-bottom-stack">
+          <div class="qpdf-terms-card">
+            <div class="qpdf-card-head">Terms &amp; Conditions</div>
+            <div class="qpdf-terms-body">${termsHtml}</div>
+          </div>
+
+          ${q.closingNote ? `<div class="qpdf-closing-note">${escapeHtml(q.closingNote)}</div>` : ""}
+
+          <div class="qpdf-sig-grid">
+            <div class="qpdf-sig-box">
+              <div class="qpdf-sig-head">For NORTH STAR TECHNICAL SERVICES LLC</div>
+              <div class="qpdf-sig-space">
+                ${q.includeSignature ? `<img class="qpdf-sig-img" src="/sig-althaf-quote.png" alt="Authorized Signature" />` : "<span>Signature</span>"}
+                ${q.includeStamp ? `<img class="qpdf-stamp-img" src="/stamp-nsts.png" alt="Company Stamp" />` : "<span>Company Stamp</span>"}
+              </div>
+              <div class="qpdf-sig-foot">
+                <strong>${escapeHtml(q.companyPerson ? `${q.companyPerson} — ${q.companyRole}` : q.companyRole)}</strong>
+                <span>Date: ${escapeHtml(q.date)}</span>
+              </div>
+            </div>
+            <div class="qpdf-sig-box">
+              <div class="qpdf-sig-head client">Client Acceptance &amp; PO Confirmation</div>
+              <div class="qpdf-sig-space">
+                <span>Authorized Signature</span>
+                <span>Company Stamp</span>
+              </div>
+              <div class="qpdf-sig-foot">
+                <strong>${escapeHtml(q.clientRole)}</strong>
+                <span>Date: ______________</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="qpdf-page-footer">
+            <div><strong>NORTH STAR TECHNICAL SERVICES LLC</strong> &nbsp;|&nbsp; Sohar, Sultanate of Oman &nbsp;|&nbsp; www.northstaroman.com &nbsp;|&nbsp; info@northstaroman.com</div>
+            <div>Page 1 of 1</div>
+          </div>
+        </div>
+      `;
+    }
+
+    window._openQuotePdfModal = function (id) {
+      const rec = records.find((r) => r.id === id);
+      if (!rec || !quotePdfModal || !quotePdfSheet) return;
+      activeQuotePdfRecord = rec;
+      if (quotePdfToolbarRef) quotePdfToolbarRef.textContent = rec.ref || "QUOTATION";
+      quotePdfSheet.innerHTML = buildQuotePdfHtml(rec);
+      quotePdfModal.classList.remove("hidden");
+      quotePdfModal.classList.add("flex");
+    };
+
+    function closeQuotePdfModal() {
+      if (!quotePdfModal) return;
+      quotePdfModal.classList.add("hidden");
+      quotePdfModal.classList.remove("flex");
+      activeQuotePdfRecord = null;
+    }
+
+    function buildQuoteShareText(r) {
+      const q = buildResolvedQuoteData(r);
+      const lines = [
+        `*NORTH STAR TECHNICAL SERVICES LLC*`,
+        `Quotation: *${q.number}* (${q.date})`,
+        `Client: ${q.clientName}${q.attention ? ` (Attn: ${q.attention})` : ""}`,
+        `Subject: ${q.subject}`,
+        ``,
+        ...q.computedItems.map((it) => `${it.index}. ${it.title} — ${it.qty} ${it.unit} × OMR ${fmtOmr(it.rate)} = OMR ${fmtOmr(it.total)}`),
+        ``,
+        `${q.subtotalLabel}: OMR ${fmtOmr(q.subtotal)}`,
+        ...(q.discount > 0 ? [`Discount: - OMR ${fmtOmr(q.discount)}`] : []),
+        `VAT (${q.vatPercent}%): OMR ${fmtOmr(q.vatAmt)}`,
+        `*GRAND TOTAL (Incl. VAT): OMR ${fmtOmr(q.grandTotal)}*`,
+        `Validity: ${q.validity}`,
+        `Contact: +968 9777 1508 | info@northstaroman.com | www.northstaroman.com`
+      ];
+      return lines.join("\n");
+    }
+
+    if (quotePdfCloseBtn) quotePdfCloseBtn.addEventListener("click", closeQuotePdfModal);
+    if (quotePdfEditBtn) {
+      quotePdfEditBtn.addEventListener("click", () => {
+        if (!activeQuotePdfRecord) return;
+        const rec = activeQuotePdfRecord;
+        closeQuotePdfModal();
+        openModal(rec);
+      });
+    }
+    if (quotePdfPrintBtn) {
+      quotePdfPrintBtn.addEventListener("click", () => {
+        if (!activeQuotePdfRecord) return;
+        const prevTitle = document.title;
+        const safeRef = (activeQuotePdfRecord.ref || "NSTS_Quotation").replace(/[\\/:*?"<>|]/g, "_");
+        const safeCli = (activeQuotePdfRecord.client || "").replace(/[\\/:*?"<>|]/g, "_").trim();
+        document.title = safeCli ? `${safeRef} - ${safeCli}` : safeRef;
+        window.print();
+        setTimeout(() => { document.title = prevTitle; }, 600);
+      });
+    }
+    if (quotePdfShareBtn) {
+      quotePdfShareBtn.addEventListener("click", async () => {
+        if (!activeQuotePdfRecord) return;
+        const text = buildQuoteShareText(activeQuotePdfRecord);
+        const title = `Quotation ${activeQuotePdfRecord.ref || ""} - North Star Technical Services LLC`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, text });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = quotePdfShareBtn.textContent;
+          quotePdfShareBtn.textContent = "Copied Summary ✔";
+          setTimeout(() => { quotePdfShareBtn.textContent = orig; }, 1800);
+        } catch (e) {
+          alert(text);
+        }
+      });
+    }
+    if (quotePdfWaBtn) {
+      quotePdfWaBtn.addEventListener("click", () => {
+        if (!activeQuotePdfRecord) return;
+        const text = buildQuoteShareText(activeQuotePdfRecord);
+        const cli = typeof findSavedClient === "function"
+          ? findSavedClient(activeQuotePdfRecord.clientId || activeQuotePdfRecord.client)
+          : null;
+        const digits = (cli?.phone || "").replace(/[^\d]/g, "");
+        const targetPhone = digits.length >= 8 ? (digits.startsWith("968") || digits.length > 8 ? digits : `968${digits}`) : "";
+        const waUrl = targetPhone
+          ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`
+          : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      });
     }
 
     // Run
