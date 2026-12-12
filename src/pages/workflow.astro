@@ -7171,8 +7171,8 @@ import "../styles/global.css";
         const digits = (cli?.phone || "").replace(/[^\d]/g, "");
         const targetPhone = digits.length >= 8 ? (digits.startsWith("968") || digits.length > 8 ? digits : `968${digits}`) : "";
         const waUrl = targetPhone
-          ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(text)}`
-          : `https://wa.me/?text=${encodeURIComponent(text)}`;
+          ? `https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(text)}`
+          : `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
         window.open(waUrl, "_blank", "noopener,noreferrer");
       });
     }
