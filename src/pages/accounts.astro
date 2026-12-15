@@ -15,12 +15,28 @@ import "../styles/global.css";
 
   <style>
     @media print {
-      /* Hide all UI elements except printable voucher */
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Hide all UI elements except active printable voucher slip */
       #login-gate,
       #admin-app,
       #txn-modal,
+      #rv-modal,
+      #cat-manager-modal,
       #forgot-modal,
       #change-pass-modal,
+      #voucher-slip-modal.hidden,
+      #rv-slip-modal.hidden,
       .no-print,
       .no-print-in-voucher,
       header,
@@ -28,8 +44,9 @@ import "../styles/global.css";
         display: none !important;
       }
 
-      /* Un-fix voucher modal so it prints cleanly as a document */
-      #voucher-slip-modal {
+      /* Un-fix active voucher modal so it prints cleanly as a document */
+      #voucher-slip-modal:not(.hidden),
+      #rv-slip-modal:not(.hidden) {
         display: block !important;
         position: static !important;
         inset: auto !important;
@@ -48,7 +65,8 @@ import "../styles/global.css";
         z-index: auto !important;
       }
 
-      #voucher-slip-modal > div {
+      #voucher-slip-modal:not(.hidden) > div,
+      #rv-slip-modal:not(.hidden) > div {
         display: block !important;
         position: static !important;
         width: 100% !important;
@@ -62,7 +80,8 @@ import "../styles/global.css";
         margin: 0 !important;
       }
 
-      #printable-voucher {
+      #printable-voucher,
+      #printable-receipt-voucher {
         display: block !important;
         position: static !important;
         width: 100% !important;
@@ -78,7 +97,8 @@ import "../styles/global.css";
         break-inside: avoid;
       }
 
-      #slip-pending-approval-box {
+      #slip-pending-approval-box,
+      #rv-slip-pending-box {
         border: 2px dashed #b91c1c !important;
         background-color: #fef2f2 !important;
         color: #b91c1c !important;
@@ -340,7 +360,18 @@ import "../styles/global.css";
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             <span id="open-create-modal-btn-text" class="hidden sm:inline">+ New Voucher</span>
-            <span class="sm:hidden">+ Entry</span>
+            <span class="sm:hidden">+ PV</span>
+          </button>
+
+          <button
+            id="open-rv-header-btn"
+            type="button"
+            class="inline-flex items-center gap-1 bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-black shadow-md transition-colors hover:bg-emerald-400"
+            title="Issue a New Official Receipt Voucher (Cash / Cheque Received)"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="hidden sm:inline">+ Receipt Voucher</span>
+            <span class="sm:hidden">+ RV</span>
           </button>
 
           <button
@@ -366,7 +397,30 @@ import "../styles/global.css";
 
     <!-- Page Content -->
     <main class="mx-auto w-full max-w-[1440px] flex-1 px-2.5 py-4 sm:px-4 lg:px-6">
-      
+
+      <!-- Accounts Module Switcher: Payment Vouchers (Expenses) vs Receipt Vouchers (Cash In) -->
+      <section class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <div class="inline-flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="tab-btn-pv"
+            class="inline-flex items-center gap-2 rounded-sm border border-amber-500/60 bg-amber-500/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-amber-300 shadow-xs transition-colors"
+          >
+            <span>Payment Vouchers (Expenses)</span>
+          </button>
+          <button
+            type="button"
+            id="tab-btn-rv"
+            class="inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+          >
+            <span>Receipt Vouchers (Cash Received)</span>
+            <span id="rv-tab-count" class="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">0</span>
+          </button>
+        </div>
+        <span class="text-[11px] text-white/45">Issue official Payment Vouchers for payouts or Receipt Vouchers for incoming cash/cheques</span>
+      </section>
+
+      <div id="pv-register-view">
       <!-- Summary Metric Cards -->
       <section class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div class="border border-white/10 bg-[#161920] p-4 shadow-sm border-l-4 border-l-amber-500">
@@ -583,6 +637,117 @@ import "../styles/global.css";
           <button id="backup-json-btn" type="button" class="font-medium text-amber-400 underline hover:text-amber-300">Download Full JSON Backup</button>
         </div>
       </section>
+      </div> <!-- /#pv-register-view -->
+
+      <!-- ================= RECEIPT VOUCHERS REGISTER VIEW ================= -->
+      <div id="rv-register-view" class="hidden">
+        <!-- RV Summary Metric Cards -->
+        <section class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div class="border border-white/10 border-l-4 border-l-emerald-500 bg-[#161920] p-4 shadow-sm">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Total Cash &amp; Payments Received</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span class="text-xs font-semibold text-emerald-400">OMR</span>
+              <span id="rv-metric-total" class="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">0.000</span>
+            </div>
+            <span id="rv-metric-count" class="mt-1 block text-[11px] text-white/45">0 receipt vouchers</span>
+          </div>
+
+          <div class="border border-white/10 border-l-4 border-l-teal-400 bg-[#161920] p-4 shadow-sm">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-teal-300">By Cash Receipts</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span class="text-xs font-semibold text-teal-400">OMR</span>
+              <span id="rv-metric-cash" class="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">0.000</span>
+            </div>
+            <span id="rv-metric-cash-count" class="mt-1 block text-[11px] text-white/45">0 cash receipts</span>
+          </div>
+
+          <div class="border border-white/10 border-l-4 border-l-sky-400 bg-[#161920] p-4 shadow-sm">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-300">By Cheque / Bank Transfer</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span class="text-xs font-semibold text-sky-400">OMR</span>
+              <span id="rv-metric-bank" class="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">0.000</span>
+            </div>
+            <span id="rv-metric-bank-count" class="mt-1 block text-[11px] text-white/45">0 cheque / bank receipts</span>
+          </div>
+        </section>
+
+        <!-- RV Toolbar -->
+        <section class="mt-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div class="flex flex-1 flex-wrap items-center gap-2.5">
+            <div class="relative min-w-[220px] flex-1 sm:max-w-xs">
+              <input
+                type="text"
+                id="rv-search-input"
+                placeholder="Search receipt #, payer, being, bank..."
+                class="w-full border border-white/15 bg-[#161920] py-2 pl-9 pr-3 text-xs text-white placeholder-white/40 focus:border-emerald-400 focus:outline-none"
+              />
+              <svg class="absolute left-3 top-2.5 h-4 w-4 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+
+            <select
+              id="rv-filter-mode"
+              class="border border-white/15 bg-[#161920] px-3 py-2 text-xs text-white/80 focus:border-emerald-400 focus:outline-none"
+            >
+              <option value="ALL">All Payment Modes</option>
+              <option value="Cash">Cash</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card / POS">Card / POS</option>
+            </select>
+
+            <select
+              id="rv-sort-select"
+              class="border border-white/15 bg-[#161920] px-3 py-2 text-xs text-white/80 focus:border-emerald-400 focus:outline-none"
+            >
+              <option value="NEWEST">Date: Newest First</option>
+              <option value="OLDEST">Date: Oldest First</option>
+              <option value="AMOUNT_HIGH">Amount: Highest First</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="export-rv-csv-btn"
+              class="inline-flex items-center gap-1.5 rounded-sm border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/15"
+            >
+              <span>Export Receipts CSV</span>
+            </button>
+            <button
+              type="button"
+              id="open-rv-create-btn"
+              class="inline-flex items-center gap-1.5 bg-emerald-500 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-black shadow transition-colors hover:bg-emerald-400"
+            >
+              <span>+ New Receipt Voucher</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- RV Table -->
+        <section class="mt-4 border border-white/10 bg-[#161920] shadow-xl">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-white/15 bg-[#1a1e27] text-[10.5px] font-bold uppercase tracking-wider text-white/70">
+                <tr>
+                  <th class="w-[100px] py-2.5 pl-3 pr-2">Date</th>
+                  <th class="w-[120px] px-2 py-2.5">Receipt No</th>
+                  <th class="w-[210px] px-2 py-2.5">Received From (Mr./M/s.)</th>
+                  <th class="w-[175px] px-2 py-2.5">Mode / Bank Details</th>
+                  <th class="min-w-[230px] px-2 py-2.5">Being (Particulars)</th>
+                  <th class="w-[125px] px-2 py-2.5 text-right font-bold text-emerald-300">Amount (OMR)</th>
+                  <th class="w-[155px] py-2.5 pr-3 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rv-table-body" class="divide-y divide-white/5 font-sans">
+                <!-- Dynamically populated receipt rows -->
+              </tbody>
+            </table>
+          </div>
+          <div id="rv-no-records-msg" class="hidden py-12 text-center text-sm text-white/45">
+            No Receipt Vouchers recorded yet. Click <strong class="text-emerald-400">+ New Receipt Voucher</strong> to issue one.
+          </div>
+        </section>
+      </div> <!-- /#rv-register-view -->
 
     </main>
   </div>
@@ -1085,6 +1250,426 @@ import "../styles/global.css";
     </div>
   </div>
 
+  <!-- ================= RECEIPT VOUCHER CREATE / EDIT MODAL ================= -->
+  <div id="rv-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-white/15 border-t-4 border-t-emerald-500 bg-[#161920] p-6 shadow-2xl sm:p-8">
+      <button
+        type="button"
+        id="rv-modal-close-btn"
+        class="absolute right-4 top-4 text-white/50 transition-colors hover:text-white"
+        aria-label="Close"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <span id="rv-modal-eyebrow" class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Cash / Cheque Receipt</span>
+      <h2 id="rv-modal-title" class="font-display text-2xl font-extrabold text-white">Issue Receipt Voucher</h2>
+
+      <div id="rv-approval-notice" class="mt-3 hidden rounded border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300">
+        <div class="flex items-start gap-2">
+          <span class="text-sm">ℹ️</span>
+          <div>
+            <span class="font-bold">Approval Workflow:</span> This receipt voucher will be submitted to Admin for approval. The official company stamp and signature will appear on the slip once approved.
+          </div>
+        </div>
+      </div>
+
+      <form id="rv-form" class="mt-5 space-y-4">
+        <input type="hidden" id="rv-form-id" value="" />
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label for="rv-form-no" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Receipt Voucher No.</label>
+            <input
+              type="text"
+              id="rv-form-no"
+              required
+              placeholder="e.g. 0202 or RV-2026-001"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 font-mono text-xs font-bold text-emerald-300 focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="rv-form-date" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Date</label>
+            <input
+              type="text"
+              id="rv-form-date"
+              required
+              placeholder="DD.MM.YYYY"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="rv-form-amount" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Amount (OMR)</label>
+            <input
+              type="number"
+              step="0.001"
+              min="0.001"
+              id="rv-form-amount"
+              required
+              placeholder="0.000"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 font-mono text-xs font-bold text-emerald-300 focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="rounded border border-emerald-500/20 bg-[#0b0d11]/80 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-white/50 uppercase font-semibold tracking-wider text-[10px]">The Sum of Rials Omani:</span>
+            <span id="rv-form-words-preview" class="ml-1.5 font-semibold italic text-emerald-300">Zero Omani Rials Only</span>
+          </div>
+          <div class="font-mono text-[11px] text-white/70">
+            R.O. <strong id="rv-form-ro-preview" class="text-white">0</strong> | Bz. <strong id="rv-form-bz-preview" class="text-white">000</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="rv-form-from" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Received With Thanks From (Mr. / M/s.)</label>
+            <input
+              type="text"
+              id="rv-form-from"
+              list="rv-payer-datalist"
+              required
+              placeholder="Client / Company / Person name"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+            <datalist id="rv-payer-datalist"></datalist>
+          </div>
+
+          <div>
+            <label for="rv-form-mode" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Received By (Cash / Cheque / Transfer)</label>
+            <select
+              id="rv-form-mode"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            >
+              <option value="Cash">Cash (نقداً)</option>
+              <option value="Cheque">Cheque (شيك)</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card / POS">Card / POS</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label for="rv-form-refno" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Cheque / Transfer Ref No.</label>
+            <input
+              type="text"
+              id="rv-form-refno"
+              placeholder="Leave blank if Cash"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="rv-form-chequedate" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Dated (Cheque / Ref Date)</label>
+            <input
+              type="text"
+              id="rv-form-chequedate"
+              placeholder="DD.MM.YYYY"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="rv-form-bank" class="block text-xs font-semibold uppercase tracking-wider text-white/70">On Bank</label>
+            <input
+              type="text"
+              id="rv-form-bank"
+              placeholder="e.g. Bank Muscat, NBO"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="rv-form-project" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Project / Invoice Reference</label>
+            <input
+              type="text"
+              id="rv-form-project"
+              placeholder="e.g. NSTS/INV/2026/041 or Workshop"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="rv-form-preparedby" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Prepared / Received By (Staff)</label>
+            <input
+              type="text"
+              id="rv-form-preparedby"
+              placeholder="e.g. Accounts Dept / Althaf Nizam"
+              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="rv-form-being" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Being (Particulars / Towards)</label>
+          <textarea
+            id="rv-form-being"
+            rows="2"
+            required
+            placeholder="e.g. Advance / Full settlement against steel fabrication works / Invoice No..."
+            class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="mt-6 flex justify-end gap-3 border-t border-white/10 pt-4">
+          <button
+            type="button"
+            id="rv-modal-cancel-btn"
+            class="border border-white/15 px-4 py-2 text-xs font-medium text-white/70 transition-colors hover:border-white/30 hover:text-white"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="rv-modal-submit-btn"
+            class="bg-emerald-500 px-6 py-2 text-xs font-bold uppercase tracking-wider text-black shadow-md transition-colors hover:bg-emerald-400"
+          >
+            Save &amp; View Slip
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= RECEIPT VOUCHER SLIP MODAL ================= -->
+  <div id="rv-slip-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-xs">
+    <div class="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-white/15 bg-[#14171f] p-4 shadow-2xl sm:p-6">
+      <!-- Modal Top Controls (Hidden in print) -->
+      <div class="no-print-in-voucher flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-400">RECEIPT VOUCHER</span>
+          <span id="rv-slip-no-tag" class="text-xs text-white/70"></span>
+          <span id="rv-slip-approval-badge" class="hidden rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="rv-slip-approve-btn"
+            class="hidden inline-flex items-center gap-1.5 bg-emerald-600 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow transition-colors hover:bg-emerald-500"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Approve Receipt</span>
+          </button>
+          <button
+            type="button"
+            id="rv-slip-edit-btn"
+            class="inline-flex items-center gap-1 border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/85 transition-colors hover:border-white/40 hover:bg-white/10"
+          >
+            <span>✎ Edit</span>
+          </button>
+          <button
+            type="button"
+            id="rv-slip-wa-btn"
+            class="inline-flex items-center gap-1.5 bg-emerald-700/80 border border-emerald-500/40 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-600"
+          >
+            <span>WhatsApp</span>
+          </button>
+          <button
+            type="button"
+            id="print-rv-btn"
+            class="inline-flex items-center gap-1.5 bg-emerald-500 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow transition-colors hover:bg-emerald-400"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Print / Save PDF</span>
+          </button>
+          <button
+            type="button"
+            id="close-rv-btn"
+            class="border border-white/20 px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:border-white/40 hover:text-white"
+          >
+            ✕ Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Receipt Voucher Document Area -->
+      <div id="printable-receipt-voucher" class="mt-4 rounded border border-white/15 bg-white p-6 text-black sm:p-8 font-sans">
+        <!-- Header (Same clean format as Payment Voucher) -->
+        <div class="border-b-2 border-black pb-4">
+          <div class="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <img src="/logo.png" alt="North Star Logo" class="h-14 w-auto object-contain" />
+              <div>
+                <div class="text-[13px] font-bold text-gray-800 leading-tight" dir="rtl" style="text-align:left">نجم الشمال للخدمات الفنية ش.م.م</div>
+                <h1 class="font-display text-xl sm:text-2xl font-extrabold uppercase tracking-wide text-black leading-tight">
+                  NORTH STAR TECHNICAL SERVICES LLC
+                </h1>
+                <p class="text-[11px] font-semibold text-gray-700 tracking-wider">MECHANICAL ENGINEERING &amp; INDUSTRIAL CONTRACTORS</p>
+                <p class="text-[10.5px] text-gray-600 mt-0.5">P.O. Box 415, PC 322, Falaj Al Qabail, Sohar, Sultanate of Oman | <span class="whitespace-nowrap">Tel: +968 97771508</span> | <span class="whitespace-nowrap">C.R. No: 1081582</span></p>
+              </div>
+            </div>
+            <div class="text-center sm:text-right shrink-0">
+              <div class="inline-block border-2 border-black bg-gray-100 px-4 py-1.5 text-center">
+                <div class="text-sm font-extrabold tracking-widest uppercase text-black leading-tight">RECEIPT VOUCHER</div>
+                <div class="text-[11px] font-bold text-gray-700 mt-0.5">سند قبض</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metadata Strip -->
+        <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 border border-black/40 bg-gray-50/60 p-3 text-xs">
+          <div>
+            <span class="block text-[10px] font-bold uppercase text-gray-500">Receipt No.</span>
+            <span id="rv-slip-doc-no" class="font-mono font-extrabold text-sm text-red-700">—</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-bold uppercase text-gray-500">Date / التاريخ</span>
+            <span id="rv-slip-date" class="font-mono font-bold text-sm text-black">—</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-bold uppercase text-gray-500">Receipt Mode</span>
+            <span id="rv-slip-mode" class="font-bold text-sm text-black">Cash</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-bold uppercase text-gray-500">Project / Invoice Ref</span>
+            <span id="rv-slip-project" class="font-bold text-sm text-black">—</span>
+          </div>
+        </div>
+
+        <!-- Receipt Particulars Box -->
+        <div class="mt-4 border border-black text-xs">
+          <!-- Row 1: Received From + Split R.O./Bz. Amount Box -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black border-b border-black">
+            <div class="p-3 sm:col-span-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase text-gray-500">Received With Thanks From (Mr. / M/s.)</span>
+                <span class="text-[10px] font-bold text-gray-500">استلمنا مع الشكر من الفاضل</span>
+              </div>
+              <span id="rv-slip-from" class="block font-bold text-base text-black mt-1">—</span>
+            </div>
+            <div class="bg-gray-50">
+              <div class="grid grid-cols-2 divide-x divide-black border-b border-black text-center text-[10px] font-bold uppercase text-gray-600">
+                <div class="py-1">R.O. ريال</div>
+                <div class="py-1">Bz. بيسة</div>
+              </div>
+              <div class="grid grid-cols-2 divide-x divide-black text-center font-mono text-lg font-black text-black">
+                <div id="rv-slip-ro" class="py-2">0</div>
+                <div id="rv-slip-bz" class="py-2">000</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Amount in Words -->
+          <div class="p-3 border-b border-black bg-gray-50/40">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase text-gray-500">The Sum of Rials Omani</span>
+              <span class="text-[10px] font-bold text-gray-500">مبلغ وقدره ريال عماني</span>
+            </div>
+            <span id="rv-slip-amount-words" class="block font-bold italic text-xs text-black mt-1">—</span>
+          </div>
+
+          <!-- Row 3: By Cash / Cheque / Dated / On Bank -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black border-b border-black">
+            <div class="p-2.5">
+              <span class="block text-[10px] font-bold uppercase text-gray-500">By Cash / Cheque / Ref No.</span>
+              <span id="rv-slip-ref" class="block font-semibold text-xs text-black mt-0.5">—</span>
+            </div>
+            <div class="p-2.5">
+              <span class="block text-[10px] font-bold uppercase text-gray-500">Dated / بتاريخ</span>
+              <span id="rv-slip-cheque-date" class="block font-mono font-semibold text-xs text-black mt-0.5">—</span>
+            </div>
+            <div class="p-2.5">
+              <span class="block text-[10px] font-bold uppercase text-gray-500">On Bank / على بنك</span>
+              <span id="rv-slip-bank" class="block font-semibold text-xs text-black mt-0.5">—</span>
+            </div>
+          </div>
+
+          <!-- Row 4: Being -->
+          <div class="p-3 border-b border-black min-h-[84px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase text-gray-500">Being / Particulars</span>
+              <span class="text-[10px] font-bold text-gray-500">وذلك عن</span>
+            </div>
+            <p id="rv-slip-being" class="text-sm text-gray-900 mt-1 whitespace-pre-line leading-relaxed">—</p>
+          </div>
+
+          <!-- Row 5: Total Summary Box -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black bg-gray-100">
+            <div class="p-3 sm:col-span-2 flex items-center">
+              <p class="text-[11px] font-semibold text-gray-700">
+                Received with thanks on behalf of <strong class="text-black">North Star Technical Services LLC</strong>. Cheques are subject to realization.
+              </p>
+            </div>
+            <div class="p-3 text-right">
+              <span class="block text-[10px] font-bold uppercase text-gray-500">Total Amount Received</span>
+              <span id="rv-slip-amount-num" class="block font-mono text-xl font-black text-black mt-0.5">OMR 0.000</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stamp & Signatures Block -->
+        <div class="mt-6 pt-4 border-t-2 border-black/80 flex flex-col sm:flex-row items-center sm:items-end justify-between gap-6">
+          <!-- Left: Prepared By -->
+          <div class="w-full sm:w-44 text-center">
+            <div class="h-16 flex items-end justify-center pb-1">
+              <span id="rv-slip-prepared-by" class="font-mono text-xs text-gray-700">Accounts Dept</span>
+            </div>
+            <div class="border-t-2 border-black pt-1">
+              <span class="block text-xs font-bold uppercase tracking-wider text-black">Prepared By</span>
+              <span class="block text-[10px] text-gray-600">Finance &amp; Accounts</span>
+            </div>
+          </div>
+
+          <!-- Middle: Payer / Remitter -->
+          <div class="w-full sm:w-52 text-center">
+            <div class="h-16 flex items-end justify-center pb-1">
+              <span id="rv-slip-payer-sig-name" class="font-bold text-[11px] leading-tight text-black line-clamp-2">Customer / Remitter</span>
+            </div>
+            <div class="border-t-2 border-black pt-1">
+              <span class="block text-xs font-bold uppercase tracking-wider text-black">Paid / Remitted By</span>
+              <span class="block text-[10px] text-gray-600">توقيع الدافع / المستلم</span>
+            </div>
+          </div>
+
+          <!-- Right: Official Stamp & Signature -->
+          <div class="w-full sm:w-64 text-center sm:text-right">
+            <div class="text-[9.5px] font-bold uppercase tracking-wider text-black mb-1 whitespace-nowrap">
+              For NORTH STAR TECHNICAL SERVICES LLC
+            </div>
+
+            <div id="rv-slip-stamp-area" class="relative flex items-center justify-center sm:justify-end h-20 w-full my-1">
+              <img
+                src="/stamp-nsts.png"
+                alt="North Star Company Stamp"
+                loading="eager"
+                decoding="sync"
+                class="h-20 w-20 object-contain filter drop-shadow-sm pointer-events-none select-none"
+              />
+              <img
+                src="/signature-althaf.png"
+                alt="Authorized Signatory - Althaf"
+                loading="eager"
+                decoding="sync"
+                class="h-16 w-auto object-contain -ml-7 z-10 pointer-events-none select-none"
+              />
+            </div>
+
+            <div id="rv-slip-pending-box" class="hidden flex-col items-center justify-center h-20 w-full my-1 border-2 border-dashed border-red-600 bg-red-50/90 rounded px-2 text-center">
+              <div class="flex items-center justify-center gap-1 text-red-700 font-black text-[11.5px] tracking-wider uppercase">
+                <svg class="h-4 w-4 shrink-0 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>WAITING FOR APPROVAL</span>
+              </div>
+              <div class="text-[9px] text-gray-700 font-bold mt-0.5 tracking-tight">Pending Management Approval</div>
+              <div class="text-[8px] text-gray-500 italic mt-0.5">Stamp &amp; signature will appear after approval</div>
+            </div>
+
+            <div class="w-full border-t-2 border-black pt-1 text-center">
+              <span class="block text-xs font-bold uppercase tracking-wider text-black">Authorized Signatory</span>
+              <span class="block text-[10px] font-medium text-gray-700">Received &amp; Verified</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= ADMIN CATEGORY MANAGER MODAL ================= -->
   <div id="cat-manager-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
     <div class="relative flex max-h-[90vh] w-full max-w-3xl flex-col border border-white/15 border-t-4 border-t-amber-500 bg-[#161920] p-6 shadow-2xl sm:p-7">
@@ -1135,6 +1720,7 @@ import "../styles/global.css";
   <!-- SCRIPT -->
   <script is:inline>
     const STORAGE_KEY_ACCOUNTS = "nsts_accounts_records_v3";
+    const STORAGE_KEY_RECEIPTS = "nsts_receipt_vouchers_v1";
     const AUTH_KEY = "nsts_workflow_auth";
     const USER_KEY = "nsts_accounts_logged_in_user";
     const PASS_STORAGE_KEY = "nsts_workflow_admin_password";
@@ -1167,6 +1753,14 @@ import "../styles/global.css";
     let pageSize = 100;
     let currentPage = 1;
     let activeSlipRecordId = null;
+
+    // Receipt Vouchers State
+    let receiptVouchers = [];
+    let activeAccountsTab = "pv";
+    let activeRvSlipId = null;
+    let rvSearchQuery = "";
+    let rvFilterMode = "ALL";
+    let rvSortMode = "NEWEST";
 
     // Load Data: Try localStorage, then fallback to /data/cashbook_records.json
     async function loadData() {
@@ -2546,6 +3140,7 @@ import "../styles/global.css";
         }
         updateUserUI();
         loadData();
+        loadReceiptVouchers();
       } else {
         if (loginGate) loginGate.classList.remove("hidden");
         if (adminApp) {
@@ -3052,7 +3647,12 @@ import "../styles/global.css";
 
       // Cloud Sync Button
       const cloudSyncBtn = document.getElementById("cloud-sync-btn");
-      if (cloudSyncBtn) cloudSyncBtn.addEventListener("click", pullFromCloud);
+      if (cloudSyncBtn) {
+        cloudSyncBtn.addEventListener("click", () => {
+          pullFromCloud();
+          pullReceiptVouchersFromCloud();
+        });
+      }
 
       // New Voucher / Transaction Modal
       const openCreateBtn = document.getElementById("open-create-modal-btn");
@@ -3455,8 +4055,665 @@ import "../styles/global.css";
           closeCategoryManagerModal();
           closeVoucherSlipModal();
           closeTxnModal();
+          if (typeof closeRvSlipModal === "function") closeRvSlipModal();
+          if (typeof closeRvModal === "function") closeRvModal();
         }
       });
+
+      // ================= RECEIPT VOUCHERS MODULE =================
+      function saveReceiptVouchersLocal() {
+        try {
+          localStorage.setItem(STORAGE_KEY_RECEIPTS, JSON.stringify(receiptVouchers));
+        } catch (e) {
+          console.warn("Receipt local storage quota notice");
+        }
+      }
+
+      async function pushReceiptVouchersToCloud() {
+        const syncText = document.getElementById("cloud-sync-text");
+        const syncIcon = document.getElementById("cloud-sync-icon");
+        if (syncIcon) syncIcon.classList.add("animate-spin");
+        if (syncText) syncText.textContent = "Syncing...";
+        try {
+          const res = await fetch("/api/receipt-vouchers-sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ vouchers: receiptVouchers })
+          });
+          if (res.ok) {
+            const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+          } else if (syncText) {
+            syncText.textContent = "Local Saved";
+          }
+        } catch (e) {
+          if (syncText) syncText.textContent = "Local Saved";
+        } finally {
+          if (syncIcon) syncIcon.classList.remove("animate-spin");
+        }
+      }
+
+      async function pullReceiptVouchersFromCloud() {
+        try {
+          const res = await fetch("/api/receipt-vouchers-sync?cb=" + Date.now());
+          if (res.ok) {
+            const result = await res.json();
+            if (result && Array.isArray(result.vouchers)) {
+              if (result.vouchers.length > 0 || receiptVouchers.length === 0) {
+                receiptVouchers = result.vouchers;
+                saveReceiptVouchersLocal();
+                renderReceiptVouchers();
+              }
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn("Receipt API pull note:", e);
+        }
+
+        try {
+          const rawRes = await fetch("https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/receipt_vouchers.json?t=" + Date.now());
+          if (rawRes.ok) {
+            const rawData = await rawRes.json();
+            if (Array.isArray(rawData)) {
+              receiptVouchers = rawData;
+              saveReceiptVouchersLocal();
+              renderReceiptVouchers();
+            }
+          }
+        } catch (err) {
+          // Receipt file might not exist yet before first receipt is saved
+        }
+      }
+
+      function loadReceiptVouchers() {
+        const cached = localStorage.getItem(STORAGE_KEY_RECEIPTS);
+        if (cached) {
+          try {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed)) receiptVouchers = parsed;
+          } catch (e) {}
+        }
+        renderReceiptVouchers();
+        pullReceiptVouchersFromCloud();
+      }
+
+      function getNextReceiptVoucherNo() {
+        let maxNum = 201; // Reference physical voucher book starts at 0201 -> default next 0202
+        receiptVouchers.forEach((v) => {
+          const m = String(v.receiptNo || "").match(/(\d+)(?!.*\d)/);
+          if (m) {
+            const n = parseInt(m[1], 10);
+            if (!isNaN(n) && n > maxNum) maxNum = n;
+          }
+        });
+        return `RV-${String(maxNum + 1).padStart(4, "0")}`;
+      }
+
+      function parseRvDateValue(dStr) {
+        if (!dStr) return 0;
+        const clean = String(dStr).trim().replace(/\//g, ".").replace(/-/g, ".");
+        const p = clean.split(".");
+        if (p.length === 3) {
+          const dd = parseInt(p[0], 10) || 1;
+          const mm = parseInt(p[1], 10) || 1;
+          const yy = parseInt(p[2], 10) || 2026;
+          return new Date(yy, mm - 1, dd).getTime();
+        }
+        return 0;
+      }
+
+      function getFilteredReceiptVouchers() {
+        const q = rvSearchQuery.trim().toLowerCase();
+        const list = receiptVouchers.filter((rv) => {
+          if (rvFilterMode !== "ALL" && (rv.mode || "Cash") !== rvFilterMode) return false;
+          if (!q) return true;
+          const hay = [
+            rv.receiptNo,
+            rv.date,
+            rv.receivedFrom,
+            rv.mode,
+            rv.refNo,
+            rv.bank,
+            rv.project,
+            rv.being,
+            rv.preparedBy
+          ].filter(Boolean).join(" ").toLowerCase();
+          return hay.includes(q);
+        });
+
+        list.sort((a, b) => {
+          if (rvSortMode === "AMOUNT_HIGH") return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+          const da = parseRvDateValue(a.date);
+          const db = parseRvDateValue(b.date);
+          if (da !== db) return rvSortMode === "OLDEST" ? da - db : db - da;
+          return (b.createdAt || "").localeCompare(a.createdAt || "");
+        });
+        return list;
+      }
+
+      function updateRvFormAmountPreview() {
+        const amtInput = document.getElementById("rv-form-amount");
+        const wordsEl = document.getElementById("rv-form-words-preview");
+        const roEl = document.getElementById("rv-form-ro-preview");
+        const bzEl = document.getElementById("rv-form-bz-preview");
+        if (!amtInput) return;
+        const val = Math.max(0, parseFloat(amtInput.value) || 0);
+        const totalBz = Math.round(val * 1000);
+        const ro = Math.floor(totalBz / 1000);
+        const bz = String(totalBz % 1000).padStart(3, "0");
+        if (roEl) roEl.textContent = ro.toLocaleString("en-US");
+        if (bzEl) bzEl.textContent = bz;
+        if (wordsEl) wordsEl.textContent = amountToWordsOMR(val);
+      }
+
+      function populateRvPayerDatalist() {
+        const dl = document.getElementById("rv-payer-datalist");
+        if (!dl) return;
+        const set = new Set();
+        receiptVouchers.forEach((rv) => {
+          if (rv.receivedFrom && rv.receivedFrom.trim()) set.add(rv.receivedFrom.trim());
+        });
+        dl.innerHTML = Array.from(set).sort().map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+      }
+
+      function renderReceiptVouchers() {
+        const countBadge = document.getElementById("rv-tab-count");
+        if (countBadge) countBadge.textContent = String(receiptVouchers.length);
+
+        const totalSum = receiptVouchers.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const cashList = receiptVouchers.filter((r) => (r.mode || "Cash") === "Cash");
+        const bankList = receiptVouchers.filter((r) => (r.mode || "Cash") !== "Cash");
+        const cashSum = cashList.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const bankSum = bankList.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+
+        const elTotal = document.getElementById("rv-metric-total");
+        const elCount = document.getElementById("rv-metric-count");
+        const elCash = document.getElementById("rv-metric-cash");
+        const elCashCount = document.getElementById("rv-metric-cash-count");
+        const elBank = document.getElementById("rv-metric-bank");
+        const elBankCount = document.getElementById("rv-metric-bank-count");
+
+        if (elTotal) elTotal.textContent = totalSum.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        if (elCount) elCount.textContent = `${receiptVouchers.length} receipt voucher${receiptVouchers.length === 1 ? "" : "s"}`;
+        if (elCash) elCash.textContent = cashSum.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        if (elCashCount) elCashCount.textContent = `${cashList.length} cash receipt${cashList.length === 1 ? "" : "s"}`;
+        if (elBank) elBank.textContent = bankSum.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        if (elBankCount) elBankCount.textContent = `${bankList.length} cheque / bank receipt${bankList.length === 1 ? "" : "s"}`;
+
+        populateRvPayerDatalist();
+
+        const tbody = document.getElementById("rv-table-body");
+        const emptyMsg = document.getElementById("rv-no-records-msg");
+        if (!tbody) return;
+
+        const filtered = getFilteredReceiptVouchers();
+        if (filtered.length === 0) {
+          tbody.innerHTML = "";
+          if (emptyMsg) emptyMsg.classList.remove("hidden");
+          return;
+        }
+        if (emptyMsg) emptyMsg.classList.add("hidden");
+
+        const user = getActiveUser();
+        tbody.innerHTML = filtered.map((rv) => {
+          const amtStr = (Number(rv.amount) || 0).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+          const isPending = rv.approvalStatus === "PENDING";
+          const modeLabel = rv.mode || "Cash";
+          const bankSub = [rv.refNo ? `Ref: ${rv.refNo}` : "", rv.bank || ""].filter(Boolean).join(" • ");
+
+          return `
+            <tr class="transition-colors hover:bg-white/[0.03] ${isPending ? "bg-amber-500/[0.05]" : ""}">
+              <td class="whitespace-nowrap py-2.5 pl-3 pr-2 font-mono text-white/90">${escapeHtml(rv.date || "—")}</td>
+              <td class="whitespace-nowrap px-2 py-2.5">
+                <span class="font-mono font-bold text-emerald-300">${escapeHtml(rv.receiptNo || rv.id)}</span>
+                ${isPending ? `<div class="mt-0.5"><span class="inline-block rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 border border-amber-500/30">⏳ Pending Approval</span></div>` : ""}
+              </td>
+              <td class="px-2 py-2.5 font-semibold text-white">
+                <div class="max-w-[210px] truncate" title="${escapeHtml(rv.receivedFrom || "")}">${escapeHtml(rv.receivedFrom || "—")}</div>
+                ${rv.project ? `<div class="text-[10px] text-white/45 font-mono">Ref: ${escapeHtml(rv.project)}</div>` : ""}
+              </td>
+              <td class="px-2 py-2.5 text-white/80">
+                <span class="inline-block rounded-xs bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300">${escapeHtml(modeLabel)}</span>
+                ${bankSub ? `<div class="text-[10px] text-white/50 mt-0.5 truncate max-w-[170px]" title="${escapeHtml(bankSub)}">${escapeHtml(bankSub)}</div>` : ""}
+              </td>
+              <td class="px-2 py-2.5 text-white/80">
+                <div class="max-w-[280px] line-clamp-2" title="${escapeHtml(rv.being || "")}">${escapeHtml(rv.being || "—")}</div>
+              </td>
+              <td class="whitespace-nowrap px-2 py-2.5 text-right font-mono font-bold text-white">
+                <span class="text-[11px] font-normal text-emerald-400">OMR</span> ${amtStr}
+              </td>
+              <td class="whitespace-nowrap py-2.5 pr-3 text-center">
+                <div class="inline-flex items-center gap-1">
+                  ${isPending && user === "admin" ? `
+                    <button type="button" class="rv-approve-btn rounded-xs border border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10.5px] font-bold text-emerald-300 hover:bg-emerald-500/35" data-id="${escapeHtml(rv.id)}">Approve</button>
+                  ` : ""}
+                  <button type="button" class="rv-slip-btn rounded-xs border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10.5px] font-bold text-emerald-300 hover:bg-emerald-500/30" data-id="${escapeHtml(rv.id)}" title="View & Print Official Receipt Voucher Slip">Slip</button>
+                  <button type="button" class="rv-edit-btn rounded-xs border border-white/20 bg-white/5 px-1.5 py-0.5 text-[10.5px] font-medium text-white hover:bg-white/15" data-id="${escapeHtml(rv.id)}">Edit</button>
+                  <button type="button" class="rv-del-btn rounded-xs border border-red-500/30 bg-red-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-red-300 hover:bg-red-500/25" data-id="${escapeHtml(rv.id)}">Del</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        tbody.querySelectorAll(".rv-approve-btn").forEach((btn) => {
+          btn.addEventListener("click", () => approveReceiptVoucher(btn.dataset.id));
+        });
+        tbody.querySelectorAll(".rv-slip-btn").forEach((btn) => {
+          btn.addEventListener("click", () => openRvSlipModal(btn.dataset.id));
+        });
+        tbody.querySelectorAll(".rv-edit-btn").forEach((btn) => {
+          btn.addEventListener("click", () => openRvEditModal(btn.dataset.id));
+        });
+        tbody.querySelectorAll(".rv-del-btn").forEach((btn) => {
+          btn.addEventListener("click", () => deleteReceiptVoucher(btn.dataset.id));
+        });
+      }
+
+      function switchAccountsTab(tabName) {
+        activeAccountsTab = tabName === "rv" ? "rv" : "pv";
+        const pvView = document.getElementById("pv-register-view");
+        const rvView = document.getElementById("rv-register-view");
+        const btnPv = document.getElementById("tab-btn-pv");
+        const btnRv = document.getElementById("tab-btn-rv");
+
+        if (activeAccountsTab === "rv") {
+          if (pvView) pvView.classList.add("hidden");
+          if (rvView) rvView.classList.remove("hidden");
+          if (btnPv) btnPv.className = "inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-amber-400/50 hover:text-amber-300";
+          if (btnRv) btnRv.className = "inline-flex items-center gap-2 rounded-sm border border-emerald-500/60 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-emerald-300 shadow-xs transition-colors";
+          renderReceiptVouchers();
+        } else {
+          if (rvView) rvView.classList.add("hidden");
+          if (pvView) pvView.classList.remove("hidden");
+          if (btnPv) btnPv.className = "inline-flex items-center gap-2 rounded-sm border border-amber-500/60 bg-amber-500/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-amber-300 shadow-xs transition-colors";
+          if (btnRv) btnRv.className = "inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-emerald-400/50 hover:text-emerald-300";
+        }
+      }
+
+      function closeRvModal() {
+        const m = document.getElementById("rv-modal");
+        if (m) {
+          m.classList.add("hidden");
+          m.classList.remove("flex");
+        }
+      }
+
+      function closeRvSlipModal() {
+        const m = document.getElementById("rv-slip-modal");
+        if (m) {
+          m.classList.add("hidden");
+          m.classList.remove("flex");
+        }
+      }
+
+      function openRvCreateModal() {
+        const user = getActiveUser();
+        const isSuresh = user === "suresh";
+        const now = new Date();
+        const todayStr = `${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}.${now.getFullYear()}`;
+
+        document.getElementById("rv-form-id").value = "";
+        document.getElementById("rv-modal-eyebrow").textContent = isSuresh ? "New Receipt Voucher (Send for Approval)" : "Cash / Cheque Receipt";
+        document.getElementById("rv-modal-title").textContent = "Issue Receipt Voucher";
+        document.getElementById("rv-form-no").value = getNextReceiptVoucherNo();
+        document.getElementById("rv-form-date").value = todayStr;
+        document.getElementById("rv-form-amount").value = "";
+        document.getElementById("rv-form-from").value = "";
+        document.getElementById("rv-form-mode").value = "Cash";
+        document.getElementById("rv-form-refno").value = "";
+        document.getElementById("rv-form-chequedate").value = "";
+        document.getElementById("rv-form-bank").value = "";
+        document.getElementById("rv-form-project").value = "";
+        document.getElementById("rv-form-preparedby").value = isSuresh ? "Suresh" : "Accounts Dept";
+        document.getElementById("rv-form-being").value = "";
+
+        const noticeEl = document.getElementById("rv-approval-notice");
+        if (noticeEl) noticeEl.classList.toggle("hidden", !isSuresh);
+
+        const submitBtn = document.getElementById("rv-modal-submit-btn");
+        if (submitBtn) submitBtn.textContent = isSuresh ? "Save & Send for Approval" : "Save & View Slip";
+
+        updateRvFormAmountPreview();
+        const m = document.getElementById("rv-modal");
+        if (m) {
+          m.classList.remove("hidden");
+          m.classList.add("flex");
+        }
+      }
+
+      function openRvEditModal(id) {
+        const rv = receiptVouchers.find((x) => x.id === id);
+        if (!rv) return;
+        const user = getActiveUser();
+        const isPending = rv.approvalStatus === "PENDING";
+
+        document.getElementById("rv-form-id").value = rv.id;
+        document.getElementById("rv-modal-eyebrow").textContent = `Receipt ${rv.receiptNo || rv.id}` + (isPending ? " [Waiting Approval]" : "");
+        document.getElementById("rv-modal-title").textContent = "Edit Receipt Voucher";
+        document.getElementById("rv-form-no").value = rv.receiptNo || "";
+        document.getElementById("rv-form-date").value = rv.date || "";
+        document.getElementById("rv-form-amount").value = rv.amount || 0;
+        document.getElementById("rv-form-from").value = rv.receivedFrom || "";
+        document.getElementById("rv-form-mode").value = rv.mode || "Cash";
+        document.getElementById("rv-form-refno").value = rv.refNo || "";
+        document.getElementById("rv-form-chequedate").value = rv.chequeDate || "";
+        document.getElementById("rv-form-bank").value = rv.bank || "";
+        document.getElementById("rv-form-project").value = rv.project || "";
+        document.getElementById("rv-form-preparedby").value = rv.preparedBy || "Accounts Dept";
+        document.getElementById("rv-form-being").value = rv.being || "";
+
+        const noticeEl = document.getElementById("rv-approval-notice");
+        if (noticeEl) noticeEl.classList.toggle("hidden", !isPending);
+
+        const submitBtn = document.getElementById("rv-modal-submit-btn");
+        if (submitBtn) submitBtn.textContent = (user === "suresh" && isPending) ? "Update & Keep Pending" : "Save Receipt Voucher";
+
+        updateRvFormAmountPreview();
+        const m = document.getElementById("rv-modal");
+        if (m) {
+          m.classList.remove("hidden");
+          m.classList.add("flex");
+        }
+      }
+
+      function openRvSlipModal(id) {
+        const rv = receiptVouchers.find((x) => x.id === id);
+        if (!rv) return;
+        activeRvSlipId = id;
+
+        const user = getActiveUser();
+        const isPending = rv.approvalStatus === "PENDING";
+        const stampArea = document.getElementById("rv-slip-stamp-area");
+        const pendingBox = document.getElementById("rv-slip-pending-box");
+        const approveBtn = document.getElementById("rv-slip-approve-btn");
+        const badgeEl = document.getElementById("rv-slip-approval-badge");
+
+        if (isPending) {
+          if (stampArea) { stampArea.classList.add("hidden"); stampArea.classList.remove("flex"); }
+          if (pendingBox) { pendingBox.classList.remove("hidden"); pendingBox.classList.add("flex"); }
+          if (badgeEl) {
+            badgeEl.classList.remove("hidden");
+            badgeEl.textContent = "⏳ WAITING APPROVAL";
+            badgeEl.className = "rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider";
+          }
+          if (approveBtn) {
+            approveBtn.classList.toggle("hidden", user !== "admin");
+            approveBtn.classList.toggle("inline-flex", user === "admin");
+          }
+        } else {
+          if (stampArea) { stampArea.classList.remove("hidden"); stampArea.classList.add("flex"); }
+          if (pendingBox) { pendingBox.classList.add("hidden"); pendingBox.classList.remove("flex"); }
+          if (badgeEl) {
+            badgeEl.classList.remove("hidden");
+            badgeEl.textContent = "✓ APPROVED";
+            badgeEl.className = "rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider";
+          }
+          if (approveBtn) {
+            approveBtn.classList.add("hidden");
+            approveBtn.classList.remove("inline-flex");
+          }
+        }
+
+        const amtVal = Math.max(0, Number(rv.amount) || 0);
+        const totalBz = Math.round(amtVal * 1000);
+        const roPart = Math.floor(totalBz / 1000).toLocaleString("en-US");
+        const bzPart = String(totalBz % 1000).padStart(3, "0");
+        const amtStr = amtVal.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+        document.getElementById("rv-slip-no-tag").textContent = `• ${rv.receiptNo || rv.id}`;
+        document.getElementById("rv-slip-doc-no").textContent = rv.receiptNo || rv.id;
+        document.getElementById("rv-slip-date").textContent = rv.date || "—";
+        document.getElementById("rv-slip-mode").textContent = rv.mode || "Cash";
+        document.getElementById("rv-slip-project").textContent = rv.project || "General / Cash";
+        document.getElementById("rv-slip-from").textContent = rv.receivedFrom || "—";
+        document.getElementById("rv-slip-ro").textContent = roPart;
+        document.getElementById("rv-slip-bz").textContent = bzPart;
+        document.getElementById("rv-slip-amount-words").textContent = amountToWordsOMR(amtVal);
+        document.getElementById("rv-slip-ref").textContent = rv.refNo ? `${rv.mode || "Cheque"} (${rv.refNo})` : (rv.mode || "Cash");
+        document.getElementById("rv-slip-cheque-date").textContent = rv.chequeDate || rv.date || "—";
+        document.getElementById("rv-slip-bank").textContent = rv.bank || "—";
+        document.getElementById("rv-slip-being").textContent = rv.being || "—";
+        document.getElementById("rv-slip-amount-num").textContent = `OMR ${amtStr}`;
+        document.getElementById("rv-slip-prepared-by").textContent = rv.preparedBy || "Accounts Dept";
+        document.getElementById("rv-slip-payer-sig-name").textContent = rv.receivedFrom || "Customer / Remitter";
+
+        const modal = document.getElementById("rv-slip-modal");
+        if (modal) {
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+        }
+      }
+
+      function approveReceiptVoucher(id) {
+        const rv = receiptVouchers.find((x) => x.id === id);
+        if (!rv) return;
+        if (!confirm(`Approve Receipt Voucher ${rv.receiptNo || rv.id}?\n\n• Received From: ${rv.receivedFrom || "—"}\n• Amount: OMR ${(Number(rv.amount) || 0).toFixed(3)}\n\nThis will apply the official company stamp & authorized signature.`)) {
+          return;
+        }
+        rv.approvalStatus = "APPROVED";
+        rv.approvedBy = "admin";
+        rv.approvedAt = new Date().toISOString();
+        saveReceiptVouchersLocal();
+        pushReceiptVouchersToCloud();
+        renderReceiptVouchers();
+        const modal = document.getElementById("rv-slip-modal");
+        if (modal && !modal.classList.contains("hidden")) {
+          openRvSlipModal(id);
+        }
+      }
+
+      function deleteReceiptVoucher(id) {
+        const rv = receiptVouchers.find((x) => x.id === id);
+        if (!rv) return;
+        const amtStr = (Number(rv.amount) || 0).toFixed(3);
+        if (!confirm(`Delete Receipt Voucher ${rv.receiptNo || rv.id}?\n\n• Date: ${rv.date || "—"}\n• Received From: ${rv.receivedFrom || "—"}\n• Amount: OMR ${amtStr}\n\nThis will remove it from the cloud register.`)) {
+          return;
+        }
+        receiptVouchers = receiptVouchers.filter((x) => x.id !== id);
+        saveReceiptVouchersLocal();
+        pushReceiptVouchersToCloud();
+        renderReceiptVouchers();
+      }
+
+      function exportReceiptVouchersCsv() {
+        const list = getFilteredReceiptVouchers();
+        if (list.length === 0) {
+          alert("No Receipt Vouchers to export.");
+          return;
+        }
+        const headers = ["Date", "Receipt No", "Received From", "Mode", "Ref / Cheque No", "Dated", "On Bank", "Project / Ref", "Being", "Amount (OMR)", "Status"];
+        const rows = [headers.join(",")];
+        list.forEach((rv) => {
+          rows.push([
+            escapeCsv(rv.date || ""),
+            escapeCsv(rv.receiptNo || ""),
+            escapeCsv(rv.receivedFrom || ""),
+            escapeCsv(rv.mode || "Cash"),
+            escapeCsv(rv.refNo || ""),
+            escapeCsv(rv.chequeDate || ""),
+            escapeCsv(rv.bank || ""),
+            escapeCsv(rv.project || ""),
+            escapeCsv(rv.being || ""),
+            (Number(rv.amount) || 0).toFixed(3),
+            escapeCsv(rv.approvalStatus || "APPROVED")
+          ].join(","));
+        });
+        const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `NorthStar_Receipt_Vouchers_${Date.now()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      const tabBtnPv = document.getElementById("tab-btn-pv");
+      const tabBtnRv = document.getElementById("tab-btn-rv");
+      if (tabBtnPv) tabBtnPv.addEventListener("click", () => switchAccountsTab("pv"));
+      if (tabBtnRv) tabBtnRv.addEventListener("click", () => switchAccountsTab("rv"));
+
+      const openRvHeaderBtn = document.getElementById("open-rv-header-btn");
+      const openRvCreateBtn = document.getElementById("open-rv-create-btn");
+      if (openRvHeaderBtn) {
+        openRvHeaderBtn.addEventListener("click", () => {
+          switchAccountsTab("rv");
+          openRvCreateModal();
+        });
+      }
+      if (openRvCreateBtn) openRvCreateBtn.addEventListener("click", openRvCreateModal);
+
+      const rvModalCloseBtn = document.getElementById("rv-modal-close-btn");
+      const rvModalCancelBtn = document.getElementById("rv-modal-cancel-btn");
+      const rvModalEl = document.getElementById("rv-modal");
+      if (rvModalCloseBtn) rvModalCloseBtn.addEventListener("click", closeRvModal);
+      if (rvModalCancelBtn) rvModalCancelBtn.addEventListener("click", closeRvModal);
+      if (rvModalEl) {
+        rvModalEl.addEventListener("click", (e) => {
+          if (e.target === rvModalEl) closeRvModal();
+        });
+      }
+
+      const rvFormAmountInput = document.getElementById("rv-form-amount");
+      if (rvFormAmountInput) rvFormAmountInput.addEventListener("input", updateRvFormAmountPreview);
+
+      const rvFormEl = document.getElementById("rv-form");
+      if (rvFormEl) {
+        rvFormEl.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const id = document.getElementById("rv-form-id").value;
+          const user = getActiveUser();
+          const isSuresh = user === "suresh";
+          const receiptNo = document.getElementById("rv-form-no").value.trim() || getNextReceiptVoucherNo();
+          const dateStr = document.getElementById("rv-form-date").value.trim();
+          const amountVal = Math.round((parseFloat(document.getElementById("rv-form-amount").value) || 0) * 1000) / 1000;
+          const receivedFrom = document.getElementById("rv-form-from").value.trim();
+          const mode = document.getElementById("rv-form-mode").value || "Cash";
+          const refNo = document.getElementById("rv-form-refno").value.trim();
+          const chequeDate = document.getElementById("rv-form-chequedate").value.trim();
+          const bank = document.getElementById("rv-form-bank").value.trim();
+          const project = document.getElementById("rv-form-project").value.trim();
+          const preparedBy = document.getElementById("rv-form-preparedby").value.trim() || "Accounts Dept";
+          const being = document.getElementById("rv-form-being").value.trim();
+
+          let targetId = id;
+          if (id) {
+            const idx = receiptVouchers.findIndex((x) => x.id === id);
+            if (idx !== -1) {
+              const prev = receiptVouchers[idx];
+              receiptVouchers[idx] = {
+                ...prev,
+                receiptNo,
+                date: dateStr,
+                amount: amountVal,
+                receivedFrom,
+                mode,
+                refNo,
+                chequeDate,
+                bank,
+                project,
+                preparedBy,
+                being,
+                updatedAt: new Date().toISOString()
+              };
+            }
+          } else {
+            targetId = `rv_${Date.now()}`;
+            receiptVouchers.unshift({
+              id: targetId,
+              receiptNo,
+              date: dateStr,
+              amount: amountVal,
+              receivedFrom,
+              mode,
+              refNo,
+              chequeDate,
+              bank,
+              project,
+              preparedBy,
+              being,
+              createdBy: user,
+              approvalStatus: isSuresh ? "PENDING" : "APPROVED",
+              createdAt: new Date().toISOString()
+            });
+          }
+
+          saveReceiptVouchersLocal();
+          pushReceiptVouchersToCloud();
+          closeRvModal();
+          switchAccountsTab("rv");
+          openRvSlipModal(targetId);
+        });
+      }
+
+      const rvSearchEl = document.getElementById("rv-search-input");
+      const rvModeEl = document.getElementById("rv-filter-mode");
+      const rvSortEl = document.getElementById("rv-sort-select");
+      const rvExportCsvBtn = document.getElementById("export-rv-csv-btn");
+      if (rvSearchEl) rvSearchEl.addEventListener("input", (e) => { rvSearchQuery = e.target.value; renderReceiptVouchers(); });
+      if (rvModeEl) rvModeEl.addEventListener("change", (e) => { rvFilterMode = e.target.value; renderReceiptVouchers(); });
+      if (rvSortEl) rvSortEl.addEventListener("change", (e) => { rvSortMode = e.target.value; renderReceiptVouchers(); });
+      if (rvExportCsvBtn) rvExportCsvBtn.addEventListener("click", exportReceiptVouchersCsv);
+
+      const closeRvBtn = document.getElementById("close-rv-btn");
+      const rvSlipModalEl = document.getElementById("rv-slip-modal");
+      const printRvBtn = document.getElementById("print-rv-btn");
+      const rvSlipApproveBtn = document.getElementById("rv-slip-approve-btn");
+      const rvSlipEditBtn = document.getElementById("rv-slip-edit-btn");
+      const rvSlipWaBtn = document.getElementById("rv-slip-wa-btn");
+
+      if (closeRvBtn) closeRvBtn.addEventListener("click", closeRvSlipModal);
+      if (rvSlipModalEl) {
+        rvSlipModalEl.addEventListener("click", (e) => {
+          if (e.target === rvSlipModalEl) closeRvSlipModal();
+        });
+      }
+      if (printRvBtn) {
+        printRvBtn.addEventListener("click", () => {
+          const rv = receiptVouchers.find((x) => x.id === activeRvSlipId);
+          const origTitle = document.title;
+          if (rv && rv.receiptNo) {
+            document.title = `Receipt_Voucher_${String(rv.receiptNo).replace(/[^\w\-]+/g, "_")}`;
+          }
+          window.print();
+          document.title = origTitle;
+        });
+      }
+      if (rvSlipApproveBtn) {
+        rvSlipApproveBtn.addEventListener("click", () => {
+          if (activeRvSlipId) approveReceiptVoucher(activeRvSlipId);
+        });
+      }
+      if (rvSlipEditBtn) {
+        rvSlipEditBtn.addEventListener("click", () => {
+          if (activeRvSlipId) {
+            const editId = activeRvSlipId;
+            closeRvSlipModal();
+            openRvEditModal(editId);
+          }
+        });
+      }
+      if (rvSlipWaBtn) {
+        rvSlipWaBtn.addEventListener("click", () => {
+          const rv = receiptVouchers.find((x) => x.id === activeRvSlipId);
+          if (!rv) return;
+          const amtStr = (Number(rv.amount) || 0).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+          const text = [
+            "*NORTH STAR TECHNICAL SERVICES LLC*",
+            `Official Receipt Voucher: *${rv.receiptNo || rv.id}* (${rv.date || "—"})`,
+            `Received With Thanks From: *${rv.receivedFrom || "—"}*`,
+            `Amount Received: *OMR ${amtStr}*`,
+            `(${amountToWordsOMR(rv.amount || 0)})`,
+            `Payment Mode: ${rv.mode || "Cash"}${rv.refNo ? ` • Ref: ${rv.refNo}` : ""}${rv.bank ? ` • Bank: ${rv.bank}` : ""}`,
+            rv.project ? `Project / Ref: ${rv.project}` : "",
+            `Being: ${rv.being || "—"}`
+          ].filter(Boolean).join("\n");
+          window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+        });
+      }
 
       checkAuth();
     });
