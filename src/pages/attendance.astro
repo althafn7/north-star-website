@@ -1351,7 +1351,7 @@ import "../styles/global.css";
               <div>
                 <span class="font-bold uppercase tracking-wider text-sky-300">Client Billing Rates (OMR / Hour)</span>
                 <p class="text-[10.5px] text-white/55 mt-0.5">
-                  Permanent staff use separate <strong class="text-white/85">Normal Rate</strong> &amp; <strong class="text-amber-300">OT Rate</strong>. Temporary workers bill <strong class="text-purple-300">Total Hours × Single Hourly Rate</strong>. Saved automatically.
+                  Set separate <strong class="text-white/85">Normal Rate/hr</strong> &amp; <strong class="text-amber-300">OT Rate/hr</strong> for every employee billed to the client (Permanent &amp; Temporary). Saved automatically.
                 </p>
               </div>
               <button
@@ -3922,19 +3922,8 @@ import "../styles/global.css";
       }
 
       function getEmpClientRates(emp) {
-        const isTemp = isTempEmp(emp);
         const rec = cbtRatesMap[emp.id] || {};
-        if (isTemp) {
-          return {
-            isTemp: true,
-            flatRate: Number(rec.flatRate) || 0,
-            normRate: 0,
-            otRate: 0
-          };
-        }
         return {
-          isTemp: false,
-          flatRate: 0,
           normRate: Number(rec.normRate) || 0,
           otRate: Number(rec.otRate) || 0
         };
@@ -3947,23 +3936,28 @@ import "../styles/global.css";
         const isTemp = isTempEmp(resolvedEmp);
         const savedDays = empMonth.days || null;
 
-        if (isTemp) {
-          const total = getCombinedEmpDayHours(emp, dtObj);
-          return { isTemp: true, norm: 0, ot: 0, total };
-        }
-
         if (savedDays && savedDays[dtObj.d] !== undefined) {
           const norm = (savedDays[dtObj.d].normal !== undefined && savedDays[dtObj.d].normal !== "" && Number(savedDays[dtObj.d].normal) >= 0)
             ? Number(savedDays[dtObj.d].normal)
-            : 8;
+            : (isTemp ? 0 : 8);
           const ot = (savedDays[dtObj.d].ot !== undefined && savedDays[dtObj.d].ot !== "" && Number(savedDays[dtObj.d].ot) >= 0)
             ? Number(savedDays[dtObj.d].ot)
             : 0;
-          return { isTemp: false, norm, ot, total: norm + ot };
+          return { norm, ot, total: norm + ot };
+        }
+
+        if (isTemp) {
+          if (resolvedEmp.period && resolvedEmp.period !== pKey) return { norm: 0, ot: 0, total: 0 };
+          if (dtObj.d === 1) {
+            const legacyNorm = empMonth.normalHours !== undefined ? Number(empMonth.normalHours) : (empMonth.totalHours !== undefined ? Number(empMonth.totalHours) : 0);
+            const legacyOt = Number(empMonth.otHours) || 0;
+            return { norm: legacyNorm || 0, ot: legacyOt, total: (legacyNorm || 0) + legacyOt };
+          }
+          return { norm: 0, ot: 0, total: 0 };
         }
 
         const ot = (dtObj.d === 1 && empMonth.otHours !== undefined) ? (Number(empMonth.otHours) || 0) : 0;
-        return { isTemp: false, norm: 8, ot, total: 8 + ot };
+        return { norm: 8, ot, total: 8 + ot };
       }
 
       function syncCbtPricesUI() {
@@ -3984,37 +3978,11 @@ import "../styles/global.css";
           const tradeText = (emp.designation || (isTemp ? "TEMP HELPER" : "STAFF")).toUpperCase();
           const r = getEmpClientRates(emp);
 
-          if (isTemp) {
-            return `
-              <div class="rounded border border-purple-500/30 bg-[#161920] p-2.5">
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <span class="font-bold text-white truncate">${escapeAttHtml(emp.name || emp.empNum || "—")}</span>
-                  <span class="rounded bg-purple-500/20 border border-purple-500/40 px-1.5 py-0.5 text-[9.5px] font-bold text-purple-300 shrink-0">TEMP • Total Hrs Only</span>
-                </div>
-                <div class="text-[10px] text-white/50 mb-1.5">${escapeAttHtml(tradeText)}</div>
-                <div class="flex items-center gap-1.5">
-                  <label class="text-[10px] text-white/65 shrink-0">Hourly Rate (OMR):</label>
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="0"
-                    value="${r.flatRate ? r.flatRate.toFixed(3) : ""}"
-                    placeholder="0.000"
-                    data-cbt-rate-emp="${escapeAttHtml(emp.id)}"
-                    data-cbt-rate-field="flatRate"
-                    class="cbt-rate-input w-24 border border-purple-500/40 bg-[#0b0d11] px-2 py-1 font-mono text-xs font-bold text-purple-200 focus:border-purple-400 focus:outline-none"
-                  />
-                  <button type="button" data-cbt-apply-trade="${escapeAttHtml(emp.id)}" class="ml-auto rounded border border-white/15 px-1.5 py-1 text-[9.5px] text-white/65 hover:border-sky-400 hover:text-sky-300" title="Apply this rate to all same trade">All ${escapeAttHtml(tradeText.slice(0, 10))}</button>
-                </div>
-              </div>
-            `;
-          }
-
           return `
-            <div class="rounded border border-white/10 bg-[#161920] p-2.5">
+            <div class="rounded border ${isTemp ? "border-purple-500/30" : "border-white/10"} bg-[#161920] p-2.5">
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <span class="font-bold text-white truncate">${escapeAttHtml(emp.name || emp.empNum || "—")}</span>
-                <span class="rounded bg-sky-500/15 border border-sky-500/30 px-1.5 py-0.5 text-[9.5px] font-semibold text-sky-300 shrink-0">${escapeAttHtml(tradeText)}</span>
+                <span class="rounded ${isTemp ? "bg-purple-500/20 border-purple-500/40 text-purple-300" : "bg-sky-500/15 border-sky-500/30 text-sky-300"} border px-1.5 py-0.5 text-[9.5px] font-semibold shrink-0">${escapeAttHtml(tradeText)}</span>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
                 <div>
@@ -4082,12 +4050,9 @@ import "../styles/global.css";
 
         const dayNormTotals = new Array(dates.length).fill(0);
         const dayOtTotals = new Array(dates.length).fill(0);
-        const dayTempTotals = new Array(dates.length).fill(0);
         let grandNormHrs = 0;
         let grandOtHrs = 0;
-        let grandTempHrs = 0;
         let grandBillableOmr = 0;
-        let hasAnyTemp = false;
 
         const headerColsHtml = dates.map((dt) => {
           const fridayClass = dt.isFriday ? "bg-slate-300/80" : "";
@@ -4099,46 +4064,9 @@ import "../styles/global.css";
 
         const rowsHtml = activeCbtEmployees.map((emp, rowIdx) => {
           const isTemp = isTempEmp(emp);
-          if (isTemp) hasAnyTemp = true;
           const tradeText = (emp.designation || (isTemp ? "TEMP HELPER" : "STAFF")).toUpperCase();
           const rates = getEmpClientRates(emp);
           const rowBg = rowIdx % 2 === 1 ? "bg-gray-50/60" : "bg-white";
-
-          if (isTemp) {
-            let empTotal = 0;
-            const tCells = dates.map((dt, colIdx) => {
-              const split = getBillingEmpDaySplit(emp, dt);
-              empTotal += split.total;
-              dayTempTotals[colIdx] += split.total;
-              const friBg = dt.isFriday ? "bg-slate-100" : "bg-purple-50/50";
-              const val = split.total > 0 ? String(split.total) : "x";
-              const st = split.total > 0 ? "font-bold text-black" : "text-gray-400";
-              return `<td class="border border-black px-0.5 py-1 text-center font-mono ${friBg} ${st}">${val}</td>`;
-            }).join("");
-
-            grandTempHrs += empTotal;
-            const billAmt = empTotal * rates.flatRate;
-            grandBillableOmr += billAmt;
-
-            const priceCells = cbtShowPrices
-              ? `
-                <td class="border border-black px-1.5 py-1 text-right font-mono text-gray-800 whitespace-nowrap">${rates.flatRate.toFixed(3)} /h</td>
-                <td class="border border-black px-1.5 py-1 text-right font-mono font-extrabold bg-emerald-50 text-emerald-900 whitespace-nowrap">${billAmt.toFixed(3)}</td>
-              `
-              : "";
-
-            return `
-              <tr class="${rowBg} border-b-[1.5px] border-b-black">
-                <td class="border border-black px-1.5 py-1 font-bold text-black uppercase whitespace-nowrap">${escapeAttHtml(emp.name || emp.empNum || "—")}</td>
-                <td class="border border-black px-1.5 py-1 text-center font-semibold text-gray-800 uppercase whitespace-nowrap">${escapeAttHtml(tradeText)}</td>
-                <td class="border border-black px-1 py-1 text-center text-[7px] font-bold bg-purple-100 text-purple-900 whitespace-nowrap">TEMP</td>
-                ${tCells}
-                <td class="border border-black px-1.5 py-1 text-right font-mono font-bold bg-purple-50 whitespace-nowrap">${empTotal}h</td>
-                <td class="border border-black px-1.5 py-1 text-right font-mono font-extrabold bg-slate-100 whitespace-nowrap">${empTotal}h</td>
-                ${priceCells}
-              </tr>
-            `;
-          }
 
           let empNorm = 0;
           let empOt = 0;
@@ -4192,12 +4120,10 @@ import "../styles/global.css";
           `;
         }).join("");
 
-        const grandTotalAllHrs = grandNormHrs + grandOtHrs + grandTempHrs;
-        const footerRowSpan = hasAnyTemp ? 3 : 2;
+        const grandTotalAllHrs = grandNormHrs + grandOtHrs;
 
         const footerNormCols = dayNormTotals.map((v) => `<td class="border border-black px-0.5 py-0.5 text-center font-mono font-bold">${v || "x"}</td>`).join("");
         const footerOtCols = dayOtTotals.map((v) => `<td class="border border-black px-0.5 py-0.5 text-center font-mono font-bold text-amber-800">${v || "-"}</td>`).join("");
-        const footerTempCols = dayTempTotals.map((v) => `<td class="border border-black px-0.5 py-0.5 text-center font-mono font-bold text-purple-900">${v || "x"}</td>`).join("");
 
         const priceHeaderHtml = cbtShowPrices
           ? `
@@ -4242,12 +4168,12 @@ import "../styles/global.css";
               </tbody>
               <tfoot class="font-bold border-t-2 border-black">
                 <tr class="bg-slate-100">
-                  <td colspan="2" rowspan="${footerRowSpan}" class="border border-black px-1.5 py-1 uppercase align-middle whitespace-nowrap">GRAND TOTAL (${activeCbtEmployees.length} Staff)</td>
+                  <td colspan="2" rowspan="2" class="border border-black px-1.5 py-1 uppercase align-middle whitespace-nowrap">GRAND TOTAL (${activeCbtEmployees.length} Staff)</td>
                   <td class="border border-black px-1 py-0.5 text-center text-[7px] bg-slate-200">NORM</td>
                   ${footerNormCols}
                   <td class="border border-black px-1.5 py-0.5 text-right font-mono whitespace-nowrap">${grandNormHrs}h</td>
-                  <td rowspan="${footerRowSpan}" class="border border-black px-1.5 py-1 text-right font-mono font-extrabold align-middle bg-slate-300 whitespace-nowrap">${grandTotalAllHrs}h</td>
-                  ${cbtShowPrices ? `<td class="border border-black px-1.5 py-0.5 text-center font-mono text-[7px] text-gray-600">OMR/h</td><td rowspan="${footerRowSpan}" class="border border-black px-1.5 py-1 text-right font-mono font-extrabold align-middle bg-emerald-200 text-emerald-950 whitespace-nowrap">${grandBillableOmr.toFixed(3)}</td>` : ""}
+                  <td rowspan="2" class="border border-black px-1.5 py-1 text-right font-mono font-extrabold align-middle bg-slate-300 whitespace-nowrap">${grandTotalAllHrs}h</td>
+                  ${cbtShowPrices ? `<td class="border border-black px-1.5 py-0.5 text-center font-mono text-[7px] text-gray-600">OMR/h</td><td rowspan="2" class="border border-black px-1.5 py-1 text-right font-mono font-extrabold align-middle bg-emerald-200 text-emerald-950 whitespace-nowrap">${grandBillableOmr.toFixed(3)}</td>` : ""}
                 </tr>
                 <tr class="bg-amber-50">
                   <td class="border border-black px-1 py-0.5 text-center text-[7px] bg-amber-100 text-amber-900">OT</td>
@@ -4255,14 +4181,6 @@ import "../styles/global.css";
                   <td class="border border-black px-1.5 py-0.5 text-right font-mono text-amber-800 whitespace-nowrap">${grandOtHrs}h</td>
                   ${cbtShowPrices ? `<td class="border border-black px-1.5 py-0.5 text-center font-mono text-[7px] text-amber-800">OMR/h</td>` : ""}
                 </tr>
-                ${hasAnyTemp ? `
-                <tr class="bg-purple-50">
-                  <td class="border border-black px-1 py-0.5 text-center text-[7px] bg-purple-100 text-purple-900">TEMP</td>
-                  ${footerTempCols}
-                  <td class="border border-black px-1.5 py-0.5 text-right font-mono text-purple-900 whitespace-nowrap">${grandTempHrs}h</td>
-                  ${cbtShowPrices ? `<td class="border border-black px-1.5 py-0.5 text-center font-mono text-[7px] text-purple-800">Flat/h</td>` : ""}
-                </tr>
-                ` : ""}
               </tfoot>
             </table>
 
@@ -4270,7 +4188,7 @@ import "../styles/global.css";
             <div class="mt-2.5 pt-2 border-t border-black/70 flex items-end justify-between gap-4">
               <div class="text-[9px] text-gray-700 space-y-0.5">
                 <p class="font-bold text-black uppercase tracking-wide">NORTH STAR TECHNICAL SERVICES LLC • C.R. No: 1081582</p>
-                <p class="text-gray-600 italic"><strong>NORM</strong> = Regular Hours • <strong>OT</strong> = Overtime Hours${hasAnyTemp ? " • <strong>TEMP</strong> = Total Billed Hours" : ""}. "x" indicates off / 0 hours logged.</p>
+                <p class="text-gray-600 italic"><strong>NORM</strong> = Regular Hours • <strong>OT</strong> = Overtime Hours. "x" indicates off / 0 hours logged.</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <div class="text-right mr-1">
@@ -4424,18 +4342,12 @@ import "../styles/global.css";
             const srcId = tradeBtn.getAttribute("data-cbt-apply-trade");
             const srcEmp = activeCbtEmployees.find((x) => x.id === srcId);
             if (!srcEmp) return;
-            const srcIsTemp = isTempEmp(srcEmp);
-            const srcTrade = (srcEmp.designation || (srcIsTemp ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
+            const srcTrade = (srcEmp.designation || (isTempEmp(srcEmp) ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
             const srcRates = getEmpClientRates(srcEmp);
             activeCbtEmployees.forEach((other) => {
-              const otherIsTemp = isTempEmp(other);
-              const otherTrade = (other.designation || (otherIsTemp ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
-              if (otherIsTemp === srcIsTemp && otherTrade === srcTrade) {
-                if (srcIsTemp) {
-                  cbtRatesMap[other.id] = { flatRate: srcRates.flatRate };
-                } else {
-                  cbtRatesMap[other.id] = { normRate: srcRates.normRate, otRate: srcRates.otRate };
-                }
+              const otherTrade = (other.designation || (isTempEmp(other) ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
+              if (otherTrade === srcTrade) {
+                cbtRatesMap[other.id] = { normRate: srcRates.normRate, otRate: srcRates.otRate };
               }
             });
             saveCbtRates();
@@ -4457,58 +4369,39 @@ import "../styles/global.css";
             const tradeText = (emp.designation || (isTemp ? "TEMP HELPER" : "STAFF")).toUpperCase();
             const rates = getEmpClientRates(emp);
 
-            if (isTemp) {
-              let empTot = 0;
-              const vals = activeCbtDates.map((dt) => {
-                const sp = getBillingEmpDaySplit(emp, dt);
-                empTot += sp.total;
-                return sp.total > 0 ? sp.total : "x";
-              });
-              const r = [
-                `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
-                `"${tradeText.replace(/"/g, '""')}"`,
-                `"TEMP (Total)"`,
-                ...vals.map(v => `"${v}"`),
-                `"${empTot}"`,
-                `"${empTot}"`
-              ];
-              if (cbtShowPrices) r.push(`"${rates.flatRate.toFixed(3)}"`, `"${(empTot * rates.flatRate).toFixed(3)}"`);
-              rows.push(r);
-            } else {
-              let empNorm = 0;
-              let empOt = 0;
-              const nVals = [];
-              const oVals = [];
-              activeCbtDates.forEach((dt) => {
-                const sp = getBillingEmpDaySplit(emp, dt);
-                empNorm += sp.norm;
-                empOt += sp.ot;
-                nVals.push(sp.norm > 0 ? sp.norm : "x");
-                oVals.push(sp.ot > 0 ? sp.ot : 0);
-              });
-              const billAmt = (empNorm * rates.normRate) + (empOt * rates.otRate);
-              const nRow = [
-                `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
-                `"${tradeText.replace(/"/g, '""')}"`,
-                `"NORM"`,
-                ...nVals.map(v => `"${v}"`),
-                `"${empNorm}"`,
-                `"${empNorm + empOt}"`
-              ];
-              const oRow = [
-                `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
-                `"${tradeText.replace(/"/g, '""')}"`,
-                `"OT"`,
-                ...oVals.map(v => `"${v}"`),
-                `"${empOt}"`,
-                `""`
-              ];
-              if (cbtShowPrices) {
-                nRow.push(`"${rates.normRate.toFixed(3)}"`, `"${billAmt.toFixed(3)}"`);
-                oRow.push(`"${rates.otRate.toFixed(3)}"`, `""`);
-              }
-              rows.push(nRow, oRow);
+            let empNorm = 0;
+            let empOt = 0;
+            const nVals = [];
+            const oVals = [];
+            activeCbtDates.forEach((dt) => {
+              const sp = getBillingEmpDaySplit(emp, dt);
+              empNorm += sp.norm;
+              empOt += sp.ot;
+              nVals.push(sp.norm > 0 ? sp.norm : "x");
+              oVals.push(sp.ot > 0 ? sp.ot : 0);
+            });
+            const billAmt = (empNorm * rates.normRate) + (empOt * rates.otRate);
+            const nRow = [
+              `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
+              `"${tradeText.replace(/"/g, '""')}"`,
+              `"NORM"`,
+              ...nVals.map(v => `"${v}"`),
+              `"${empNorm}"`,
+              `"${empNorm + empOt}"`
+            ];
+            const oRow = [
+              `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
+              `"${tradeText.replace(/"/g, '""')}"`,
+              `"OT"`,
+              ...oVals.map(v => `"${v}"`),
+              `"${empOt}"`,
+              `""`
+            ];
+            if (cbtShowPrices) {
+              nRow.push(`"${rates.normRate.toFixed(3)}"`, `"${billAmt.toFixed(3)}"`);
+              oRow.push(`"${rates.otRate.toFixed(3)}"`, `""`);
             }
+            rows.push(nRow, oRow);
           });
 
           const csvContent = "data:text/csv;charset=utf-8," + [baseHeader.join(","), ...rows.map(r => r.join(","))].join("\n");
