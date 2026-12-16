@@ -34,6 +34,15 @@ import "../styles/global.css";
       flex-direction: column;
       gap: 6.5px;
     }
+    .qi-input[type="number"]::-webkit-inner-spin-button,
+    .qi-input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .qi-input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
     .qpdf-header-card {
       border: 1px solid #CBD5E1;
       border-radius: 4px;
@@ -4727,8 +4736,8 @@ import "../styles/global.css";
           const wrapper = document.createElement("div");
           wrapper.className = "rounded border border-white/10 bg-[#0f1115] p-2 space-y-2";
           wrapper.innerHTML = `
-            <div class="grid grid-cols-12 gap-2 items-end">
-              <div class="col-span-12 sm:col-span-5">
+            <div class="grid grid-cols-12 sm:grid-cols-[minmax(0,1fr)_58px_72px_92px_112px_28px] gap-2 items-end">
+              <div class="col-span-12 sm:col-span-1">
                 <div class="flex items-center justify-between gap-1">
                   <label class="block text-[10px] font-semibold uppercase text-white/55">Item #${idx + 1} Title / Description</label>
                   <button type="button" data-toggle-specs="${idx}" class="btn-toggle-qi-specs text-[10px] font-semibold ${hasSpecsOpen ? "text-cyan-300" : "text-white/45 hover:text-cyan-300"}">
@@ -4737,21 +4746,21 @@ import "../styles/global.css";
                 </div>
                 <input type="text" data-field="description" data-index="${idx}" placeholder="e.g. Casing Pipe Assembly – 3 mm MS Plate" value="${escapeHtml(it.description || "")}" class="qi-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
               </div>
-              <div class="col-span-4 sm:col-span-1">
+              <div class="col-span-3 sm:col-span-1">
                 <label class="block text-[10px] font-semibold uppercase text-white/55">Qty</label>
                 <input type="number" step="0.01" min="0" data-field="qty" data-index="${idx}" value="${it.qty !== undefined && it.qty !== null ? it.qty : 1}" class="qi-input qi-qty mt-0.5 w-full border border-white/15 bg-[#161920] px-1.5 py-1.5 text-center text-xs font-mono text-white focus:border-amber-400 focus:outline-none" />
               </div>
-              <div class="col-span-4 sm:col-span-2">
+              <div class="col-span-3 sm:col-span-1">
                 <label class="block text-[10px] font-semibold uppercase text-white/55">Unit</label>
                 <input type="text" list="quote-unit-presets" data-field="unit" data-index="${idx}" placeholder="NOS / LS" value="${escapeHtml(it.unit || "LS")}" class="qi-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
               </div>
-              <div class="col-span-4 sm:col-span-2">
+              <div class="col-span-6 sm:col-span-1">
                 <label class="block text-[10px] font-semibold uppercase text-white/55">Unit Rate</label>
                 <input type="number" step="0.001" min="0" data-field="rate" data-index="${idx}" placeholder="0.000" value="${it.rate !== undefined && it.rate !== null ? it.rate : ""}" class="qi-input qi-rate mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-right text-xs font-mono text-white placeholder-white/30 focus:border-amber-400 focus:outline-none" />
               </div>
               <div class="col-span-10 sm:col-span-1">
                 <label class="block text-[10px] font-semibold uppercase text-amber-300">Amount</label>
-                <input type="number" step="0.001" min="0" data-field="amount" data-index="${idx}" placeholder="0.000" value="${it.amount !== undefined && it.amount !== null ? it.amount : ""}" class="qi-input qi-amount mt-0.5 w-full border border-amber-500/35 bg-[#161920] px-1.5 py-1.5 text-right text-xs font-mono font-bold text-amber-300 placeholder-white/30 focus:border-amber-400 focus:outline-none" />
+                <input type="number" step="0.001" min="0" data-field="amount" data-index="${idx}" placeholder="0.000" value="${it.amount !== undefined && it.amount !== null ? it.amount : ""}" class="qi-input qi-amount mt-0.5 w-full border border-amber-500/35 bg-[#161920] px-2 py-1.5 text-right text-xs font-mono font-bold text-amber-300 placeholder-white/30 focus:border-amber-400 focus:outline-none" />
               </div>
               <div class="col-span-2 sm:col-span-1 flex items-center justify-center pb-0.5">
                 <button type="button" data-remove-qi="${idx}" class="btn-remove-qi p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors" title="Remove Item">
