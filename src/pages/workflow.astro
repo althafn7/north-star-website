@@ -1738,6 +1738,27 @@ import "../styles/global.css";
           </div>
         </div>
 
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="cli-quote-terms" class="block text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">Default Quote Terms &amp; Conditions (One per line as <span class="font-mono text-white/80">Label: Details</span>)</label>
+            <button
+              type="button"
+              id="cli-load-default-terms-btn"
+              class="rounded border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-300 transition-colors hover:bg-cyan-500 hover:text-black"
+              title="Prefill standard NSTS quotation terms so you can customize them for this client"
+            >
+              Load Default Terms
+            </button>
+          </div>
+          <textarea
+            id="cli-quote-terms"
+            rows="4"
+            placeholder="Payment: 30 Days from invoice date.&#10;Taxes: Exclusive of 5% VAT.&#10;Validity: This quotation is valid for a period of 10 days from the date of submission.&#10;Logistics &amp; Manpower: NSTS will arrange food, accommodation, and transport for its employees."
+            class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none"
+          ></textarea>
+          <p class="mt-0.5 text-[10px] text-white/45">Auto-fills Terms &amp; Conditions whenever you create a quotation for this client. Leave blank to use standard NSTS terms.</p>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div class="flex flex-wrap items-center gap-2">
             <button
@@ -4688,6 +4709,13 @@ import "../styles/global.css";
       if (quoteItemsPanel) {
         quoteItemsPanel.classList.toggle("hidden", !hasItems);
       }
+      const quoteTermsInputEl = document.getElementById("form-quote-terms");
+      if (quoteTermsInputEl) {
+        quoteTermsInputEl.addEventListener("input", () => {
+          quoteTermsInputEl.dataset.autoSource = "manual";
+        });
+      }
+
       if (btnToggleMultiItems) {
         btnToggleMultiItems.classList.toggle("hidden", hasItems);
       }
@@ -4994,7 +5022,20 @@ import "../styles/global.css";
       setVal("form-quote-nsts-scope-items", Array.isArray(d.northStarScopeItems) ? d.northStarScopeItems.join("\n") : "");
       setVal("form-quote-client-scope-title", d.clientScopeTitle || "Client Scope");
       setVal("form-quote-client-scope-items", Array.isArray(d.clientScopeItems) ? d.clientScopeItems.join("\n") : "");
-      setVal("form-quote-terms", formatTermsLines(Array.isArray(d.terms) && d.terms.length > 0 ? d.terms : DEFAULT_QUOTE_TERMS_ARRAY));
+      const hasSavedDocTerms = Array.isArray(d.terms) && d.terms.length > 0;
+      const cliQuoteTermsArr = (!hasSavedDocTerms && matchedCli && matchedCli.quoteTerms)
+        ? (Array.isArray(matchedCli.quoteTerms) ? matchedCli.quoteTerms : parseTermsLines(matchedCli.quoteTerms))
+        : [];
+      const resolvedTermsArr = hasSavedDocTerms
+        ? d.terms
+        : (cliQuoteTermsArr.length > 0 ? cliQuoteTermsArr : DEFAULT_QUOTE_TERMS_ARRAY);
+      setVal("form-quote-terms", formatTermsLines(resolvedTermsArr));
+      const quoteTermsEl = document.getElementById("form-quote-terms");
+      if (quoteTermsEl) {
+        quoteTermsEl.dataset.autoSource = hasSavedDocTerms
+          ? "saved"
+          : (cliQuoteTermsArr.length > 0 ? "client" : "default");
+      }
       setVal("form-quote-closing", d.closingNote !== undefined ? d.closingNote : DEFAULT_QUOTE_CLOSING);
       setVal("form-quote-sig-person", d.companyPerson || "ALTHAF NIZAM");
       setVal("form-quote-sig-role", d.companyRole || "Operation Manager");
@@ -6463,6 +6504,13 @@ import "../styles/global.css";
       if (clientsFormSaveBtn) clientsFormSaveBtn.textContent = "Save Client";
     }
 
+    function getClientTermsFormatted(cli) {
+      if (!cli || !cli.quoteTerms) return "";
+      if (Array.isArray(cli.quoteTerms)) return formatTermsLines(cli.quoteTerms);
+      const raw = String(cli.quoteTerms).trim();
+      return raw ? formatTermsLines(parseTermsLines(raw)) : "";
+    }
+
     function renderClientsDirectory() {
       if (!clientsListTbody) return;
       const q = clientsSearchInput ? clientsSearchInput.value.trim().toLowerCase() : "";
@@ -6489,6 +6537,7 @@ import "../styles/global.css";
           r.clientId === c.id || normalizeClientKey(r.client) === normalizeClientKey(c.shortName)
         ).length;
         const contactParts = [c.attention, c.phone, c.email].filter(Boolean).map(escapeClientHtml);
+        const customTermsCount = c.quoteTerms ? (Array.isArray(c.quoteTerms) ? c.quoteTerms.length : parseTermsLines(c.quoteTerms).length) : 0;
         return `
           <tr class="hover:bg-white/[0.03] transition-colors">
             <td class="px-3 py-2.5 font-bold text-cyan-300 align-top whitespace-nowrap">${escapeClientHtml(c.shortName)}</td>
@@ -6501,7 +6550,12 @@ import "../styles/global.css";
             </td>
             <td class="px-3 py-2.5 align-top text-[10.5px] text-white/75">
               <div>${contactParts.length > 0 ? contactParts.join(" &bull; ") : "<span class='text-white/30'>No contact info</span>"}</div>
-              ${c.paymentTerms ? `<div class="mt-0.5 text-emerald-300/80 font-medium">Terms: ${escapeClientHtml(c.paymentTerms)}</div>` : ""}
+              ${(c.paymentTerms || customTermsCount > 0) ? `
+                <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                  ${c.paymentTerms ? `<span class="text-emerald-300/80 font-medium">Terms: ${escapeClientHtml(c.paymentTerms)}</span>` : ""}
+                  ${customTermsCount > 0 ? `<span class="rounded bg-cyan-500/15 border border-cyan-500/30 px-1.5 py-0.2 text-[9.5px] font-semibold text-cyan-300">${customTermsCount} Quote Term${customTermsCount === 1 ? "" : "s"}</span>` : ""}
+                </div>
+              ` : ""}
             </td>
             <td class="px-3 py-2.5 align-top text-center">
               <span class="rounded bg-white/10 px-2 py-0.5 font-mono text-[10.5px] text-white/80">${jobCount}</span>
@@ -6558,6 +6612,8 @@ import "../styles/global.css";
       document.getElementById("cli-email").value = cli.email || "";
       document.getElementById("cli-address").value = cli.address || "";
       document.getElementById("cli-payment-terms").value = cli.paymentTerms || "";
+      const cliQuoteTermsEl = document.getElementById("cli-quote-terms");
+      if (cliQuoteTermsEl) cliQuoteTermsEl.value = getClientTermsFormatted(cli);
       if (clientFormHeading) clientFormHeading.textContent = `Editing Client: ${cli.shortName}`;
       if (clientsFormSaveBtn) clientsFormSaveBtn.textContent = "Update Client";
       clientsModal?.querySelector("div")?.scrollTo({ top: 0, behavior: "smooth" });
@@ -6580,6 +6636,16 @@ import "../styles/global.css";
       });
     }
     if (clientsFormResetBtn) clientsFormResetBtn.addEventListener("click", () => resetClientForm(""));
+    const cliLoadDefaultTermsBtn = document.getElementById("cli-load-default-terms-btn");
+    if (cliLoadDefaultTermsBtn) {
+      cliLoadDefaultTermsBtn.addEventListener("click", () => {
+        const el = document.getElementById("cli-quote-terms");
+        if (!el) return;
+        if (el.value.trim() && !confirm("Replace existing text in Quote Terms with default NSTS terms?")) return;
+        el.value = formatTermsLines(DEFAULT_QUOTE_TERMS_ARRAY);
+        el.focus();
+      });
+    }
     if (clientsSearchInput) clientsSearchInput.addEventListener("input", renderClientsDirectory);
 
     if (clientDirectoryForm) {
@@ -6599,7 +6665,8 @@ import "../styles/global.css";
           phone: document.getElementById("cli-phone").value.trim(),
           email: document.getElementById("cli-email").value.trim(),
           address: document.getElementById("cli-address").value.trim(),
-          paymentTerms: document.getElementById("cli-payment-terms").value.trim()
+          paymentTerms: document.getElementById("cli-payment-terms").value.trim(),
+          quoteTerms: (document.getElementById("cli-quote-terms")?.value || "").trim()
         };
 
         if (id) {
@@ -6626,6 +6693,7 @@ import "../styles/global.css";
           if (formClientIdInput) formClientIdInput.value = payload.id;
           populateRecordClientDropdown(payload.id);
           updateRecordClientPreview(payload);
+          applySavedClientToQuoteFields(payload, true);
         }
         resetClientForm("");
       });
@@ -6675,7 +6743,7 @@ import "../styles/global.css";
       });
     }
 
-    function applySavedClientToQuoteFields(cli) {
+    function applySavedClientToQuoteFields(cli, forceTerms = false) {
       if (!cli) return;
       const attEl = document.getElementById("form-quote-attention");
       const addrEl = document.getElementById("form-quote-client-address");
@@ -6684,6 +6752,22 @@ import "../styles/global.css";
       if (addrEl && !addrEl.value.trim() && cli.address) addrEl.value = cli.address;
       const cStr = [cli.phone, cli.email].filter(Boolean).join(" | ");
       if (contactEl && !contactEl.value.trim() && cStr) contactEl.value = cStr;
+
+      const termsEl = document.getElementById("form-quote-terms");
+      if (termsEl) {
+        const autoSrc = termsEl.dataset.autoSource || "default";
+        const canReplace = forceTerms || autoSrc === "default" || autoSrc === "client" || !termsEl.value.trim();
+        if (canReplace) {
+          const cliTermsText = getClientTermsFormatted(cli);
+          if (cliTermsText) {
+            termsEl.value = cliTermsText;
+            termsEl.dataset.autoSource = "client";
+          } else if (autoSrc === "client") {
+            termsEl.value = formatTermsLines(DEFAULT_QUOTE_TERMS_ARRAY);
+            termsEl.dataset.autoSource = "default";
+          }
+        }
+      }
     }
 
     if (formSavedClientSelect) {
@@ -6854,7 +6938,12 @@ import "../styles/global.css";
         scopes.push({ title: qd.clientScopeTitle || "Client Scope", items: qd.clientScopeItems });
       }
 
-      const terms = Array.isArray(qd.terms) && qd.terms.length > 0 ? qd.terms : DEFAULT_QUOTE_TERMS_ARRAY;
+      const cliTermsFallback = (matchedCli && matchedCli.quoteTerms)
+        ? (Array.isArray(matchedCli.quoteTerms) ? matchedCli.quoteTerms : parseTermsLines(matchedCli.quoteTerms))
+        : [];
+      const terms = (Array.isArray(qd.terms) && qd.terms.length > 0)
+        ? qd.terms
+        : (cliTermsFallback.length > 0 ? cliTermsFallback : DEFAULT_QUOTE_TERMS_ARRAY);
 
       return {
         matchedCli,
