@@ -103,6 +103,7 @@ import "../styles/global.css";
         #payslip-modal.hidden,
         #attendance-list-modal.hidden,
         #combined-timesheet-modal.hidden,
+        #client-billing-modal.hidden,
         .no-print,
         header,
         footer {
@@ -112,7 +113,8 @@ import "../styles/global.css";
         /* 2. Un-fix active printable modal so it flows as a normal top-level document */
         #payslip-modal:not(.hidden),
         #attendance-list-modal:not(.hidden),
-        #combined-timesheet-modal:not(.hidden) {
+        #combined-timesheet-modal:not(.hidden),
+        #client-billing-modal:not(.hidden) {
           display: block !important;
           position: static !important;
           inset: auto !important;
@@ -129,12 +131,17 @@ import "../styles/global.css";
           backdrop-filter: none !important;
           -webkit-backdrop-filter: none !important;
           z-index: auto !important;
+        }
+
+        #combined-timesheet-modal:not(.hidden),
+        #client-billing-modal:not(.hidden) {
           page: combinedLandscape;
         }
 
         #payslip-modal:not(.hidden) > div,
         #attendance-list-modal:not(.hidden) > div,
-        #combined-timesheet-modal:not(.hidden) > div {
+        #combined-timesheet-modal:not(.hidden) > div,
+        #client-billing-modal:not(.hidden) > div {
           display: block !important;
           position: static !important;
           width: 100% !important;
@@ -316,8 +323,9 @@ import "../styles/global.css";
           display: inline-block !important;
         }
 
-        /* 5. Printable Single-Page Combined Timesheet Matrix Formatting (Always A4 Landscape) */
-        #printable-combined-timesheet {
+        /* 5. Printable Single-Page Combined & Client Billing Matrix Formatting (Always A4 Landscape) */
+        #printable-combined-timesheet,
+        #printable-client-billing {
           display: block !important;
           width: 100% !important;
           max-width: none !important;
@@ -331,7 +339,8 @@ import "../styles/global.css";
           box-shadow: none !important;
         }
 
-        #cts-print-sheet {
+        #cts-print-sheet,
+        #cbt-print-sheet {
           display: block !important;
           width: fit-content !important;
           min-width: 100% !important;
@@ -347,14 +356,19 @@ import "../styles/global.css";
           break-inside: avoid !important;
         }
 
-        #printable-combined-timesheet * {
+        #printable-combined-timesheet *,
+        #printable-client-billing * {
           visibility: visible !important;
-          color: #000000 !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
         }
 
-        #printable-combined-timesheet table {
+        #printable-combined-timesheet * {
+          color: #000000 !important;
+        }
+
+        #printable-combined-timesheet table,
+        #printable-client-billing table {
           width: 100% !important;
           border-collapse: collapse !important;
           border: 1.5px solid #000000 !important;
@@ -362,7 +376,9 @@ import "../styles/global.css";
         }
 
         #printable-combined-timesheet th,
-        #printable-combined-timesheet td {
+        #printable-combined-timesheet td,
+        #printable-client-billing th,
+        #printable-client-billing td {
           border: 1px solid #000000 !important;
           padding: 2px 3px !important;
           font-size: 7.8px !important;
@@ -370,25 +386,31 @@ import "../styles/global.css";
         }
 
         #cts-print-sheet[data-compact="1"] th,
-        #cts-print-sheet[data-compact="1"] td {
+        #cts-print-sheet[data-compact="1"] td,
+        #cbt-print-sheet[data-compact="1"] th,
+        #cbt-print-sheet[data-compact="1"] td {
           padding: 1.5px 2px !important;
           font-size: 7px !important;
           line-height: 1.1 !important;
         }
 
         #printable-combined-timesheet thead,
-        #printable-combined-timesheet tfoot {
+        #printable-combined-timesheet tfoot,
+        #printable-client-billing thead,
+        #printable-client-billing tfoot {
           background-color: #f3f4f6 !important;
         }
 
-        #printable-combined-timesheet img.stamp-img {
+        #printable-combined-timesheet img.stamp-img,
+        #printable-client-billing img.stamp-img {
           height: 46px !important;
           width: 46px !important;
           object-fit: contain !important;
           display: inline-block !important;
         }
 
-        #printable-combined-timesheet img.signature-img {
+        #printable-combined-timesheet img.signature-img,
+        #printable-client-billing img.signature-img {
           height: 34px !important;
           width: auto !important;
           object-fit: contain !important;
@@ -633,6 +655,15 @@ import "../styles/global.css";
             >
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
               <span id="open-combined-timesheet-btn-text">Combined Timesheet</span>
+            </button>
+            <button
+              type="button"
+              id="open-client-billing-btn"
+              class="inline-flex items-center gap-1.5 rounded-sm border border-sky-500/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-300 shadow-xs transition-colors hover:bg-sky-500 hover:text-black"
+              title="Client Billing Combined Timesheet (Normal + OT split & optional billing rates)"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+              <span id="open-client-billing-btn-text">Client Billing (N+OT)</span>
             </button>
             <button
               type="button"
@@ -1235,6 +1266,115 @@ import "../styles/global.css";
       </div>
     </div>
 
+    <!-- ================= CLIENT BILLING COMBINED TIMESHEET (NORMAL + OT + OPTIONAL RATES) MODAL ================= -->
+    <div id="client-billing-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xs">
+      <div class="relative max-h-[95vh] w-full max-w-[96vw] overflow-y-auto border border-white/20 bg-[#161920] p-4 shadow-2xl sm:p-5">
+        <!-- Modal Controls (Hidden in print) -->
+        <div class="no-print flex flex-col gap-3 border-b border-white/10 pb-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Client Billing Matrix (Normal &amp; OT)</span>
+              <span id="cbt-count-badge" class="rounded bg-sky-500/20 px-2 py-0.5 font-mono text-[10.5px] font-bold text-sky-300 border border-sky-500/30">0 employees</span>
+              <span id="cbt-file-name-badge" class="hidden sm:inline-block font-mono text-[11px] text-white/50 bg-white/5 px-2 py-0.5 rounded border border-white/10" title="PDF File Name"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Show / Hide Prices Toggle -->
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-bold text-sky-200 transition-colors hover:bg-sky-500/20" title="Toggle billing rates & OMR amount columns ON or OFF in sheet & PDF">
+                <input type="checkbox" id="cbt-show-prices-toggle" class="h-3.5 w-3.5 accent-sky-400 cursor-pointer" />
+                <span>Show Prices (OMR)</span>
+              </label>
+              <button
+                type="button"
+                id="cbt-toggle-rates-panel-btn"
+                class="hidden inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/25"
+              >
+                <span>✎ Edit Client Rates</span>
+              </button>
+              <button
+                type="button"
+                id="export-cbt-csv-btn"
+                class="inline-flex items-center gap-1.5 border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:border-white/50 hover:bg-white/10"
+              >
+                <span>Export CSV / Excel</span>
+              </button>
+              <button
+                type="button"
+                id="print-cbt-btn"
+                class="inline-flex items-center gap-1.5 bg-sky-500 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow transition-colors hover:bg-sky-400"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print / Save PDF</span>
+              </button>
+              <button
+                type="button"
+                id="close-cbt-btn"
+                class="border border-white/20 px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:border-white/40 hover:text-white"
+              >
+                ✕ Close
+              </button>
+            </div>
+          </div>
+
+          <!-- Date Range, Client Ref & Presets -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded border border-white/10 bg-[#0f1115] px-3 py-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="cbt-from" class="text-[11px] font-semibold uppercase tracking-wider text-white/60">From:</label>
+              <input
+                type="date"
+                id="cbt-from"
+                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
+              />
+              <label for="cbt-to" class="text-[11px] font-semibold uppercase tracking-wider text-white/60 ml-1">To:</label>
+              <input
+                type="date"
+                id="cbt-to"
+                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
+              />
+              <input
+                type="text"
+                id="cbt-client-ref"
+                placeholder="Optional Client / Project header (e.g. Sohar Port Vessel)"
+                class="ml-1 w-64 max-w-full border border-white/20 bg-[#161920] px-2.5 py-1 text-xs text-white placeholder-white/40 focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-cbt-preset="full_month" class="cbt-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-sky-400/50 hover:text-sky-300">Full Month</button>
+              <button type="button" data-cbt-preset="first_half" class="cbt-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-sky-400/50 hover:text-sky-300">1st–15th</button>
+              <button type="button" data-cbt-preset="second_half" class="cbt-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-sky-400/50 hover:text-sky-300">16th–End</button>
+              <button type="button" data-cbt-preset="last_7" class="cbt-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-sky-400/50 hover:text-sky-300">Last 7 Days</button>
+            </div>
+          </div>
+
+          <!-- Client Hourly Rates Editor Panel (Visible only when Show Prices is ON) -->
+          <div id="cbt-rates-panel" class="hidden rounded border border-sky-500/30 bg-[#0f1115] p-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 mb-2.5">
+              <div>
+                <span class="font-bold uppercase tracking-wider text-sky-300">Client Billing Rates (OMR / Hour)</span>
+                <p class="text-[10.5px] text-white/55 mt-0.5">
+                  Permanent staff use separate <strong class="text-white/85">Normal Rate</strong> &amp; <strong class="text-amber-300">OT Rate</strong>. Temporary workers bill <strong class="text-purple-300">Total Hours × Single Hourly Rate</strong>. Saved automatically.
+                </p>
+              </div>
+              <button
+                type="button"
+                id="cbt-rates-done-btn"
+                class="rounded border border-white/20 px-2.5 py-1 text-[11px] font-medium text-white/75 hover:border-white/40 hover:text-white"
+              >
+                Hide Rates Editor
+              </button>
+            </div>
+            <div id="cbt-rates-list" class="max-h-56 overflow-y-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 pr-1">
+              <!-- Dynamically populated per selected employee -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Printable Single-Page Client Billing Matrix Wrapper -->
+        <div id="printable-client-billing" class="mt-4 overflow-x-auto rounded-md border-2 border-black bg-white p-4 text-black shadow-lg">
+          <!-- Dynamically populated Client Billing Grid -->
+        </div>
+      </div>
+    </div>
+
     <!-- Client-Side Attendance Logic -->
     <script is:inline>
       const AUTH_KEY = "nsts_admin_auth";
@@ -1610,6 +1750,8 @@ import "../styles/global.css";
       const openAttendanceListBtnText = document.getElementById("open-attendance-list-btn-text");
       const openCombinedTimesheetBtn = document.getElementById("open-combined-timesheet-btn");
       const openCombinedTimesheetBtnText = document.getElementById("open-combined-timesheet-btn-text");
+      const openClientBillingBtn = document.getElementById("open-client-billing-btn");
+      const openClientBillingBtnText = document.getElementById("open-client-billing-btn-text");
       const combinedTimesheetModal = document.getElementById("combined-timesheet-modal");
       const closeCombinedTsBtn = document.getElementById("close-combined-ts-btn");
       const printCombinedTsBtn = document.getElementById("print-combined-ts-btn");
@@ -1637,6 +1779,11 @@ import "../styles/global.css";
           openCombinedTimesheetBtnText.textContent = totalSelected > 0
             ? `Combined Timesheet (${totalSelected})`
             : "Combined Timesheet";
+        }
+        if (openClientBillingBtnText) {
+          openClientBillingBtnText.textContent = totalSelected > 0
+            ? `Client Billing (${totalSelected})`
+            : "Client Billing (N+OT)";
         }
         if (clearEmpSelectionBtn) {
           if (totalSelected > 0) {
@@ -1702,6 +1849,14 @@ import "../styles/global.css";
         openCombinedTimesheetBtn.addEventListener("click", () => {
           if (typeof window._openCombinedTimesheet === "function") {
             window._openCombinedTimesheet(Array.from(selectedEmpIds));
+          }
+        });
+      }
+
+      if (openClientBillingBtn) {
+        openClientBillingBtn.addEventListener("click", () => {
+          if (typeof window._openClientBillingTimesheet === "function") {
+            window._openClientBillingTimesheet(Array.from(selectedEmpIds));
           }
         });
       }
@@ -3343,8 +3498,8 @@ import "../styles/global.css";
         }
       }
 
-      function updateCombinedPrintScale() {
-        const sheet = document.getElementById("cts-print-sheet");
+      function updateCombinedPrintScale(sheetId = "cts-print-sheet") {
+        const sheet = document.getElementById(sheetId);
         if (!sheet) return;
         const measurer = document.createElement("div");
         measurer.className = "cts-print-measure";
@@ -3711,12 +3866,673 @@ import "../styles/global.css";
       window.addEventListener("beforeprint", () => {
         if (combinedTimesheetModal && !combinedTimesheetModal.classList.contains("hidden")) {
           setCombinedPrintOrientation(true);
-          updateCombinedPrintScale();
+          updateCombinedPrintScale("cts-print-sheet");
+        }
+        const cbtModalCheck = document.getElementById("client-billing-modal");
+        if (cbtModalCheck && !cbtModalCheck.classList.contains("hidden")) {
+          setCombinedPrintOrientation(true);
+          updateCombinedPrintScale("cbt-print-sheet");
         }
       });
       if (combinedTimesheetModal) {
         combinedTimesheetModal.addEventListener("click", (e) => {
           if (e.target === combinedTimesheetModal) closeCombinedTimesheet();
+        });
+      }
+
+      // ================= Client Billing Combined Timesheet (Normal + OT + Optional Rates) =================
+      const CLIENT_RATES_STORAGE_KEY = "nsts_client_billing_rates_v1";
+      const CBT_SHOW_PRICES_KEY = "nsts_cbt_show_prices_v1";
+      const clientBillingModal = document.getElementById("client-billing-modal");
+      const closeCbtBtn = document.getElementById("close-cbt-btn");
+      const printCbtBtn = document.getElementById("print-cbt-btn");
+      const exportCbtCsvBtn = document.getElementById("export-cbt-csv-btn");
+      const cbtFromInput = document.getElementById("cbt-from");
+      const cbtToInput = document.getElementById("cbt-to");
+      const cbtClientRefInput = document.getElementById("cbt-client-ref");
+      const cbtCountBadge = document.getElementById("cbt-count-badge");
+      const cbtFileNameBadge = document.getElementById("cbt-file-name-badge");
+      const cbtShowPricesToggle = document.getElementById("cbt-show-prices-toggle");
+      const cbtToggleRatesPanelBtn = document.getElementById("cbt-toggle-rates-panel-btn");
+      const cbtRatesPanel = document.getElementById("cbt-rates-panel");
+      const cbtRatesDoneBtn = document.getElementById("cbt-rates-done-btn");
+      const cbtRatesList = document.getElementById("cbt-rates-list");
+      const printableClientBilling = document.getElementById("printable-client-billing");
+
+      let activeCbtEmployees = [];
+      let activeCbtDates = [];
+      let activeCbtFileName = "";
+      let cbtRatesMap = {};
+      let cbtShowPrices = true;
+      let cbtRatesPanelOpen = false;
+
+      try {
+        const savedRates = localStorage.getItem(CLIENT_RATES_STORAGE_KEY);
+        if (savedRates) cbtRatesMap = JSON.parse(savedRates) || {};
+        const savedShow = localStorage.getItem(CBT_SHOW_PRICES_KEY);
+        if (savedShow !== null) cbtShowPrices = savedShow === "true";
+      } catch (e) {}
+
+      if (cbtShowPricesToggle) cbtShowPricesToggle.checked = cbtShowPrices;
+
+      function saveCbtRates() {
+        try {
+          localStorage.setItem(CLIENT_RATES_STORAGE_KEY, JSON.stringify(cbtRatesMap));
+        } catch (e) {}
+      }
+
+      function getEmpClientRates(emp) {
+        const isTemp = isTempEmp(emp);
+        const rec = cbtRatesMap[emp.id] || {};
+        if (isTemp) {
+          return {
+            isTemp: true,
+            flatRate: Number(rec.flatRate) || 0,
+            normRate: 0,
+            otRate: 0
+          };
+        }
+        return {
+          isTemp: false,
+          flatRate: 0,
+          normRate: Number(rec.normRate) || 0,
+          otRate: Number(rec.otRate) || 0
+        };
+      }
+
+      function getBillingEmpDaySplit(emp, dtObj) {
+        const pKey = dtObj.periodKey;
+        const resolvedEmp = getCombinedEmpForPeriod(emp, pKey) || emp;
+        const empMonth = (monthlyData[pKey] && monthlyData[pKey][resolvedEmp.id]) || {};
+        const isTemp = isTempEmp(resolvedEmp);
+        const savedDays = empMonth.days || null;
+
+        if (isTemp) {
+          const total = getCombinedEmpDayHours(emp, dtObj);
+          return { isTemp: true, norm: 0, ot: 0, total };
+        }
+
+        if (savedDays && savedDays[dtObj.d] !== undefined) {
+          const norm = (savedDays[dtObj.d].normal !== undefined && savedDays[dtObj.d].normal !== "" && Number(savedDays[dtObj.d].normal) >= 0)
+            ? Number(savedDays[dtObj.d].normal)
+            : 8;
+          const ot = (savedDays[dtObj.d].ot !== undefined && savedDays[dtObj.d].ot !== "" && Number(savedDays[dtObj.d].ot) >= 0)
+            ? Number(savedDays[dtObj.d].ot)
+            : 0;
+          return { isTemp: false, norm, ot, total: norm + ot };
+        }
+
+        const ot = (dtObj.d === 1 && empMonth.otHours !== undefined) ? (Number(empMonth.otHours) || 0) : 0;
+        return { isTemp: false, norm: 8, ot, total: 8 + ot };
+      }
+
+      function syncCbtPricesUI() {
+        if (cbtShowPricesToggle) cbtShowPricesToggle.checked = cbtShowPrices;
+        if (cbtToggleRatesPanelBtn) {
+          cbtToggleRatesPanelBtn.classList.toggle("hidden", !cbtShowPrices);
+          cbtToggleRatesPanelBtn.classList.toggle("inline-flex", cbtShowPrices);
+        }
+        if (cbtRatesPanel) {
+          cbtRatesPanel.classList.toggle("hidden", !(cbtShowPrices && cbtRatesPanelOpen));
+        }
+      }
+
+      function renderCbtRatesEditor() {
+        if (!cbtRatesList) return;
+        cbtRatesList.innerHTML = activeCbtEmployees.map((emp) => {
+          const isTemp = isTempEmp(emp);
+          const tradeText = (emp.designation || (isTemp ? "TEMP HELPER" : "STAFF")).toUpperCase();
+          const r = getEmpClientRates(emp);
+
+          if (isTemp) {
+            return `
+              <div class="rounded border border-purple-500/30 bg-[#161920] p-2.5">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="font-bold text-white truncate">${escapeAttHtml(emp.name || emp.empNum || "—")}</span>
+                  <span class="rounded bg-purple-500/20 border border-purple-500/40 px-1.5 py-0.5 text-[9.5px] font-bold text-purple-300 shrink-0">TEMP • Total Hrs Only</span>
+                </div>
+                <div class="text-[10px] text-white/50 mb-1.5">${escapeAttHtml(tradeText)}</div>
+                <div class="flex items-center gap-1.5">
+                  <label class="text-[10px] text-white/65 shrink-0">Hourly Rate (OMR):</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    value="${r.flatRate ? r.flatRate.toFixed(3) : ""}"
+                    placeholder="0.000"
+                    data-cbt-rate-emp="${escapeAttHtml(emp.id)}"
+                    data-cbt-rate-field="flatRate"
+                    class="cbt-rate-input w-24 border border-purple-500/40 bg-[#0b0d11] px-2 py-1 font-mono text-xs font-bold text-purple-200 focus:border-purple-400 focus:outline-none"
+                  />
+                  <button type="button" data-cbt-apply-trade="${escapeAttHtml(emp.id)}" class="ml-auto rounded border border-white/15 px-1.5 py-1 text-[9.5px] text-white/65 hover:border-sky-400 hover:text-sky-300" title="Apply this rate to all same trade">All ${escapeAttHtml(tradeText.slice(0, 10))}</button>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="rounded border border-white/10 bg-[#161920] p-2.5">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="font-bold text-white truncate">${escapeAttHtml(emp.name || emp.empNum || "—")}</span>
+                <span class="rounded bg-sky-500/15 border border-sky-500/30 px-1.5 py-0.5 text-[9.5px] font-semibold text-sky-300 shrink-0">${escapeAttHtml(tradeText)}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div>
+                  <label class="block text-[9.5px] text-white/55">Normal Rate/hr</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    value="${r.normRate ? r.normRate.toFixed(3) : ""}"
+                    placeholder="0.000"
+                    data-cbt-rate-emp="${escapeAttHtml(emp.id)}"
+                    data-cbt-rate-field="normRate"
+                    class="cbt-rate-input mt-0.5 w-full border border-white/20 bg-[#0b0d11] px-2 py-1 font-mono text-xs font-bold text-white focus:border-sky-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[9.5px] text-amber-300/80">OT Rate/hr</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    value="${r.otRate ? r.otRate.toFixed(3) : ""}"
+                    placeholder="0.000"
+                    data-cbt-rate-emp="${escapeAttHtml(emp.id)}"
+                    data-cbt-rate-field="otRate"
+                    class="cbt-rate-input mt-0.5 w-full border border-amber-500/40 bg-[#0b0d11] px-2 py-1 font-mono text-xs font-bold text-amber-200 focus:border-amber-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div class="mt-1.5 flex items-center justify-end gap-1.5">
+                <button type="button" data-cbt-ot125="${escapeAttHtml(emp.id)}" class="rounded border border-amber-500/30 px-1.5 py-0.5 text-[9.5px] text-amber-300 hover:bg-amber-500/20" title="Set OT Rate = Normal Rate × 1.25">OT = 1.25×</button>
+                <button type="button" data-cbt-apply-trade="${escapeAttHtml(emp.id)}" class="rounded border border-white/15 px-1.5 py-0.5 text-[9.5px] text-white/65 hover:border-sky-400 hover:text-sky-300" title="Apply these rates to all employees with same Trade">Apply to Trade</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderClientBillingGrid() {
+        if (!printableClientBilling || activeCbtEmployees.length === 0) return;
+        const fromStr = cbtFromInput ? cbtFromInput.value : "";
+        const toStr = cbtToInput ? cbtToInput.value : "";
+        const dates = getCombinedDateList(fromStr, toStr);
+        activeCbtDates = dates;
+
+        if (dates.length === 0) {
+          printableClientBilling.innerHTML = `<div class="py-8 text-center text-xs font-semibold text-red-700">Please choose a valid From / To date range (To date must be on or after From date).</div>`;
+          return;
+        }
+
+        const startLabel = `${dates[0].labelDash}-${dates[0].y}`;
+        const endLabel = `${dates[dates.length - 1].labelDash}-${dates[dates.length - 1].y}`;
+        activeCbtFileName = `Client_Billing_Timesheet_${dates[0].labelDash}_to_${dates[dates.length - 1].labelDash}_${dates[dates.length - 1].y}`;
+        document.title = activeCbtFileName;
+
+        if (cbtCountBadge) {
+          cbtCountBadge.textContent = `${activeCbtEmployees.length} employee${activeCbtEmployees.length === 1 ? "" : "s"} • ${dates.length} day${dates.length === 1 ? "" : "s"}`;
+        }
+        if (cbtFileNameBadge) {
+          cbtFileNameBadge.textContent = `${activeCbtFileName}.pdf`;
+        }
+
+        const isCompact = dates.length > 16;
+        const clientRef = (cbtClientRefInput ? cbtClientRefInput.value : "").trim();
+
+        const dayNormTotals = new Array(dates.length).fill(0);
+        const dayOtTotals = new Array(dates.length).fill(0);
+        const dayTempTotals = new Array(dates.length).fill(0);
+        let grandNormHrs = 0;
+        let grandOtHrs = 0;
+        let grandTempHrs = 0;
+        let grandBillableOmr = 0;
+        let hasAnyTemp = false;
+
+        const headerColsHtml = dates.map((dt) => {
+          const fridayClass = dt.isFriday ? "bg-slate-300/80" : "";
+          if (isCompact) {
+            return `<th class="border border-black px-0.5 py-1 text-center font-bold leading-none ${fridayClass}" title="${dt.labelDash}-${dt.y}"><div>${dt.dayNumStr}</div><div class="text-[6.5px] font-medium text-gray-700">${dt.monthShort}</div></th>`;
+          }
+          return `<th class="border border-black px-1 py-1 text-center font-bold whitespace-nowrap ${fridayClass}">${dt.labelDash}</th>`;
+        }).join("");
+
+        const rowsHtml = activeCbtEmployees.map((emp, rowIdx) => {
+          const isTemp = isTempEmp(emp);
+          if (isTemp) hasAnyTemp = true;
+          const tradeText = (emp.designation || (isTemp ? "TEMP HELPER" : "STAFF")).toUpperCase();
+          const rates = getEmpClientRates(emp);
+          const rowBg = rowIdx % 2 === 1 ? "bg-gray-50/60" : "bg-white";
+
+          if (isTemp) {
+            let empTotal = 0;
+            const tCells = dates.map((dt, colIdx) => {
+              const split = getBillingEmpDaySplit(emp, dt);
+              empTotal += split.total;
+              dayTempTotals[colIdx] += split.total;
+              const friBg = dt.isFriday ? "bg-slate-100" : "bg-purple-50/50";
+              const val = split.total > 0 ? String(split.total) : "x";
+              const st = split.total > 0 ? "font-bold text-black" : "text-gray-400";
+              return `<td class="border border-black px-0.5 py-1 text-center font-mono ${friBg} ${st}">${val}</td>`;
+            }).join("");
+
+            grandTempHrs += empTotal;
+            const billAmt = empTotal * rates.flatRate;
+            grandBillableOmr += billAmt;
+
+            const priceCells = cbtShowPrices
+              ? `
+                <td class="border border-black px-1.5 py-1 text-right font-mono text-gray-800 whitespace-nowrap">${rates.flatRate.toFixed(3)} /h</td>
+                <td class="border border-black px-1.5 py-1 text-right font-mono font-extrabold bg-emerald-50 text-emerald-900 whitespace-nowrap">${billAmt.toFixed(3)}</td>
+              `
+              : "";
+
+            return `
+              <tr class="${rowBg} border-b-[1.5px] border-b-black">
+                <td class="border border-black px-1.5 py-1 font-bold text-black uppercase whitespace-nowrap">${escapeAttHtml(emp.name || emp.empNum || "—")}</td>
+                <td class="border border-black px-1.5 py-1 text-center font-semibold text-gray-800 uppercase whitespace-nowrap">${escapeAttHtml(tradeText)}</td>
+                <td class="border border-black px-1 py-1 text-center text-[7px] font-bold bg-purple-100 text-purple-900 whitespace-nowrap">TEMP</td>
+                ${tCells}
+                <td class="border border-black px-1.5 py-1 text-right font-mono font-bold bg-purple-50 whitespace-nowrap">${empTotal}h</td>
+                <td class="border border-black px-1.5 py-1 text-right font-mono font-extrabold bg-slate-100 whitespace-nowrap">${empTotal}h</td>
+                ${priceCells}
+              </tr>
+            `;
+          }
+
+          let empNorm = 0;
+          let empOt = 0;
+          const nCells = [];
+          const oCells = [];
+
+          dates.forEach((dt, colIdx) => {
+            const split = getBillingEmpDaySplit(emp, dt);
+            empNorm += split.norm;
+            empOt += split.ot;
+            dayNormTotals[colIdx] += split.norm;
+            dayOtTotals[colIdx] += split.ot;
+
+            const friBg = dt.isFriday ? "bg-slate-100" : "";
+            nCells.push(`<td class="border border-black px-0.5 py-0.5 text-center font-mono ${friBg} ${split.norm > 0 ? "font-semibold text-black" : "text-gray-400"}">${split.norm > 0 ? split.norm : "x"}</td>`);
+            oCells.push(`<td class="border border-black px-0.5 py-0.5 text-center font-mono ${dt.isFriday ? "bg-slate-100" : "bg-amber-50/70"} ${split.ot > 0 ? "font-bold text-amber-800" : "text-gray-300"}">${split.ot > 0 ? split.ot : "-"}</td>`);
+          });
+
+          const empTotal = empNorm + empOt;
+          grandNormHrs += empNorm;
+          grandOtHrs += empOt;
+          const billAmt = (empNorm * rates.normRate) + (empOt * rates.otRate);
+          grandBillableOmr += billAmt;
+
+          const normPriceCells = cbtShowPrices
+            ? `
+              <td class="border border-black px-1.5 py-0.5 text-right font-mono text-gray-800 whitespace-nowrap">${rates.normRate.toFixed(3)}</td>
+              <td rowspan="2" class="border border-black px-1.5 py-1 text-right font-mono font-extrabold align-middle bg-emerald-50 text-emerald-900 whitespace-nowrap border-b-[1.5px] border-b-black">${billAmt.toFixed(3)}</td>
+            `
+            : "";
+          const otPriceCell = cbtShowPrices
+            ? `<td class="border border-black px-1.5 py-0.5 text-right font-mono bg-amber-50/70 text-amber-900 whitespace-nowrap">${rates.otRate.toFixed(3)}</td>`
+            : "";
+
+          return `
+            <tr class="${rowBg}">
+              <td rowspan="2" class="border border-black px-1.5 py-1 font-bold text-black uppercase align-middle whitespace-nowrap border-b-[1.5px] border-b-black">${escapeAttHtml(emp.name || emp.empNum || "—")}</td>
+              <td rowspan="2" class="border border-black px-1.5 py-1 text-center font-semibold text-gray-800 uppercase align-middle whitespace-nowrap border-b-[1.5px] border-b-black">${escapeAttHtml(tradeText)}</td>
+              <td class="border border-black px-1 py-0.5 text-center text-[7px] font-bold bg-gray-100 whitespace-nowrap">NORM</td>
+              ${nCells.join("")}
+              <td class="border border-black px-1.5 py-0.5 text-right font-mono font-bold bg-slate-50 whitespace-nowrap">${empNorm}h</td>
+              <td rowspan="2" class="border border-black px-1.5 py-1 text-right font-mono font-extrabold align-middle bg-slate-100 whitespace-nowrap border-b-[1.5px] border-b-black">${empTotal}h</td>
+              ${normPriceCells}
+            </tr>
+            <tr class="border-b-[1.5px] border-b-black">
+              <td class="border border-black px-1 py-0.5 text-center text-[7px] font-bold bg-amber-100 text-amber-900 whitespace-nowrap">OT</td>
+              ${oCells.join("")}
+              <td class="border border-black px-1.5 py-0.5 text-right font-mono font-bold bg-amber-50 text-amber-800 whitespace-nowrap">${empOt}h</td>
+              ${otPriceCell}
+            </tr>
+          `;
+        }).join("");
+
+        const grandTotalAllHrs = grandNormHrs + grandOtHrs + grandTempHrs;
+        const footerRowSpan = hasAnyTemp ? 3 : 2;
+
+        const footerNormCols = dayNormTotals.map((v) => `<td class="border border-black px-0.5 py-0.5 text-center font-mono font-bold">${v || "x"}</td>`).join("");
+        const footerOtCols = dayOtTotals.map((v) => `<td class="border border-black px-0.5 py-0.5 text-center font-mono font-bold text-amber-800">${v || "-"}</td>`).join("");
+        const footerTempCols = dayTempTotals.map((v) => `<td class="border border-black px-0.5 py-0.5 text-center font-mono font-bold text-purple-900">${v || "x"}</td>`).join("");
+
+        const priceHeaderHtml = cbtShowPrices
+          ? `
+            <th class="border border-black px-1.5 py-1 text-center whitespace-nowrap bg-amber-100/80">RATE</th>
+            <th class="border border-black px-1.5 py-1 text-center whitespace-nowrap bg-emerald-100 text-emerald-900">BILLABLE<br/>(OMR)</th>
+          `
+          : "";
+
+        printableClientBilling.innerHTML = `
+          <div id="cbt-print-sheet" data-compact="${isCompact ? "1" : "0"}">
+            <!-- Header -->
+            <div class="flex items-center justify-between border-b-2 border-black pb-2 mb-2 gap-3">
+              <div class="flex items-center gap-2.5">
+                <img src="/logo.png" alt="North Star logo" class="h-8 w-auto object-contain" />
+                <div>
+                  <h4 class="font-extrabold text-[13px] tracking-wider uppercase text-black">NORTH STAR TECHNICAL SERVICES LLC</h4>
+                  <p class="text-[9.5px] font-bold uppercase tracking-widest text-sky-800">Client Billing Daily Timesheet — Normal &amp; Overtime Breakdown</p>
+                  ${clientRef ? `<p class="text-[9.5px] font-bold text-black mt-0.5">Client / Project: ${escapeAttHtml(clientRef)}</p>` : ""}
+                </div>
+              </div>
+              <div class="text-right font-mono text-[9.5px] leading-snug shrink-0">
+                <div class="font-bold text-black uppercase">${startLabel} to ${endLabel}</div>
+                <div class="text-gray-600">${activeCbtEmployees.length} Employee(s) • ${dates.length} Day(s)</div>
+              </div>
+            </div>
+
+            <!-- Billing Breakdown Table -->
+            <table class="w-full border-collapse border border-black text-left ${isCompact ? "text-[8.5px]" : "text-[10px]"}">
+              <thead class="bg-slate-200 font-bold uppercase">
+                <tr>
+                  <th class="border border-black px-1.5 py-1 text-left whitespace-nowrap">NAME</th>
+                  <th class="border border-black px-1.5 py-1 text-center whitespace-nowrap">TRADE</th>
+                  <th class="border border-black px-1 py-1 text-center whitespace-nowrap">TYPE</th>
+                  ${headerColsHtml}
+                  <th class="border border-black px-1.5 py-1 text-center whitespace-nowrap bg-slate-200">N / OT</th>
+                  <th class="border border-black px-1.5 py-1 text-center whitespace-nowrap bg-slate-300">TOTAL</th>
+                  ${priceHeaderHtml}
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+              <tfoot class="font-bold border-t-2 border-black">
+                <tr class="bg-slate-100">
+                  <td colspan="2" rowspan="${footerRowSpan}" class="border border-black px-1.5 py-1 uppercase align-middle whitespace-nowrap">GRAND TOTAL (${activeCbtEmployees.length} Staff)</td>
+                  <td class="border border-black px-1 py-0.5 text-center text-[7px] bg-slate-200">NORM</td>
+                  ${footerNormCols}
+                  <td class="border border-black px-1.5 py-0.5 text-right font-mono whitespace-nowrap">${grandNormHrs}h</td>
+                  <td rowspan="${footerRowSpan}" class="border border-black px-1.5 py-1 text-right font-mono font-extrabold align-middle bg-slate-300 whitespace-nowrap">${grandTotalAllHrs}h</td>
+                  ${cbtShowPrices ? `<td class="border border-black px-1.5 py-0.5 text-center font-mono text-[7px] text-gray-600">OMR/h</td><td rowspan="${footerRowSpan}" class="border border-black px-1.5 py-1 text-right font-mono font-extrabold align-middle bg-emerald-200 text-emerald-950 whitespace-nowrap">${grandBillableOmr.toFixed(3)}</td>` : ""}
+                </tr>
+                <tr class="bg-amber-50">
+                  <td class="border border-black px-1 py-0.5 text-center text-[7px] bg-amber-100 text-amber-900">OT</td>
+                  ${footerOtCols}
+                  <td class="border border-black px-1.5 py-0.5 text-right font-mono text-amber-800 whitespace-nowrap">${grandOtHrs}h</td>
+                  ${cbtShowPrices ? `<td class="border border-black px-1.5 py-0.5 text-center font-mono text-[7px] text-amber-800">OMR/h</td>` : ""}
+                </tr>
+                ${hasAnyTemp ? `
+                <tr class="bg-purple-50">
+                  <td class="border border-black px-1 py-0.5 text-center text-[7px] bg-purple-100 text-purple-900">TEMP</td>
+                  ${footerTempCols}
+                  <td class="border border-black px-1.5 py-0.5 text-right font-mono text-purple-900 whitespace-nowrap">${grandTempHrs}h</td>
+                  ${cbtShowPrices ? `<td class="border border-black px-1.5 py-0.5 text-center font-mono text-[7px] text-purple-800">Flat/h</td>` : ""}
+                </tr>
+                ` : ""}
+              </tfoot>
+            </table>
+
+            <!-- Footer -->
+            <div class="mt-2.5 pt-2 border-t border-black/70 flex items-end justify-between gap-4">
+              <div class="text-[9px] text-gray-700 space-y-0.5">
+                <p class="font-bold text-black uppercase tracking-wide">NORTH STAR TECHNICAL SERVICES LLC • C.R. No: 1081582</p>
+                <p class="text-gray-600 italic"><strong>NORM</strong> = Regular Hours • <strong>OT</strong> = Overtime Hours${hasAnyTemp ? " • <strong>TEMP</strong> = Total Billed Hours" : ""}. "x" indicates off / 0 hours logged.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right mr-1">
+                  <div class="text-[9px] font-bold uppercase tracking-wider text-black">Authorized Signatory</div>
+                  <div class="text-[8px] text-gray-600">Client Billing Verification</div>
+                </div>
+                <img src="/stamp-nsts.png" alt="North Star Company Stamp" class="stamp-img h-14 w-14 object-contain pointer-events-none select-none" />
+                <img src="/signature-althaf.png" alt="Authorized Signature" class="signature-img h-10 w-auto object-contain -ml-5 pointer-events-none select-none" />
+              </div>
+            </div>
+          </div>
+        `;
+        updateCombinedPrintScale("cbt-print-sheet");
+      }
+
+      function applyCbtPreset(presetName) {
+        const p = getPeriodDetails(selectedPeriod);
+        const lastDay = p.days;
+        let fromStr = formatYmd(p.year, p.month, 1);
+        let toStr = formatYmd(p.year, p.month, lastDay);
+
+        if (presetName === "first_half") {
+          fromStr = formatYmd(p.year, p.month, 1);
+          toStr = formatYmd(p.year, p.month, Math.min(15, lastDay));
+        } else if (presetName === "second_half") {
+          fromStr = formatYmd(p.year, p.month, Math.min(16, lastDay));
+          toStr = formatYmd(p.year, p.month, lastDay);
+        } else if (presetName === "last_7") {
+          const endDate = new Date();
+          const curYm = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}`;
+          const anchor = (curYm === p.periodStr)
+            ? endDate
+            : new Date(p.year, p.month - 1, lastDay);
+          const startDate = new Date(anchor);
+          startDate.setDate(anchor.getDate() - 6);
+          fromStr = formatYmd(startDate.getFullYear(), startDate.getMonth() + 1, startDate.getDate());
+          toStr = formatYmd(anchor.getFullYear(), anchor.getMonth() + 1, anchor.getDate());
+        }
+
+        if (cbtFromInput) cbtFromInput.value = fromStr;
+        if (cbtToInput) cbtToInput.value = toStr;
+        renderClientBillingGrid();
+      }
+
+      function closeClientBillingModal() {
+        if (!clientBillingModal) return;
+        clientBillingModal.classList.add("hidden");
+        clientBillingModal.classList.remove("flex");
+        setCombinedPrintOrientation(false);
+        document.title = DEFAULT_PORTAL_TITLE;
+      }
+
+      window._openClientBillingTimesheet = function(empIdsArray = null) {
+        let targetIds = Array.isArray(empIdsArray) && empIdsArray.length > 0
+          ? empIdsArray
+          : Array.from(selectedEmpIds);
+
+        if (targetIds.length === 0) {
+          if (lastVisibleFilteredEmployees.length === 0) {
+            alert("No employees match the current search/filter to generate a Client Billing Timesheet.");
+            return;
+          }
+          if (!confirm(`No individual employees are checked.\n\nGenerate Client Billing Timesheet (Normal + OT) for all ${lastVisibleFilteredEmployees.length} visible employee(s)?`)) {
+            return;
+          }
+          targetIds = lastVisibleFilteredEmployees.map((e) => e.id);
+        }
+
+        const targetSet = new Set(targetIds);
+        const visibleOrdered = lastVisibleFilteredEmployees.filter((e) => targetSet.has(e.id));
+        const visibleIdsSet = new Set(visibleOrdered.map((e) => e.id));
+        const remainingOrdered = employees.filter((e) => targetSet.has(e.id) && !visibleIdsSet.has(e.id));
+        activeCbtEmployees = [...visibleOrdered, ...remainingOrdered];
+
+        if (activeCbtEmployees.length === 0) {
+          alert("Selected employees were not found.");
+          return;
+        }
+
+        syncCbtPricesUI();
+        renderCbtRatesEditor();
+        applyCbtPreset("full_month");
+        setCombinedPrintOrientation(true);
+        if (clientBillingModal) {
+          clientBillingModal.classList.remove("hidden");
+          clientBillingModal.classList.add("flex");
+        }
+        updateCombinedPrintScale("cbt-print-sheet");
+      };
+
+      if (cbtFromInput) cbtFromInput.addEventListener("change", renderClientBillingGrid);
+      if (cbtToInput) cbtToInput.addEventListener("change", renderClientBillingGrid);
+      if (cbtClientRefInput) cbtClientRefInput.addEventListener("input", renderClientBillingGrid);
+
+      document.querySelectorAll(".cbt-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyCbtPreset(btn.getAttribute("data-cbt-preset"));
+        });
+      });
+
+      if (cbtShowPricesToggle) {
+        cbtShowPricesToggle.addEventListener("change", () => {
+          cbtShowPrices = !!cbtShowPricesToggle.checked;
+          try { localStorage.setItem(CBT_SHOW_PRICES_KEY, String(cbtShowPrices)); } catch (e) {}
+          syncCbtPricesUI();
+          renderClientBillingGrid();
+        });
+      }
+
+      if (cbtToggleRatesPanelBtn) {
+        cbtToggleRatesPanelBtn.addEventListener("click", () => {
+          cbtRatesPanelOpen = !cbtRatesPanelOpen;
+          syncCbtPricesUI();
+        });
+      }
+      if (cbtRatesDoneBtn) {
+        cbtRatesDoneBtn.addEventListener("click", () => {
+          cbtRatesPanelOpen = false;
+          syncCbtPricesUI();
+        });
+      }
+
+      if (cbtRatesList) {
+        cbtRatesList.addEventListener("input", (e) => {
+          const inp = e.target.closest(".cbt-rate-input");
+          if (!inp) return;
+          const empId = inp.getAttribute("data-cbt-rate-emp");
+          const field = inp.getAttribute("data-cbt-rate-field");
+          if (!empId || !field) return;
+          if (!cbtRatesMap[empId]) cbtRatesMap[empId] = {};
+          cbtRatesMap[empId][field] = Math.max(0, parseFloat(inp.value) || 0);
+          saveCbtRates();
+          renderClientBillingGrid();
+        });
+
+        cbtRatesList.addEventListener("click", (e) => {
+          const otBtn = e.target.closest("[data-cbt-ot125]");
+          if (otBtn) {
+            const empId = otBtn.getAttribute("data-cbt-ot125");
+            const cur = cbtRatesMap[empId] || {};
+            const normVal = Number(cur.normRate) || 0;
+            cbtRatesMap[empId] = { ...cur, otRate: Math.round(normVal * 1.25 * 1000) / 1000 };
+            saveCbtRates();
+            renderCbtRatesEditor();
+            renderClientBillingGrid();
+            return;
+          }
+
+          const tradeBtn = e.target.closest("[data-cbt-apply-trade]");
+          if (tradeBtn) {
+            const srcId = tradeBtn.getAttribute("data-cbt-apply-trade");
+            const srcEmp = activeCbtEmployees.find((x) => x.id === srcId);
+            if (!srcEmp) return;
+            const srcIsTemp = isTempEmp(srcEmp);
+            const srcTrade = (srcEmp.designation || (srcIsTemp ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
+            const srcRates = getEmpClientRates(srcEmp);
+            activeCbtEmployees.forEach((other) => {
+              const otherIsTemp = isTempEmp(other);
+              const otherTrade = (other.designation || (otherIsTemp ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
+              if (otherIsTemp === srcIsTemp && otherTrade === srcTrade) {
+                if (srcIsTemp) {
+                  cbtRatesMap[other.id] = { flatRate: srcRates.flatRate };
+                } else {
+                  cbtRatesMap[other.id] = { normRate: srcRates.normRate, otRate: srcRates.otRate };
+                }
+              }
+            });
+            saveCbtRates();
+            renderCbtRatesEditor();
+            renderClientBillingGrid();
+          }
+        });
+      }
+
+      if (exportCbtCsvBtn) {
+        exportCbtCsvBtn.addEventListener("click", () => {
+          if (activeCbtEmployees.length === 0 || activeCbtDates.length === 0) return;
+          const baseHeader = ["NAME", "DESIGNATION", "TYPE", ...activeCbtDates.map(dt => dt.labelDash), "SUBTOTAL HRS", "TOTAL HRS"];
+          if (cbtShowPrices) baseHeader.push("RATE (OMR/hr)", "BILLABLE (OMR)");
+          const rows = [];
+
+          activeCbtEmployees.forEach((emp) => {
+            const isTemp = isTempEmp(emp);
+            const tradeText = (emp.designation || (isTemp ? "TEMP HELPER" : "STAFF")).toUpperCase();
+            const rates = getEmpClientRates(emp);
+
+            if (isTemp) {
+              let empTot = 0;
+              const vals = activeCbtDates.map((dt) => {
+                const sp = getBillingEmpDaySplit(emp, dt);
+                empTot += sp.total;
+                return sp.total > 0 ? sp.total : "x";
+              });
+              const r = [
+                `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
+                `"${tradeText.replace(/"/g, '""')}"`,
+                `"TEMP (Total)"`,
+                ...vals.map(v => `"${v}"`),
+                `"${empTot}"`,
+                `"${empTot}"`
+              ];
+              if (cbtShowPrices) r.push(`"${rates.flatRate.toFixed(3)}"`, `"${(empTot * rates.flatRate).toFixed(3)}"`);
+              rows.push(r);
+            } else {
+              let empNorm = 0;
+              let empOt = 0;
+              const nVals = [];
+              const oVals = [];
+              activeCbtDates.forEach((dt) => {
+                const sp = getBillingEmpDaySplit(emp, dt);
+                empNorm += sp.norm;
+                empOt += sp.ot;
+                nVals.push(sp.norm > 0 ? sp.norm : "x");
+                oVals.push(sp.ot > 0 ? sp.ot : 0);
+              });
+              const billAmt = (empNorm * rates.normRate) + (empOt * rates.otRate);
+              const nRow = [
+                `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
+                `"${tradeText.replace(/"/g, '""')}"`,
+                `"NORM"`,
+                ...nVals.map(v => `"${v}"`),
+                `"${empNorm}"`,
+                `"${empNorm + empOt}"`
+              ];
+              const oRow = [
+                `"${String(emp.name || emp.empNum || "").replace(/"/g, '""')}"`,
+                `"${tradeText.replace(/"/g, '""')}"`,
+                `"OT"`,
+                ...oVals.map(v => `"${v}"`),
+                `"${empOt}"`,
+                `""`
+              ];
+              if (cbtShowPrices) {
+                nRow.push(`"${rates.normRate.toFixed(3)}"`, `"${billAmt.toFixed(3)}"`);
+                oRow.push(`"${rates.otRate.toFixed(3)}"`, `""`);
+              }
+              rows.push(nRow, oRow);
+            }
+          });
+
+          const csvContent = "data:text/csv;charset=utf-8," + [baseHeader.join(","), ...rows.map(r => r.join(","))].join("\n");
+          const link = document.createElement("a");
+          link.setAttribute("href", encodeURI(csvContent));
+          link.setAttribute("download", `${activeCbtFileName || "Client_Billing_Timesheet"}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        });
+      }
+
+      if (closeCbtBtn) closeCbtBtn.addEventListener("click", closeClientBillingModal);
+      if (printCbtBtn) {
+        printCbtBtn.addEventListener("click", () => {
+          setCombinedPrintOrientation(true);
+          updateCombinedPrintScale("cbt-print-sheet");
+          if (activeCbtFileName) document.title = activeCbtFileName;
+          window.print();
+        });
+      }
+      if (clientBillingModal) {
+        clientBillingModal.addEventListener("click", (e) => {
+          if (e.target === clientBillingModal) closeClientBillingModal();
         });
       }
 
@@ -3733,6 +4549,9 @@ import "../styles/global.css";
           }
           if (combinedTimesheetModal && !combinedTimesheetModal.classList.contains("hidden")) {
             closeCombinedTimesheet();
+          }
+          if (clientBillingModal && !clientBillingModal.classList.contains("hidden")) {
+            closeClientBillingModal();
           }
         }
       });
