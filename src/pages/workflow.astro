@@ -14,9 +14,10 @@ import "../styles/global.css";
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style is:global>
     /* Formal Quotation A4 Document Styles (matching NSTS Quotation Theme) */
-    #quote-pdf-sheet {
+    #quote-pdf-sheet,
+    #invoice-pdf-sheet {
       width: 210mm;
-      min-height: 296.5mm;
+      min-height: 294mm;
       padding: 8mm 12mm 7.5mm 12mm;
       display: flex;
       flex-direction: column;
@@ -26,7 +27,8 @@ import "../styles/global.css";
       font-family: "Segoe UI", Calibri, "Helvetica Neue", Arial, sans-serif;
       box-sizing: border-box;
     }
-    #quote-pdf-sheet * {
+    #quote-pdf-sheet *,
+    #invoice-pdf-sheet * {
       box-sizing: border-box;
     }
     .qpdf-top-stack {
@@ -448,6 +450,81 @@ import "../styles/global.css";
     }
     .qpdf-page-footer strong { color: #18181B; }
 
+    /* Tax Invoice Specific Layout Enhancements */
+    .ipdf-milestone-card {
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-left: 3.5px solid #B91C1C;
+      border-radius: 4px;
+      padding: 6px 10px;
+    }
+    .ipdf-milestone-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .ipdf-milestone-title {
+      font-size: 7.4pt;
+      font-weight: 800;
+      color: #B91C1C;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .ipdf-milestone-ref {
+      font-size: 7.3pt;
+      font-weight: 600;
+      color: #475569;
+    }
+    .ipdf-milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      border-top: 1px solid #E2E8F0;
+      padding-top: 5px;
+    }
+    .ipdf-ms-cell {
+      border-right: 1px solid #E2E8F0;
+      padding-right: 6px;
+    }
+    .ipdf-ms-cell:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+    .ipdf-ms-label {
+      font-size: 6.7pt;
+      color: #64748B;
+      font-weight: 600;
+      text-transform: uppercase;
+      margin-bottom: 1.5px;
+    }
+    .ipdf-ms-val {
+      font-size: 8.6pt;
+      font-weight: 800;
+      color: #0F172A;
+      font-variant-numeric: tabular-nums;
+    }
+    .ipdf-ms-val.paid { color: #166534; }
+    .ipdf-ms-val.accent { color: #B91C1C; }
+    .ipdf-ms-sub {
+      font-size: 6.8pt;
+      color: #64748B;
+      margin-top: 1px;
+    }
+    .ipdf-paid-row td {
+      background: #F0FDF4 !important;
+      color: #166534 !important;
+      font-weight: 800 !important;
+      font-size: 8pt !important;
+      border-top: 1.5px solid #BBF7D0 !important;
+    }
+    .ipdf-bottom-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
     @media print {
       @page {
         size: A4 portrait;
@@ -472,12 +549,16 @@ import "../styles/global.css";
       #record-modal,
       #docs-modal,
       #clients-modal,
+      #bank-settings-modal,
       #quote-pdf-modal.hidden,
       #quote-pdf-modal-toolbar,
+      #invoice-pdf-modal.hidden,
+      #invoice-pdf-modal-toolbar,
       .no-print {
         display: none !important;
       }
-      #quote-pdf-modal:not(.hidden) {
+      #quote-pdf-modal:not(.hidden),
+      #invoice-pdf-modal:not(.hidden) {
         display: block !important;
         position: static !important;
         inset: auto !important;
@@ -493,8 +574,8 @@ import "../styles/global.css";
         box-shadow: none !important;
         backdrop-filter: none !important;
       }
-      #quote-pdf-modal:not(.hidden) > div,
-      #quote-pdf-scroll-wrap {
+      #quote-pdf-scroll-wrap,
+      #invoice-pdf-scroll-wrap {
         display: block !important;
         width: 210mm !important;
         max-width: none !important;
@@ -506,9 +587,10 @@ import "../styles/global.css";
         border: none !important;
         box-shadow: none !important;
       }
-      #quote-pdf-sheet {
+      #quote-pdf-sheet,
+      #invoice-pdf-sheet {
         width: 210mm !important;
-        min-height: 296.5mm !important;
+        min-height: 294mm !important;
         margin: 0 !important;
         box-shadow: none !important;
       }
@@ -733,6 +815,16 @@ import "../styles/global.css";
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             <span class="hidden sm:inline">Clients</span>
             <span id="clients-count-badge" class="rounded bg-cyan-500/25 px-1.5 py-0.2 font-mono text-[10px] font-bold text-cyan-200">0</span>
+          </button>
+
+          <button
+            id="open-bank-settings-btn"
+            type="button"
+            title="Configure Company Bank Account / IBAN for Tax Invoices & Quotations"
+            class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-500 hover:text-black"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="10" width="18" height="11" rx="1"/><path d="M2 10l10-6 10 6"/><line x1="7" y1="14" x2="7" y2="17"/><line x1="12" y1="14" x2="12" y2="17"/><line x1="17" y1="14" x2="17" y2="17"/></svg>
+            <span class="hidden sm:inline">Bank Details</span>
           </button>
 
           <button
@@ -1054,6 +1146,14 @@ import "../styles/global.css";
           </button>
           <button
             type="button"
+            id="view-modal-inv-pdf-btn"
+            class="inline-flex items-center gap-1.5 rounded-xs border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold uppercase tracking-wider text-emerald-300 shadow-md transition-colors hover:bg-emerald-500 hover:text-black"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+            <span>Invoice PDF / Share</span>
+          </button>
+          <button
+            type="button"
             id="view-modal-edit-btn"
             class="inline-flex items-center gap-1.5 rounded-xs bg-flare px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow-md transition-colors hover:bg-red-700"
           >
@@ -1298,6 +1398,24 @@ import "../styles/global.css";
                 </div>
               </div>
 
+              <!-- Quick Bank Details Inclusion Bar (Directly Visible) -->
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-200 cursor-pointer">
+                  <input type="checkbox" id="form-quick-include-bank" class="accent-emerald-400" />
+                  <span>Include Bank Details on Quote / Invoice PDF</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <span id="form-quick-bank-preview" class="text-[11px] text-white/65 max-w-xs truncate">Using saved NSTS Bank Details</span>
+                  <button
+                    type="button"
+                    id="form-quick-edit-bank-btn"
+                    class="rounded border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10.5px] font-bold text-emerald-300 hover:bg-emerald-500 hover:text-black transition-colors"
+                  >
+                    🏦 Edit Bank Details
+                  </button>
+                </div>
+              </div>
+
               <!-- Collapsible Scopes, Intro, Terms, Discount, Bank & Signatory -->
               <div class="border-t border-white/10 pt-2">
                 <button
@@ -1476,14 +1594,40 @@ import "../styles/global.css";
                 <span class="text-xs font-bold uppercase tracking-wider text-white">Invoices / Part Billing</span>
                 <span class="block text-[11px] text-white/50">Add single or multiple milestone/part invoices for this PO</span>
               </div>
-              <button
-                type="button"
-                id="btn-add-invoice"
-                class="inline-flex items-center gap-1.5 rounded-sm border border-flare/50 bg-flare/10 px-2.5 py-1 text-xs font-semibold text-flare transition-colors hover:bg-flare hover:text-white"
-              >
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                <span>+ Add Invoice</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  id="btn-add-inv-full"
+                  title="Add a single 100% Full Tax Invoice for the entire PO / Quote value"
+                  class="inline-flex items-center gap-1 rounded-sm border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300 transition-colors hover:bg-emerald-500 hover:text-black"
+                >
+                  + Full 100%
+                </button>
+                <button
+                  type="button"
+                  id="btn-add-inv-50"
+                  title="Add a 50% Advance / Part Milestone Invoice"
+                  class="inline-flex items-center gap-1 rounded-sm border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+                >
+                  + 50% Advance
+                </button>
+                <button
+                  type="button"
+                  id="btn-add-inv-balance"
+                  title="Add remaining balance invoice against PO Total"
+                  class="inline-flex items-center gap-1 rounded-sm border border-cyan-500/45 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-300 transition-colors hover:bg-cyan-500 hover:text-black"
+                >
+                  + Balance
+                </button>
+                <button
+                  type="button"
+                  id="btn-add-invoice"
+                  class="inline-flex items-center gap-1.5 rounded-sm border border-flare/50 bg-flare/10 px-2.5 py-1 text-xs font-semibold text-flare transition-colors hover:bg-flare hover:text-white"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>+ Custom</span>
+                </button>
+              </div>
             </div>
 
             <!-- Dynamic Invoices Container -->
@@ -1870,6 +2014,132 @@ import "../styles/global.css";
     <div id="quote-pdf-scroll-wrap" class="flex-1 overflow-auto p-3 sm:p-6">
       <div id="quote-pdf-sheet" class="mx-auto shadow-2xl">
         <!-- Populated dynamically by buildQuotePdfHtml(r) -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Company Bank Details Settings Modal -->
+  <div id="bank-settings-modal" class="fixed inset-0 z-[72] hidden flex items-center justify-center bg-black/85 p-3 sm:p-5 backdrop-blur-sm">
+    <div class="w-full max-w-xl rounded-lg border border-white/15 bg-[#12151c] shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-white/10 bg-[#0b0d11] px-4 py-3">
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">Remittance &amp; PDF Settings</span>
+          <h3 class="font-display text-lg font-bold text-white">Company Bank Details</h3>
+        </div>
+        <button id="bank-settings-close-btn" type="button" class="rounded border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-semibold text-white/75 hover:bg-white/15">✕ Close</button>
+      </div>
+      <form id="bank-settings-form" class="p-4 sm:p-5 space-y-3.5">
+        <p class="text-xs text-white/60 leading-relaxed">
+          Configure your NSTS Oman bank account details once here. They are saved locally in your browser and automatically formatted into Tax Invoices (and Quotations when enabled).
+        </p>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="bank-cfg-name" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Bank Name</label>
+            <input type="text" id="bank-cfg-name" placeholder="e.g. Bank Muscat / Sohar International" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="bank-cfg-branch" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Branch</label>
+            <input type="text" id="bank-cfg-branch" placeholder="e.g. Sohar Branch, Oman" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="bank-cfg-ac-name" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Account Holder Name</label>
+            <input type="text" id="bank-cfg-ac-name" placeholder="NORTH STAR TECHNICAL SERVICES LLC" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="bank-cfg-ac-no" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Account Number</label>
+            <input type="text" id="bank-cfg-ac-no" placeholder="e.g. 03XX-XXXXXXXX-XX1" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="bank-cfg-iban" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">IBAN (Oman)</label>
+            <input type="text" id="bank-cfg-iban" placeholder="e.g. OMXX 0000 0000 XXXX XXXX XX" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="bank-cfg-swift" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">SWIFT Code / Payment Note (Optional)</label>
+            <input type="text" id="bank-cfg-swift" placeholder="e.g. BMUSOMRX | All bank transfers in OMR" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-4 rounded border border-white/10 bg-[#0b0d11]/70 px-3 py-2 text-xs text-white/80">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="bank-cfg-show-inv" checked class="accent-emerald-400" />
+            <span>Show by default on all Tax Invoices</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="bank-cfg-show-quote" class="accent-emerald-400" />
+            <span>Show by default on Quotations</span>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <button type="button" id="bank-cfg-reset-btn" class="rounded border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/70 hover:bg-white/10">Reset Defaults</button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="bank-cfg-cancel-btn" class="rounded border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/75 hover:bg-white/10">Cancel</button>
+            <button type="submit" class="rounded bg-emerald-600 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-500">Save Bank Details</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Formal A4 Tax Invoice PDF Preview & Print Modal -->
+  <div id="invoice-pdf-modal" class="fixed inset-0 z-[70] hidden flex flex-col bg-[#0b0d11]/95 backdrop-blur-sm">
+    <div id="invoice-pdf-modal-toolbar" class="no-print flex flex-wrap items-center justify-between gap-3 border-b border-white/15 bg-[#12151c] px-4 py-2.5 sm:px-6">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="invpdf-bar-badge" class="rounded bg-flare/20 px-2.5 py-1 font-mono text-xs font-bold text-rose-300 ring-1 ring-flare/40">TAX INVOICE</span>
+        <select id="invpdf-select" class="hidden rounded border border-white/20 bg-[#0f1115] px-2.5 py-1 font-mono text-xs text-white focus:border-emerald-400 focus:outline-none"></select>
+        <label class="inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 cursor-pointer hover:bg-white/10">
+          <input type="checkbox" id="invpdf-toggle-bank" checked class="accent-emerald-400" />
+          <span>Show Bank Details</span>
+        </label>
+        <button
+          type="button"
+          id="invpdf-bank-cfg-btn"
+          class="rounded border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-white/75 hover:bg-white/15"
+          title="Edit Company Bank Details"
+        >
+          🏦 Edit Bank
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="invpdf-edit-btn"
+          class="rounded-xs border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15 transition-colors"
+        >
+          ✎ Edit Invoice / PO
+        </button>
+        <button
+          type="button"
+          id="invpdf-wa-btn"
+          class="rounded-xs border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500 hover:text-black transition-colors"
+        >
+          WhatsApp Summary
+        </button>
+        <button
+          type="button"
+          id="invpdf-share-btn"
+          class="rounded-xs border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500 hover:text-black transition-colors"
+        >
+          Share / Copy
+        </button>
+        <button
+          type="button"
+          id="invpdf-print-btn"
+          class="rounded-xs bg-flare px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-md hover:bg-red-700 transition-colors"
+        >
+          🖨️ Print / Save PDF
+        </button>
+        <button
+          type="button"
+          id="invpdf-close-btn"
+          class="rounded-xs border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/15 transition-colors"
+        >
+          ✕ Close
+        </button>
+      </div>
+    </div>
+
+    <div id="invoice-pdf-scroll-wrap" class="flex-1 overflow-auto p-3 sm:p-6">
+      <div id="invoice-pdf-sheet" class="mx-auto shadow-2xl">
+        <!-- Populated dynamically by buildInvoicePdfHtml(...) -->
       </div>
     </div>
   </div>
@@ -4431,6 +4701,15 @@ import "../styles/global.css";
                   Quote
                 </button>
               ` : ''}
+              ${(invs.length > 0 || isDirect || r.status === "Approved" || Number(r.poTotalAmt || r.poAmt) > 0) ? `
+                <button
+                  onclick="window._openInvoicePdfModal('${r.id}')"
+                  class="rounded-xs border border-emerald-500/35 bg-emerald-500/15 px-1.5 py-0.5 text-[10.5px] font-semibold text-emerald-300 transition-colors hover:border-emerald-500/60 hover:bg-emerald-500/30"
+                  title="Preview / Download PDF / Share Tax Invoice"
+                >
+                  Inv
+                </button>
+              ` : ''}
               <button
                 onclick="window._openDocsModal('${r.id}')"
                 class="rounded-xs border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-300 transition-colors hover:border-amber-500/60 hover:bg-amber-500/25"
@@ -4553,6 +4832,11 @@ import "../styles/global.css";
         modalNoInvoices.classList.add("hidden");
         currentModalInvoices.forEach((inv, idx) => {
           const invPayStatus = inv.paymentStatus || "Not Received";
+          const invMode = inv.invoiceMode || "";
+          const invPctVal = Number(inv.billingPct) || 0;
+          const modeTag = invMode === "FULL"
+            ? `<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-emerald-300 border border-emerald-500/30">FULL 100%</span>`
+            : (invPctVal > 0 ? `<span class="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-amber-300 border border-amber-500/30">${Number.isInteger(invPctVal) ? invPctVal : invPctVal.toFixed(1)}% PART</span>` : "");
           const payBorder = invPayStatus === "Received"
             ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
             : "border-red-500/40 bg-red-500/10 text-red-300";
@@ -4560,15 +4844,18 @@ import "../styles/global.css";
           row.className = "grid grid-cols-12 gap-2 items-center bg-[#0f1115] p-2.5 rounded border border-white/10";
           row.innerHTML = `
             <div class="col-span-6 sm:col-span-3">
-              <label class="block text-[10px] font-semibold uppercase text-white/50">Invoice #</label>
-              <input type="text" data-field="invNum" data-index="${idx}" placeholder="e.g. INV-001" value="${escapeHtml(inv.invNum || '')}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+              <div class="flex items-center justify-between gap-1">
+                <label class="block text-[10px] font-semibold uppercase text-white/50">Invoice #</label>
+                ${modeTag}
+              </div>
+              <input type="text" data-field="invNum" data-index="${idx}" placeholder="e.g. NSTS/INV/2026/001" value="${escapeHtml(inv.invNum || '')}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-flare focus:outline-none" />
             </div>
             <div class="col-span-6 sm:col-span-3">
               <label class="block text-[10px] font-semibold uppercase text-white/50">Date</label>
               <input type="date" data-field="invDate" data-index="${idx}" value="${inv.invDate || ''}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
             </div>
             <div class="col-span-6 sm:col-span-3">
-              <label class="block text-[10px] font-semibold uppercase text-white/50">Amount (OMR)</label>
+              <label class="block text-[10px] font-semibold uppercase text-white/50">Amount (OMR Incl. VAT)</label>
               <input type="number" step="0.001" data-field="invAmt" data-index="${idx}" placeholder="0.000" value="${inv.invAmt !== undefined && inv.invAmt !== null ? inv.invAmt : ''}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs font-mono font-bold text-flare placeholder-white/30 focus:border-flare focus:outline-none" />
             </div>
             <div class="col-span-6 sm:col-span-3">
@@ -4578,11 +4865,14 @@ import "../styles/global.css";
                 <option value="Received" ${invPayStatus === "Received" ? "selected" : ""} class="bg-[#161920] text-emerald-300">✔ Received</option>
               </select>
             </div>
-            <div class="col-span-10 sm:col-span-11">
-              <label class="block text-[10px] font-semibold uppercase text-white/50">Milestone / Scope</label>
-              <input type="text" data-field="remarks" data-index="${idx}" placeholder="e.g. Part 1" value="${escapeHtml(inv.remarks || '')}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+            <div class="col-span-8 sm:col-span-9">
+              <label class="block text-[10px] font-semibold uppercase text-white/50">Milestone / Invoice Description</label>
+              <input type="text" data-field="remarks" data-index="${idx}" placeholder="e.g. 50% Advance Payment / Full Final Billing" value="${escapeHtml(inv.remarks || '')}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none" />
             </div>
-            <div class="col-span-2 sm:col-span-1 flex items-end justify-center pt-4">
+            <div class="col-span-4 sm:col-span-3 flex items-end justify-end gap-1.5 pt-4">
+              <button type="button" data-preview-index="${idx}" class="btn-preview-inv inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500 hover:text-black transition-colors" title="Preview / Print / Share Tax Invoice PDF">
+                📄 PDF
+              </button>
               <button type="button" data-remove-index="${idx}" class="btn-remove-inv p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded transition-colors" title="Delete Part Invoice">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
               </button>
@@ -4606,25 +4896,86 @@ import "../styles/global.css";
       });
     }
 
-    // Modal Invoices Event Listeners
-    if (btnAddInvoice) {
-      btnAddInvoice.addEventListener("click", () => {
-        const today = new Date().toISOString().split("T")[0];
-        const entryType = document.getElementById("form-entry-type")?.value || "QUOTE";
-        const defaultRef = entryType === "DIRECT" ? (document.getElementById("form-ref")?.value || "INV-001") : "";
-        const defaultAmt = entryType === "DIRECT" && currentModalInvoices.length === 0 ? (parseFloat(document.getElementById("form-total-amt")?.value) || 0) : 0;
-        const defaultPay = currentModalInvoices.length === 0 && formPaymentStatus && formPaymentStatus.value === "Received" ? "Received" : "Not Received";
-        currentModalInvoices.push({
-          invNum: defaultRef,
-          invDate: today,
-          invAmt: defaultAmt,
-          paymentStatus: defaultPay,
-          remarks: entryType === "DIRECT" ? "Direct Invoice" : `Part ${currentModalInvoices.length + 1}`
+    function getSuggestedInvoiceNumber() {
+      const year = new Date().getFullYear();
+      let maxSeq = 0;
+      const scanInvNum = (str) => {
+        const m = String(str || "").match(/(\d{2,4})(?!.*\d)/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (!isNaN(n) && n < 9000) maxSeq = Math.max(maxSeq, n);
+        }
+      };
+      if (Array.isArray(records)) {
+        records.forEach((rec) => {
+          getNormalizedInvoices(rec).forEach((i) => scanInvNum(i.invNum));
         });
-        syncFormPaymentStatusFromInvoices(defaultPay);
-        renderModalInvoices();
-      });
+      }
+      currentModalInvoices.forEach((i) => scanInvNum(i.invNum));
+      const nextStr = String(maxSeq + 1).padStart(3, "0");
+      return `NSTS/INV/${year}/${nextStr}`;
     }
+
+    function addPresetInvoice(mode) {
+      const today = new Date().toISOString().split("T")[0];
+      const entryType = document.getElementById("form-entry-type")?.value || "QUOTE";
+      const quoteTotal = parseFloat(document.getElementById("form-total-amt")?.value) || 0;
+      const poTotal = parseFloat(document.getElementById("form-po-total-amt")?.value) || quoteTotal;
+      const existingSum = currentModalInvoices.reduce((s, i) => s + (parseFloat(i.invAmt) || 0), 0);
+      const defaultPay = currentModalInvoices.length === 0 && formPaymentStatus && formPaymentStatus.value === "Received" ? "Received" : "Not Received";
+      const invNum = entryType === "DIRECT"
+        ? (document.getElementById("form-ref")?.value.trim() || getSuggestedInvoiceNumber())
+        : getSuggestedInvoiceNumber();
+
+      let invAmt = 0;
+      let billingPct = 0;
+      let invoiceMode = "PART";
+      let remarks = `Part ${currentModalInvoices.length + 1}`;
+
+      if (mode === "FULL") {
+        invAmt = round3(poTotal);
+        billingPct = 100;
+        invoiceMode = "FULL";
+        remarks = "Full Contract Billing (100%)";
+      } else if (mode === "50") {
+        invAmt = round3(poTotal * 0.5);
+        billingPct = 50;
+        invoiceMode = "PART";
+        remarks = currentModalInvoices.length === 0 ? "50% Advance Payment" : "50% Milestone Billing";
+      } else if (mode === "BALANCE") {
+        const rem = Math.max(0, round3(poTotal - existingSum));
+        invAmt = rem > 0 ? rem : round3(poTotal);
+        billingPct = poTotal > 0 ? Math.round((invAmt / poTotal) * 1000) / 10 : 100;
+        invoiceMode = billingPct >= 99.9 ? "FULL" : "PART";
+        remarks = rem > 0 ? `Balance (${Number.isInteger(billingPct) ? billingPct : billingPct.toFixed(1)}%) Upon Completion` : "Final Balance Billing";
+      } else {
+        invAmt = entryType === "DIRECT" && currentModalInvoices.length === 0 ? quoteTotal : 0;
+        billingPct = 0;
+        invoiceMode = entryType === "DIRECT" ? "FULL" : "PART";
+        remarks = entryType === "DIRECT" ? "Direct Invoice" : `Part ${currentModalInvoices.length + 1}`;
+      }
+
+      currentModalInvoices.push({
+        invNum,
+        invDate: today,
+        invAmt,
+        billingPct,
+        invoiceMode,
+        paymentStatus: defaultPay,
+        remarks
+      });
+      syncFormPaymentStatusFromInvoices(defaultPay);
+      renderModalInvoices();
+    }
+
+    // Modal Invoices Event Listeners
+    if (btnAddInvoice) btnAddInvoice.addEventListener("click", () => addPresetInvoice("CUSTOM"));
+    const btnAddInvFull = document.getElementById("btn-add-inv-full");
+    if (btnAddInvFull) btnAddInvFull.addEventListener("click", () => addPresetInvoice("FULL"));
+    const btnAddInv50 = document.getElementById("btn-add-inv-50");
+    if (btnAddInv50) btnAddInv50.addEventListener("click", () => addPresetInvoice("50"));
+    const btnAddInvBalance = document.getElementById("btn-add-inv-balance");
+    if (btnAddInvBalance) btnAddInvBalance.addEventListener("click", () => addPresetInvoice("BALANCE"));
 
     if (modalInvoicesList) {
       modalInvoicesList.addEventListener("input", (e) => {
@@ -4633,7 +4984,18 @@ import "../styles/global.css";
           const idx = parseInt(target.getAttribute("data-index"), 10);
           const field = target.getAttribute("data-field");
           if (!isNaN(idx) && currentModalInvoices[idx]) {
-            currentModalInvoices[idx][field] = field === "invAmt" ? parseFloat(target.value) || 0 : target.value;
+            if (field === "invAmt") {
+              const newAmt = parseFloat(target.value) || 0;
+              currentModalInvoices[idx].invAmt = newAmt;
+              const poTotal = parseFloat(document.getElementById("form-po-total-amt")?.value) || parseFloat(document.getElementById("form-total-amt")?.value) || 0;
+              if (poTotal > 0 && newAmt > 0) {
+                const computedPct = Math.round((newAmt / poTotal) * 1000) / 10;
+                currentModalInvoices[idx].billingPct = computedPct;
+                currentModalInvoices[idx].invoiceMode = computedPct >= 99.9 ? "FULL" : "PART";
+              }
+            } else {
+              currentModalInvoices[idx][field] = target.value;
+            }
             updateModalInvoiceSummary();
           }
         }
@@ -4652,6 +5014,14 @@ import "../styles/global.css";
       });
 
       modalInvoicesList.addEventListener("click", (e) => {
+        const previewBtn = e.target.closest(".btn-preview-inv");
+        if (previewBtn) {
+          const idx = parseInt(previewBtn.getAttribute("data-preview-index"), 10);
+          if (!isNaN(idx) && typeof window._openInvoicePdfFromDraft === "function") {
+            window._openInvoicePdfFromDraft(idx);
+          }
+          return;
+        }
         const btn = e.target.closest(".btn-remove-inv");
         if (btn) {
           const idx = parseInt(btn.getAttribute("data-remove-index"), 10);
@@ -4945,7 +5315,69 @@ import "../styles/global.css";
       { label: "Gate Passes", text: "All required site/facility gate passes shall be arranged by the Client." }
     ];
     const DEFAULT_QUOTE_CLOSING = "We hope that our offer is reasonable and meets your requirements. Please feel free to contact us for any queries; we look forward to your valuable work order.";
-    const DEFAULT_QUOTE_BANK_TEXT = "Bank Name: Sohar International  |  A/C Name: North Star Technical Services LLC  |  IBAN: OM";
+    const STORAGE_KEY_BANK = "nsts_company_bank_details_v1";
+    const DEFAULT_COMPANY_BANK = {
+      bankName: "Bank Muscat",
+      branch: "Sohar, Sultanate of Oman",
+      accountName: "NORTH STAR TECHNICAL SERVICES LLC",
+      accountNumber: "",
+      iban: "",
+      swift: "",
+      showOnInvoice: true,
+      showOnQuote: false
+    };
+
+    function getCompanyBankConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_BANK);
+        if (!raw) return { ...DEFAULT_COMPANY_BANK };
+        return { ...DEFAULT_COMPANY_BANK, ...JSON.parse(raw) };
+      } catch {
+        return { ...DEFAULT_COMPANY_BANK };
+      }
+    }
+
+    function saveCompanyBankConfig(cfg) {
+      const merged = { ...DEFAULT_COMPANY_BANK, ...(cfg || {}) };
+      try {
+        localStorage.setItem(STORAGE_KEY_BANK, JSON.stringify(merged));
+      } catch (err) {
+        console.error("Failed saving bank settings", err);
+      }
+      refreshQuickBankPreview();
+      return merged;
+    }
+
+    function formatCompanyBankText(cfg) {
+      const c = cfg || getCompanyBankConfig();
+      const line1 = [
+        c.bankName ? `Bank: ${c.bankName}` : "",
+        c.branch ? `Branch: ${c.branch}` : ""
+      ].filter(Boolean).join("  |  ");
+      const line2 = [
+        c.accountName ? `A/C Name: ${c.accountName}` : "",
+        c.accountNumber ? `Account No.: ${c.accountNumber}` : "",
+        c.iban ? `IBAN: ${c.iban}` : ""
+      ].filter(Boolean).join("  |  ");
+      const line3 = c.swift ? String(c.swift).trim() : "";
+      return [line1, line2, line3].filter(Boolean).join("\n");
+    }
+
+    function refreshQuickBankPreview() {
+      const cfg = getCompanyBankConfig();
+      const previewEl = document.getElementById("form-quick-bank-preview");
+      const customTextEl = document.getElementById("form-quote-bank-text");
+      if (previewEl) {
+        const parts = [cfg.bankName, cfg.accountNumber ? `A/C ${cfg.accountNumber}` : "No Account No. set yet", cfg.iban ? `IBAN ${cfg.iban}` : ""].filter(Boolean);
+        previewEl.textContent = parts.join(" • ");
+      }
+      if (customTextEl && (!customTextEl.value.trim() || customTextEl.dataset.autoBank === "1")) {
+        customTextEl.value = formatCompanyBankText(cfg);
+        customTextEl.dataset.autoBank = "1";
+      }
+    }
+
+    const DEFAULT_QUOTE_BANK_TEXT = formatCompanyBankText(getCompanyBankConfig());
 
     function formatTermsLines(termsArr) {
       if (!Array.isArray(termsArr) || termsArr.length === 0) return "";
@@ -4980,10 +5412,29 @@ import "../styles/global.css";
     }
 
     const quoteIncludeBankChk = document.getElementById("form-quote-include-bank");
+    const quoteQuickBankChk = document.getElementById("form-quick-include-bank");
     const quoteBankInputWrap = document.getElementById("quote-bank-input-wrap");
-    if (quoteIncludeBankChk && quoteBankInputWrap) {
+    const quoteBankTextEl = document.getElementById("form-quote-bank-text");
+
+    function syncIncludeBankCheckboxes(isChecked, source) {
+      if (quoteIncludeBankChk && source !== "adv") quoteIncludeBankChk.checked = Boolean(isChecked);
+      if (quoteQuickBankChk && source !== "quick") quoteQuickBankChk.checked = Boolean(isChecked);
+      if (quoteBankInputWrap) quoteBankInputWrap.classList.toggle("hidden", !isChecked);
+    }
+
+    if (quoteIncludeBankChk) {
       quoteIncludeBankChk.addEventListener("change", () => {
-        quoteBankInputWrap.classList.toggle("hidden", !quoteIncludeBankChk.checked);
+        syncIncludeBankCheckboxes(quoteIncludeBankChk.checked, "adv");
+      });
+    }
+    if (quoteQuickBankChk) {
+      quoteQuickBankChk.addEventListener("change", () => {
+        syncIncludeBankCheckboxes(quoteQuickBankChk.checked, "quick");
+      });
+    }
+    if (quoteBankTextEl) {
+      quoteBankTextEl.addEventListener("input", () => {
+        quoteBankTextEl.dataset.autoBank = "0";
       });
     }
 
@@ -5040,17 +5491,23 @@ import "../styles/global.css";
       setVal("form-quote-sig-person", d.companyPerson || "ALTHAF NIZAM");
       setVal("form-quote-sig-role", d.companyRole || "Operation Manager");
       setVal("form-quote-client-role", d.clientRole || "Authorized Signatory");
-      setVal("form-quote-bank-text", d.bankText || DEFAULT_QUOTE_BANK_TEXT);
+      const bankCfg = getCompanyBankConfig();
+      const bankTextEl = document.getElementById("form-quote-bank-text");
+      if (d.bankText && d.bankText.trim()) {
+        setVal("form-quote-bank-text", d.bankText);
+        if (bankTextEl) bankTextEl.dataset.autoBank = "0";
+      } else {
+        setVal("form-quote-bank-text", formatCompanyBankText(bankCfg));
+        if (bankTextEl) bankTextEl.dataset.autoBank = "1";
+      }
 
       const sigChk = document.getElementById("form-quote-include-sig");
       if (sigChk) sigChk.checked = d.includeSignature !== false;
       const stampChk = document.getElementById("form-quote-include-stamp");
       if (stampChk) stampChk.checked = Boolean(d.includeStamp);
-      const bankChk = document.getElementById("form-quote-include-bank");
-      if (bankChk) {
-        bankChk.checked = Boolean(d.includeBankDetails);
-        if (quoteBankInputWrap) quoteBankInputWrap.classList.toggle("hidden", !bankChk.checked);
-      }
+      const shouldShowBank = d.includeBankDetails !== undefined ? Boolean(d.includeBankDetails) : Boolean(bankCfg.showOnQuote);
+      syncIncludeBankCheckboxes(shouldShowBank, "init");
+      refreshQuickBankPreview();
     }
 
     function readQuoteDocFromForm() {
@@ -5468,6 +5925,7 @@ import "../styles/global.css";
     const viewModalCloseBottomBtn = document.getElementById("view-modal-close-bottom-btn");
     const viewModalEditBtn = document.getElementById("view-modal-edit-btn");
     const viewModalQuotePdfBtn = document.getElementById("view-modal-quote-pdf-btn");
+    const viewModalInvPdfBtn = document.getElementById("view-modal-inv-pdf-btn");
     let activeViewingRecord = null;
 
     function closeViewModal() {
@@ -5505,9 +5963,21 @@ import "../styles/global.css";
       });
     }
 
+    if (viewModalInvPdfBtn) {
+      viewModalInvPdfBtn.addEventListener("click", () => {
+        if (activeViewingRecord && typeof window._openInvoicePdfModal === "function") {
+          const recToInv = activeViewingRecord;
+          closeViewModal();
+          window._openInvoicePdfModal(recToInv.id, 0);
+        }
+      });
+    }
+
     // Keyboard ESC to close any open modal
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (typeof closeInvoicePdfModal === "function") closeInvoicePdfModal();
+        if (typeof closeBankSettingsModal === "function") closeBankSettingsModal();
         if (typeof closeQuotePdfModal === "function") closeQuotePdfModal();
         closeViewModal();
         closeModal();
@@ -5520,8 +5990,13 @@ import "../styles/global.css";
       activeViewingRecord = r;
 
       const isDirect = r.entryType === "DIRECT" || r.poNumber === "Direct (No PO)" || (r.ref && (r.ref.startsWith("INV") || r.ref.includes("DIR")));
+      const viewInvs = getNormalizedInvoices(r);
       if (viewModalQuotePdfBtn) {
         viewModalQuotePdfBtn.classList.toggle("hidden", isDirect);
+      }
+      if (viewModalInvPdfBtn) {
+        const hasInvEligible = viewInvs.length > 0 || isDirect || r.status === "Approved" || Number(r.poTotalAmt || r.poAmt) > 0;
+        viewModalInvPdfBtn.classList.toggle("hidden", !hasInvEligible);
       }
 
       const eyebrowEl = document.getElementById("view-eyebrow-type");
@@ -5742,6 +6217,14 @@ import "../styles/global.css";
                   <div class="flex items-center gap-2">
                     ${getPaymentStatusBadge(invPay)}
                     <span class="font-mono font-bold text-flare">OMR ${fmtOmr(i.invAmt || 0)}</span>
+                    <button
+                      type="button"
+                      onclick="closeViewModal(); window._openInvoicePdfModal('${r.id}', ${idx});"
+                      class="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-bold text-emerald-300 hover:bg-emerald-500 hover:text-black transition-colors"
+                      title="Preview / Download Tax Invoice PDF"
+                    >
+                      📄 PDF
+                    </button>
                   </div>
                 </div>
               `;
@@ -7098,7 +7581,7 @@ import "../styles/global.css";
               ${q.includeBankDetails ? `
                 <div class="qpdf-bank-box">
                   <strong>Bank / Remittance Details:</strong>
-                  ${escapeHtml(q.bankText)}
+                  ${escapeHtml(q.bankText).replace(/\r?\n/g, "<br>")}
                 </div>
               ` : ""}
             </div>
@@ -7256,6 +7739,657 @@ import "../styles/global.css";
         const text = buildQuoteShareText(activeQuotePdfRecord);
         const cli = typeof findSavedClient === "function"
           ? findSavedClient(activeQuotePdfRecord.clientId || activeQuotePdfRecord.client)
+          : null;
+        const digits = (cli?.phone || "").replace(/[^\d]/g, "");
+        const targetPhone = digits.length >= 8 ? (digits.startsWith("968") || digits.length > 8 ? digits : `968${digits}`) : "";
+        const waUrl = targetPhone
+          ? `https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(text)}`
+          : `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      });
+    }
+
+    // ================= Company Bank Details Modal Operations =================
+    const bankSettingsModal = document.getElementById("bank-settings-modal");
+    const openBankSettingsBtn = document.getElementById("open-bank-settings-btn");
+    const formQuickEditBankBtn = document.getElementById("form-quick-edit-bank-btn");
+    const bankSettingsCloseBtn = document.getElementById("bank-settings-close-btn");
+    const bankCfgCancelBtn = document.getElementById("bank-cfg-cancel-btn");
+    const bankCfgResetBtn = document.getElementById("bank-cfg-reset-btn");
+    const bankSettingsForm = document.getElementById("bank-settings-form");
+
+    function populateBankSettingsModal() {
+      const cfg = getCompanyBankConfig();
+      const setB = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+      setB("bank-cfg-name", cfg.bankName);
+      setB("bank-cfg-branch", cfg.branch);
+      setB("bank-cfg-ac-name", cfg.accountName);
+      setB("bank-cfg-ac-no", cfg.accountNumber);
+      setB("bank-cfg-iban", cfg.iban);
+      setB("bank-cfg-swift", cfg.swift);
+      const showInv = document.getElementById("bank-cfg-show-inv");
+      if (showInv) showInv.checked = cfg.showOnInvoice !== false;
+      const showQuote = document.getElementById("bank-cfg-show-quote");
+      if (showQuote) showQuote.checked = Boolean(cfg.showOnQuote);
+    }
+
+    function openBankSettingsModal() {
+      if (!bankSettingsModal) return;
+      populateBankSettingsModal();
+      bankSettingsModal.classList.remove("hidden");
+      bankSettingsModal.classList.add("flex");
+    }
+
+    function closeBankSettingsModal() {
+      if (!bankSettingsModal) return;
+      bankSettingsModal.classList.add("hidden");
+      bankSettingsModal.classList.remove("flex");
+    }
+
+    if (openBankSettingsBtn) openBankSettingsBtn.addEventListener("click", openBankSettingsModal);
+    if (formQuickEditBankBtn) formQuickEditBankBtn.addEventListener("click", openBankSettingsModal);
+    if (bankSettingsCloseBtn) bankSettingsCloseBtn.addEventListener("click", closeBankSettingsModal);
+    if (bankCfgCancelBtn) bankCfgCancelBtn.addEventListener("click", closeBankSettingsModal);
+    if (bankSettingsModal) {
+      bankSettingsModal.addEventListener("click", (e) => {
+        if (e.target === bankSettingsModal) closeBankSettingsModal();
+      });
+    }
+    if (bankCfgResetBtn) {
+      bankCfgResetBtn.addEventListener("click", () => {
+        saveCompanyBankConfig({ ...DEFAULT_COMPANY_BANK });
+        populateBankSettingsModal();
+      });
+    }
+    if (bankSettingsForm) {
+      bankSettingsForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const getB = (id) => (document.getElementById(id)?.value || "").trim();
+        const saved = saveCompanyBankConfig({
+          bankName: getB("bank-cfg-name") || DEFAULT_COMPANY_BANK.bankName,
+          branch: getB("bank-cfg-branch"),
+          accountName: getB("bank-cfg-ac-name") || DEFAULT_COMPANY_BANK.accountName,
+          accountNumber: getB("bank-cfg-ac-no"),
+          iban: getB("bank-cfg-iban"),
+          swift: getB("bank-cfg-swift"),
+          showOnInvoice: Boolean(document.getElementById("bank-cfg-show-inv")?.checked),
+          showOnQuote: Boolean(document.getElementById("bank-cfg-show-quote")?.checked)
+        });
+        const bankTextEl = document.getElementById("form-quote-bank-text");
+        if (bankTextEl) {
+          bankTextEl.value = formatCompanyBankText(saved);
+          bankTextEl.dataset.autoBank = "1";
+        }
+        closeBankSettingsModal();
+        if (activeInvoicePdfRecord && invoicePdfModal && !invoicePdfModal.classList.contains("hidden")) {
+          renderActiveInvoicePdf();
+        }
+        if (activeQuotePdfRecord && quotePdfModal && !quotePdfModal.classList.contains("hidden")) {
+          quotePdfSheet.innerHTML = buildQuotePdfHtml(activeQuotePdfRecord);
+        }
+      });
+    }
+    refreshQuickBankPreview();
+
+    // ================= Formal A4 Tax Invoice PDF Generator & Share =================
+    const invoicePdfModal = document.getElementById("invoice-pdf-modal");
+    const invoicePdfSheet = document.getElementById("invoice-pdf-sheet");
+    const invPdfBarBadge = document.getElementById("invpdf-bar-badge");
+    const invPdfSelect = document.getElementById("invpdf-select");
+    const invPdfToggleBank = document.getElementById("invpdf-toggle-bank");
+    const invPdfBankCfgBtn = document.getElementById("invpdf-bank-cfg-btn");
+    const invPdfEditBtn = document.getElementById("invpdf-edit-btn");
+    const invPdfWaBtn = document.getElementById("invpdf-wa-btn");
+    const invPdfShareBtn = document.getElementById("invpdf-share-btn");
+    const invPdfPrintBtn = document.getElementById("invpdf-print-btn");
+    const invPdfCloseBtn = document.getElementById("invpdf-close-btn");
+
+    let activeInvoicePdfRecord = null;
+    let activeInvoicePdfIndex = 0;
+
+    function buildResolvedInvoiceData(r, invIndex = 0) {
+      const cli = typeof findSavedClient === "function"
+        ? findSavedClient(r.clientId || r.client)
+        : null;
+      const qd = r.quoteDoc || {};
+      const bankCfg = getCompanyBankConfig();
+      const isDirect = r.entryType === "DIRECT" || r.poNumber === "Direct (No PO)" || (r.ref && (r.ref.startsWith("INV") || r.ref.includes("DIR")));
+      const invs = getNormalizedInvoices(r);
+      const poTotal = round3(Number(r.poTotalAmt || r.poAmt || r.totalAmt || r.quoteAmt || 0));
+
+      let selIdx = Number(invIndex) || 0;
+      if (selIdx < 0 || selIdx >= invs.length) selIdx = 0;
+
+      const selectedInv = invs.length > 0
+        ? invs[selIdx]
+        : {
+            invNum: r.invoiceNum || (isDirect ? r.ref : `NSTS/INV/${new Date().getFullYear()}/DRAFT`),
+            invDate: r.invoiceDate || r.completionDate || new Date().toISOString().split("T")[0],
+            invAmt: poTotal,
+            billingPct: 100,
+            invoiceMode: "FULL",
+            paymentStatus: r.paymentStatus || "Not Received",
+            remarks: isDirect ? (r.scope || "Direct Supply / Technical Services") : "Full Contract Billing (100%)"
+          };
+
+      const invGrandTotal = round3(Number(selectedInv.invAmt) || poTotal);
+      const invSubtotal = round3(invGrandTotal / 1.05);
+      const invVat = round3(invGrandTotal - invSubtotal);
+      const contractRefTotal = poTotal > 0 ? poTotal : invGrandTotal;
+      const rawPct = Number(selectedInv.billingPct) || (contractRefTotal > 0 ? (invGrandTotal / contractRefTotal) * 100 : 100);
+      const billingPct = Math.round(rawPct * 10) / 10;
+
+      const isFullInvoice =
+        selectedInv.invoiceMode === "FULL" ||
+        billingPct >= 99.9 ||
+        (isDirect && invs.length <= 1) ||
+        (invs.length <= 1 && contractRefTotal > 0 && Math.abs(invGrandTotal - contractRefTotal) <= 0.05);
+
+      const cumulativeBilled = invs.length > 0
+        ? round3(invs.slice(0, selIdx + 1).reduce((s, item) => s + (Number(item.invAmt) || 0), 0))
+        : invGrandTotal;
+      const balanceOnPo = Math.max(0, round3(contractRefTotal - cumulativeBilled));
+
+      // Items resolution for 100% Full Invoices
+      const rawQuoteItems = Array.isArray(r.quoteItems) ? r.quoteItems : [];
+      const itemsNetSum = round3(rawQuoteItems.reduce((s, it) => s + (Number(it.amount) || 0), 0));
+      let fullLineItems = [];
+      if (isFullInvoice && rawQuoteItems.length > 0 && Math.abs(itemsNetSum - invSubtotal) <= 0.1) {
+        fullLineItems = rawQuoteItems.map((it, i) => ({
+          index: i + 1,
+          title: it.description || `Item ${i + 1}`,
+          subDescription: it.subDescription || "",
+          specs: Array.isArray(it.specs) ? it.specs : [],
+          unit: it.unit || "LS",
+          qty: Number(it.qty) || 1,
+          rate: Number(it.rate) || 0,
+          total: round3(it.amount || 0)
+        }));
+      } else {
+        const cleanTitle = (isFullInvoice
+          ? (qd.subject || r.scope || selectedInv.remarks || "Supply & Technical Services as per Purchase Order")
+          : (selectedInv.remarks || `${Number.isInteger(billingPct) ? billingPct : billingPct.toFixed(1)}% Milestone Billing`));
+        const cleanSub = !isFullInvoice && (qd.subject || r.scope)
+          ? (qd.subject || r.scope)
+          : (rawQuoteItems.length > 0 && isFullInvoice ? rawQuoteItems.map(it => it.description).filter(Boolean).join(" • ") : "");
+        fullLineItems = [{
+          index: 1,
+          title: cleanTitle,
+          subDescription: cleanSub,
+          specs: [],
+          unit: "LS",
+          qty: 1,
+          rate: invSubtotal,
+          total: invSubtotal
+        }];
+      }
+
+      const clientName = cli?.companyName || r.client || "Valued Client";
+      const clientTin = cli?.vatTin || "—";
+      const attention = qd.attention || cli?.attention || "Accounts Payable / Engineering Team";
+      const clientAddr = qd.clientAddress || cli?.address || "Sultanate of Oman";
+      const clientContact = qd.clientContact || [cli?.phone, cli?.email].filter(Boolean).join(" | ") || "—";
+      const paymentTerms = cli?.paymentTerms || (isFullInvoice ? "As per Purchase Order Terms" : `${selectedInv.remarks || "Milestone Billing"}`);
+
+      const defaultTerms = [
+        { label: "Payment Terms", text: paymentTerms },
+        { label: "Tax Reference", text: "5% Value Added Tax (VAT) applied under Sultanate of Oman VAT Law (VATIN: OM1100226713)." },
+        { label: "Remittance", text: "Please quote Invoice No. on bank transfer / remittance advice and send copy to info@northstaroman.com." }
+      ];
+
+      const bankTextValue = (qd.bankText && qd.bankText.trim())
+        ? qd.bankText.trim()
+        : formatCompanyBankText(bankCfg);
+      const defaultIncludeBank = invPdfToggleBank
+        ? Boolean(invPdfToggleBank.checked)
+        : (qd.includeBankDetails !== undefined ? Boolean(qd.includeBankDetails) : bankCfg.showOnInvoice !== false);
+
+      return {
+        recordId: r.id,
+        invIndex: selIdx,
+        totalInvoicesCount: invs.length,
+        isDirect,
+        isFullInvoice,
+        invNum: selectedInv.invNum || `NSTS/INV/${new Date().getFullYear()}/001`,
+        invDate: fmtQuoteIssueDate(selectedInv.invDate || r.quoteDate),
+        poNumber: isDirect ? "Direct Job" : (r.poNumber || "Confirmed PO"),
+        quoteRef: isDirect ? "Direct Billing" : (r.ref || "—"),
+        subject: qd.subject || r.scope || "Technical & Engineering Services",
+        clientName,
+        clientTin,
+        attention,
+        clientAddr,
+        clientContact,
+        paymentTerms,
+        billingPct,
+        contractRefTotal,
+        cumulativeBilled,
+        balanceOnPo,
+        subtotal: invSubtotal,
+        vatAmt: invVat,
+        grandTotal: invGrandTotal,
+        amountWords: omrToWords(invGrandTotal),
+        paymentStatus: selectedInv.paymentStatus || r.paymentStatus || "Not Received",
+        milestoneRemarks: selectedInv.remarks || "",
+        lineItems: fullLineItems,
+        terms: defaultTerms,
+        includeSignature: qd.includeSignature !== undefined ? Boolean(qd.includeSignature) : true,
+        includeStamp: qd.includeStamp !== undefined ? Boolean(qd.includeStamp) : true,
+        includeBankDetails: defaultIncludeBank && Boolean(bankTextValue),
+        bankText: bankTextValue,
+        companyPerson: qd.companyPerson || "ALTHAF NIZAM",
+        companyRole: qd.companyRole || "Operation Manager"
+      };
+    }
+
+    function buildInvoicePdfHtml(r, invIndex = 0) {
+      const iv = buildResolvedInvoiceData(r, invIndex);
+      const isPaid = iv.paymentStatus === "Received";
+      const pctStr = Number.isInteger(iv.billingPct) ? `${iv.billingPct}%` : `${iv.billingPct.toFixed(1)}%`;
+
+      const tableHeadHtml = iv.isFullInvoice
+        ? `
+          <tr>
+            <th class="center">#</th>
+            <th>Item &amp; Scope Description</th>
+            <th class="center">Unit</th>
+            <th class="center">Qty</th>
+            <th class="right">Unit Rate (OMR)</th>
+            <th class="right">Amount (OMR)</th>
+          </tr>
+        `
+        : `
+          <tr>
+            <th class="center">#</th>
+            <th>Milestone &amp; Scope Description</th>
+            <th class="right" style="width: 20%;">PO Value (Incl. VAT)</th>
+            <th class="center" style="width: 11%;">Billed %</th>
+            <th class="right" style="width: 20%;">Taxable Amt (OMR)</th>
+          </tr>
+        `;
+
+      const tableBodyHtml = iv.isFullInvoice
+        ? iv.lineItems.map((it) => {
+            const specsHtml = it.specs.length > 0
+              ? `<ul class="qpdf-item-specs">${it.specs.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>`
+              : "";
+            return `
+              <tr>
+                <td class="qpdf-col-no">${String(it.index).padStart(2, "0")}</td>
+                <td class="qpdf-col-desc">
+                  <div class="qpdf-item-title">${escapeHtml(it.title)}</div>
+                  ${it.subDescription ? `<div class="qpdf-item-sub">${escapeHtml(it.subDescription)}</div>` : ""}
+                  ${specsHtml}
+                </td>
+                <td class="qpdf-col-unit">${escapeHtml(it.unit)}</td>
+                <td class="qpdf-col-qty">${Number.isInteger(it.qty) ? String(it.qty).padStart(2, "0") : it.qty.toFixed(2)}</td>
+                <td class="qpdf-col-rate">${fmtOmr(it.rate)}</td>
+                <td class="qpdf-col-amt">${fmtOmr(it.total)}</td>
+              </tr>
+            `;
+          }).join("")
+        : `
+          <tr>
+            <td class="qpdf-col-no">01</td>
+            <td class="qpdf-col-desc">
+              <div class="qpdf-item-title">${escapeHtml(iv.lineItems[0]?.title || "Milestone Billing")}</div>
+              ${iv.lineItems[0]?.subDescription ? `<div class="qpdf-item-sub">${escapeHtml(iv.lineItems[0].subDescription)}</div>` : ""}
+            </td>
+            <td class="qpdf-col-rate">${fmtOmr(iv.contractRefTotal)}</td>
+            <td class="qpdf-col-unit">${escapeHtml(pctStr)}</td>
+            <td class="qpdf-col-amt">${fmtOmr(iv.subtotal)}</td>
+          </tr>
+        `;
+
+      const milestoneSummaryCardHtml = !iv.isFullInvoice ? `
+        <div class="ipdf-milestone-card">
+          <div class="ipdf-milestone-head">
+            <span class="ipdf-milestone-title">Purchase Order Contract &amp; Part Billing Summary</span>
+            <span class="ipdf-milestone-ref">PO: ${escapeHtml(iv.poNumber)}${iv.totalInvoicesCount > 1 ? ` • Invoice ${iv.invIndex + 1} of ${iv.totalInvoicesCount}` : ""}</span>
+          </div>
+          <div class="ipdf-milestone-grid">
+            <div class="ipdf-ms-cell">
+              <div class="ipdf-ms-label">Total PO Contract</div>
+              <div class="ipdf-ms-val">OMR ${fmtOmr(iv.contractRefTotal)}</div>
+              <div class="ipdf-ms-sub">Inclusive of 5% VAT</div>
+            </div>
+            <div class="ipdf-ms-cell">
+              <div class="ipdf-ms-label">This Invoice (${escapeHtml(pctStr)})</div>
+              <div class="ipdf-ms-val accent">OMR ${fmtOmr(iv.grandTotal)}</div>
+              <div class="ipdf-ms-sub">${escapeHtml(iv.milestoneRemarks || "Part Claim")}</div>
+            </div>
+            <div class="ipdf-ms-cell">
+              <div class="ipdf-ms-label">Payment Status</div>
+              <div class="ipdf-ms-val ${isPaid ? "paid" : ""}">${isPaid ? "✔ Received" : "Pending Payment"}</div>
+              <div class="ipdf-ms-sub">${isPaid ? `Paid: OMR ${fmtOmr(iv.grandTotal)}` : "Due on presentation"}</div>
+            </div>
+            <div class="ipdf-ms-cell">
+              <div class="ipdf-ms-label">Balance On PO</div>
+              <div class="ipdf-ms-val">OMR ${fmtOmr(iv.balanceOnPo)}</div>
+              <div class="ipdf-ms-sub">${iv.balanceOnPo <= 0.005 ? "Fully Billed" : "Remaining balance"}</div>
+            </div>
+          </div>
+        </div>
+      ` : "";
+
+      const termsHtml = iv.terms.map((t, i) => `
+        <div class="qpdf-term-row">
+          <span class="qpdf-term-num">${i + 1}.</span>
+          <span class="qpdf-term-body"><strong>${escapeHtml(t.label)}:</strong> ${escapeHtml(t.text)}</span>
+        </div>
+      `).join("");
+
+      const bannerRightText = iv.isFullInvoice ? "FULL BILLING (100%)" : `PART BILLING (${pctStr})`;
+
+      return `
+        <div class="qpdf-top-stack">
+          <div class="qpdf-header-card">
+            <div class="qpdf-header-top">
+              <div class="qpdf-logo-box">
+                <img src="/logo.png" alt="North Star Technical Services LLC" />
+              </div>
+              <div class="qpdf-brand-box">
+                <div class="qpdf-company-name">NORTH STAR TECHNICAL SERVICES LLC</div>
+                <div class="qpdf-company-tagline">Precision in Engineering. Excellence in Service.</div>
+                <div class="qpdf-company-meta">
+                  <div>P.O Box No 415, PC 322, Falaj Al Qabail, Suhar, Sultanate of Oman</div>
+                  <div>Mob: +968 92924152 &nbsp;|&nbsp; Tel: +968 97771508 &nbsp;|&nbsp; Email: info@northstaroman.com</div>
+                </div>
+                <div class="qpdf-company-reg">Web: www.northstaroman.com &nbsp;|&nbsp; C.R. No.: 1081582 &nbsp;|&nbsp; VATIN: OM1100226713 &nbsp;|&nbsp; Currency: OMR</div>
+              </div>
+            </div>
+            <div class="qpdf-banner-bar">
+              <div class="qpdf-banner-title">TAX INVOICE</div>
+              <div class="qpdf-banner-sub">${escapeHtml(bannerRightText)}</div>
+            </div>
+          </div>
+
+          <div class="qpdf-info-grid">
+            <div class="qpdf-info-card">
+              <div class="qpdf-card-head">Prepared For (Client Details)</div>
+              <table class="qpdf-kv-table">
+                <tr><td class="qpdf-kv-label">Client / Company:</td><td class="qpdf-kv-val"><strong>${escapeHtml(iv.clientName)}</strong></td></tr>
+                <tr><td class="qpdf-kv-label">Client VATIN:</td><td class="qpdf-kv-val">${escapeHtml(iv.clientTin)}</td></tr>
+                <tr><td class="qpdf-kv-label">Attention:</td><td class="qpdf-kv-val">${escapeHtml(iv.attention)}</td></tr>
+                <tr><td class="qpdf-kv-label">Address:</td><td class="qpdf-kv-val">${escapeHtml(iv.clientAddr)}</td></tr>
+                <tr><td class="qpdf-kv-label">Contact:</td><td class="qpdf-kv-val">${escapeHtml(iv.clientContact)}</td></tr>
+              </table>
+            </div>
+            <div class="qpdf-info-card">
+              <div class="qpdf-card-head">Invoice Summary</div>
+              <table class="qpdf-kv-table">
+                <tr><td class="qpdf-kv-label">Tax Invoice No.:</td><td class="qpdf-kv-val strong">${escapeHtml(iv.invNum)}</td></tr>
+                <tr><td class="qpdf-kv-label">Invoice Date:</td><td class="qpdf-kv-val">${escapeHtml(iv.invDate)}</td></tr>
+                <tr><td class="qpdf-kv-label">PO / LPO Ref:</td><td class="qpdf-kv-val"><strong>${escapeHtml(iv.poNumber)}</strong></td></tr>
+                <tr><td class="qpdf-kv-label">Quotation Ref:</td><td class="qpdf-kv-val">${escapeHtml(iv.quoteRef)}</td></tr>
+                <tr><td class="qpdf-kv-label">Payment Terms:</td><td class="qpdf-kv-val">${escapeHtml(iv.paymentTerms)}</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="qpdf-subject-bar">
+            <strong>Subject:</strong> ${escapeHtml(iv.subject)}
+          </div>
+          <div class="qpdf-intro-note">
+            ${iv.isFullInvoice
+              ? "Please find enclosed our Tax Invoice for the full completion / execution of works as per your Purchase Order &amp; approved quotation:"
+              : "With reference to your Purchase Order above, please find our Tax Invoice for the milestone billing detailed below:"}
+          </div>
+
+          <div class="qpdf-items-wrap">
+            <table class="qpdf-items-table">
+              <thead>${tableHeadHtml}</thead>
+              <tbody>${tableBodyHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="qpdf-summary-grid">
+            <div class="qpdf-words-card" ${!iv.includeBankDetails ? 'style="justify-content: center;"' : ""}>
+              <div>
+                <div class="qpdf-words-label">Total Invoice Amount in Words</div>
+                <div class="qpdf-words-value">${escapeHtml(iv.amountWords)}</div>
+              </div>
+              ${iv.includeBankDetails ? `
+                <div class="qpdf-bank-box">
+                  <strong>Bank / Remittance Details:</strong>
+                  ${escapeHtml(iv.bankText).replace(/\r?\n/g, "<br>")}
+                </div>
+              ` : ""}
+            </div>
+            <div class="qpdf-totals-card">
+              <table class="qpdf-totals-table">
+                <tr>
+                  <td class="qpdf-tot-label">Taxable Amount</td>
+                  <td class="qpdf-tot-val">OMR ${fmtOmr(iv.subtotal)}</td>
+                </tr>
+                <tr>
+                  <td class="qpdf-tot-label">VAT @ 5%</td>
+                  <td class="qpdf-tot-val">OMR ${fmtOmr(iv.vatAmt)}</td>
+                </tr>
+                <tr class="qpdf-grand-row">
+                  <td class="qpdf-tot-label">GRAND TOTAL (INCL. VAT)</td>
+                  <td class="qpdf-tot-val">OMR ${fmtOmr(iv.grandTotal)}</td>
+                </tr>
+                ${isPaid ? `
+                  <tr class="ipdf-paid-row">
+                    <td class="qpdf-tot-label">✔ Payment Received${!iv.isFullInvoice ? ` (${escapeHtml(pctStr)})` : ""}</td>
+                    <td class="qpdf-tot-val">OMR ${fmtOmr(iv.grandTotal)}</td>
+                  </tr>
+                ` : ""}
+              </table>
+            </div>
+          </div>
+
+          ${milestoneSummaryCardHtml}
+        </div>
+
+        <div class="qpdf-bottom-stack">
+          <div class="ipdf-bottom-grid">
+            <div class="qpdf-terms-card">
+              <div class="qpdf-card-head">Terms &amp; Payment Instructions</div>
+              <div class="qpdf-terms-body">${termsHtml}</div>
+            </div>
+            <div class="qpdf-sig-box">
+              <div class="qpdf-sig-head">For NORTH STAR TECHNICAL SERVICES LLC</div>
+              <div class="qpdf-sig-space">
+                ${iv.includeSignature ? `<img class="qpdf-sig-img" src="/sig-althaf-quote.png" alt="Authorized Signature" />` : "<span>Signature</span>"}
+                ${iv.includeStamp ? `<img class="qpdf-stamp-img" src="/stamp-nsts.png" alt="Company Stamp" />` : "<span>Company Stamp</span>"}
+              </div>
+              <div class="qpdf-sig-foot">
+                <strong>${escapeHtml(iv.companyPerson ? `${iv.companyPerson} — ${iv.companyRole}` : iv.companyRole)}</strong>
+                <span>Date: ${escapeHtml(iv.invDate)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="qpdf-page-footer">
+            <span><strong>NORTH STAR TECHNICAL SERVICES LLC</strong> • Sohar, Sultanate of Oman • Tel: +968 97771508</span>
+            <span>C.R. No.: <strong>1081582</strong> • VATIN: <strong>OM1100226713</strong> • www.northstaroman.com</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildInvoiceShareText(r, invIndex = 0) {
+      const iv = buildResolvedInvoiceData(r, invIndex);
+      const lines = [
+        "*NORTH STAR TECHNICAL SERVICES LLC*",
+        `*Tax Invoice:* ${iv.invNum} (${iv.invDate})`,
+        `*Client:* ${iv.clientName}`,
+        `*PO Ref:* ${iv.poNumber}`,
+        `*Subject:* ${iv.subject}`,
+        `*Billing Mode:* ${iv.isFullInvoice ? "100% Full Invoice" : `${Number.isInteger(iv.billingPct) ? iv.billingPct : iv.billingPct.toFixed(1)}% Part Invoice (${iv.milestoneRemarks || "Milestone"})`}`,
+        `*Taxable Amount:* OMR ${fmtOmr(iv.subtotal)}`,
+        `*VAT (5%):* OMR ${fmtOmr(iv.vatAmt)}`,
+        `*Invoice Total (Incl. VAT):* OMR ${fmtOmr(iv.grandTotal)}`,
+        `*Payment Status:* ${iv.paymentStatus === "Received" ? "✔ Received" : "Pending Payment"}`
+      ];
+      if (!iv.isFullInvoice) {
+        lines.push(`*PO Contract Total:* OMR ${fmtOmr(iv.contractRefTotal)} | *Balance On PO:* OMR ${fmtOmr(iv.balanceOnPo)}`);
+      }
+      if (iv.includeBankDetails && iv.bankText) {
+        lines.push("", "*Remittance Bank Details:*", iv.bankText);
+      }
+      return lines.join("\n");
+    }
+
+    function renderActiveInvoicePdf() {
+      if (!activeInvoicePdfRecord || !invoicePdfSheet) return;
+      const iv = buildResolvedInvoiceData(activeInvoicePdfRecord, activeInvoicePdfIndex);
+      invoicePdfSheet.innerHTML = buildInvoicePdfHtml(activeInvoicePdfRecord, activeInvoicePdfIndex);
+      if (invPdfBarBadge) {
+        const modeText = iv.isFullInvoice ? "100% FULL" : `${Number.isInteger(iv.billingPct) ? iv.billingPct : iv.billingPct.toFixed(1)}% PART`;
+        invPdfBarBadge.textContent = `${iv.invNum} • ${modeText}`;
+      }
+    }
+
+    function populateInvoiceSwitcher(r, selectedIdx) {
+      if (!invPdfSelect) return;
+      const invs = getNormalizedInvoices(r);
+      if (invs.length <= 1) {
+        invPdfSelect.classList.add("hidden");
+        invPdfSelect.innerHTML = "";
+        return;
+      }
+      invPdfSelect.innerHTML = invs.map((inv, idx) => {
+        const lbl = `#${idx + 1}: ${inv.invNum || "Draft"} (${fmtOmr(inv.invAmt || 0)} OMR)`;
+        return `<option value="${idx}" ${idx === selectedIdx ? "selected" : ""}>${escapeHtml(lbl)}</option>`;
+      }).join("");
+      invPdfSelect.classList.remove("hidden");
+    }
+
+    window._openInvoicePdfModal = function(recordId, invIdx = 0) {
+      const r = records.find((rec) => rec.id === recordId);
+      if (!r || !invoicePdfModal || !invoicePdfSheet) return;
+      activeInvoicePdfRecord = r;
+      activeInvoicePdfIndex = Number(invIdx) || 0;
+      const bankCfg = getCompanyBankConfig();
+      const qd = r.quoteDoc || {};
+      if (invPdfToggleBank) {
+        invPdfToggleBank.checked = qd.includeBankDetails !== undefined ? Boolean(qd.includeBankDetails) : (bankCfg.showOnInvoice !== false);
+      }
+      populateInvoiceSwitcher(r, activeInvoicePdfIndex);
+      renderActiveInvoicePdf();
+      invoicePdfModal.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    };
+
+    window._openInvoicePdfFromDraft = function(invIdx = 0) {
+      if (!invoicePdfModal || !invoicePdfSheet) return;
+      const basicAmt = parseFloat(document.getElementById("form-basic-amt")?.value) || 0;
+      const vatAmt = parseFloat(document.getElementById("form-vat-amt")?.value) || 0;
+      const totalAmt = parseFloat(document.getElementById("form-total-amt")?.value) || (basicAmt + vatAmt);
+      const poTotalAmt = parseFloat(document.getElementById("form-po-total-amt")?.value) || totalAmt;
+      const entryType = document.getElementById("form-entry-type")?.value || "QUOTE";
+      const existingRec = editingId ? records.find(x => x.id === editingId) : null;
+      const draftRecord = {
+        ...(existingRec || {}),
+        id: editingId || "draft_preview",
+        entryType,
+        ref: document.getElementById("form-ref")?.value.trim() || "DRAFT",
+        quoteDate: document.getElementById("form-date")?.value || "",
+        client: document.getElementById("form-client")?.value.trim() || "Valued Client",
+        clientId: document.getElementById("form-client-id")?.value || "",
+        basicAmt,
+        vatAmt,
+        totalAmt,
+        poNumber: document.getElementById("form-po-number")?.value.trim() || "",
+        poTotalAmt,
+        poAmt: poTotalAmt,
+        scope: document.getElementById("form-scope")?.value.trim() || "",
+        quoteItems: Array.isArray(currentModalQuoteItems) ? currentModalQuoteItems : [],
+        quoteDoc: entryType === "DIRECT" ? { includeBankDetails: Boolean(quoteQuickBankChk?.checked), bankText: document.getElementById("form-quote-bank-text")?.value || "" } : readQuoteDocFromForm(),
+        invoices: currentModalInvoices.map(x => ({ ...x }))
+      };
+      activeInvoicePdfRecord = draftRecord;
+      activeInvoicePdfIndex = Number(invIdx) || 0;
+      const bankCfg = getCompanyBankConfig();
+      if (invPdfToggleBank) {
+        invPdfToggleBank.checked = draftRecord.quoteDoc?.includeBankDetails !== undefined ? Boolean(draftRecord.quoteDoc.includeBankDetails) : (bankCfg.showOnInvoice !== false);
+      }
+      populateInvoiceSwitcher(draftRecord, activeInvoicePdfIndex);
+      renderActiveInvoicePdf();
+      invoicePdfModal.classList.remove("hidden");
+    };
+
+    function closeInvoicePdfModal() {
+      if (!invoicePdfModal) return;
+      invoicePdfModal.classList.add("hidden");
+      activeInvoicePdfRecord = null;
+      if (!recordModal || recordModal.classList.contains("hidden")) {
+        document.body.style.overflow = "";
+      }
+    }
+
+    if (invPdfCloseBtn) invPdfCloseBtn.addEventListener("click", closeInvoicePdfModal);
+    if (invPdfSelect) {
+      invPdfSelect.addEventListener("change", () => {
+        activeInvoicePdfIndex = parseInt(invPdfSelect.value, 10) || 0;
+        renderActiveInvoicePdf();
+      });
+    }
+    if (invPdfToggleBank) {
+      invPdfToggleBank.addEventListener("change", renderActiveInvoicePdf);
+    }
+    if (invPdfBankCfgBtn) {
+      invPdfBankCfgBtn.addEventListener("click", openBankSettingsModal);
+    }
+    if (invPdfEditBtn) {
+      invPdfEditBtn.addEventListener("click", () => {
+        const rec = activeInvoicePdfRecord;
+        closeInvoicePdfModal();
+        if (rec && rec.id && rec.id !== "draft_preview" && (!recordModal || recordModal.classList.contains("hidden"))) {
+          window._editRecord(rec.id);
+        }
+      });
+    }
+    if (invPdfPrintBtn) {
+      invPdfPrintBtn.addEventListener("click", () => {
+        if (!activeInvoicePdfRecord) return;
+        const iv = buildResolvedInvoiceData(activeInvoicePdfRecord, activeInvoicePdfIndex);
+        const origTitle = document.title;
+        const safeInv = String(iv.invNum || "Tax_Invoice").replace(/[^\w.-]+/g, "_");
+        const safeClient = String(iv.clientName || "Client").replace(/[^\w.-]+/g, "_").slice(0, 32);
+        document.title = `${safeInv}_${safeClient}`;
+        const restoreTitle = () => {
+          document.title = origTitle;
+          window.removeEventListener("afterprint", restoreTitle);
+        };
+        window.addEventListener("afterprint", restoreTitle);
+        window.print();
+        setTimeout(() => { document.title = origTitle; }, 2500);
+      });
+    }
+    if (invPdfShareBtn) {
+      invPdfShareBtn.addEventListener("click", async () => {
+        if (!activeInvoicePdfRecord) return;
+        const text = buildInvoiceShareText(activeInvoicePdfRecord, activeInvoicePdfIndex);
+        const iv = buildResolvedInvoiceData(activeInvoicePdfRecord, activeInvoicePdfIndex);
+        const title = `Tax Invoice ${iv.invNum} - North Star Technical Services LLC`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, text });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = invPdfShareBtn.textContent;
+          invPdfShareBtn.textContent = "Copied Summary ✔";
+          setTimeout(() => { invPdfShareBtn.textContent = orig; }, 1800);
+        } catch (e) {
+          alert(text);
+        }
+      });
+    }
+    if (invPdfWaBtn) {
+      invPdfWaBtn.addEventListener("click", () => {
+        if (!activeInvoicePdfRecord) return;
+        const text = buildInvoiceShareText(activeInvoicePdfRecord, activeInvoicePdfIndex);
+        const cli = typeof findSavedClient === "function"
+          ? findSavedClient(activeInvoicePdfRecord.clientId || activeInvoicePdfRecord.client)
           : null;
         const digits = (cli?.phone || "").replace(/[^\d]/g, "");
         const targetPhone = digits.length >= 8 ? (digits.startsWith("968") || digits.length > 8 ? digits : `968${digits}`) : "";
