@@ -5382,7 +5382,13 @@ import "../styles/global.css";
       }
     }
 
-    const DEFAULT_QUOTE_BANK_TEXT = formatCompanyBankText(getCompanyBankConfig());
+    function isLegacyPlaceholderBankText(str) {
+      const s = String(str || "").trim();
+      if (!s) return true;
+      return /Sohar International/i.test(s) && /IBAN:\s*OM\b/i.test(s) && !/OM\d{2}/i.test(s);
+    }
+
+    let DEFAULT_QUOTE_BANK_TEXT = formatCompanyBankText(getCompanyBankConfig());
 
     function formatTermsLines(termsArr) {
       if (!Array.isArray(termsArr) || termsArr.length === 0) return "";
@@ -5498,7 +5504,7 @@ import "../styles/global.css";
       setVal("form-quote-client-role", d.clientRole || "Authorized Signatory");
       const bankCfg = getCompanyBankConfig();
       const bankTextEl = document.getElementById("form-quote-bank-text");
-      if (d.bankText && d.bankText.trim()) {
+      if (d.bankText && d.bankText.trim() && !isLegacyPlaceholderBankText(d.bankText)) {
         setVal("form-quote-bank-text", d.bankText);
         if (bankTextEl) bankTextEl.dataset.autoBank = "0";
       } else {
@@ -5544,7 +5550,7 @@ import "../styles/global.css";
         includeSignature: document.getElementById("form-quote-include-sig")?.checked !== false,
         includeStamp: Boolean(document.getElementById("form-quote-include-stamp")?.checked),
         includeBankDetails: Boolean(document.getElementById("form-quote-include-bank")?.checked),
-        bankText: getVal("form-quote-bank-text") || DEFAULT_QUOTE_BANK_TEXT
+        bankText: document.getElementById("form-quote-bank-text")?.dataset.autoBank === "1" ? "" : getVal("form-quote-bank-text")
       };
     }
 
@@ -7433,6 +7439,14 @@ import "../styles/global.css";
         ? qd.terms
         : (cliTermsFallback.length > 0 ? cliTermsFallback : DEFAULT_QUOTE_TERMS_ARRAY);
 
+      const qBankCfg = getCompanyBankConfig();
+      const resolvedQuoteBankText = (qd.bankText && !isLegacyPlaceholderBankText(qd.bankText))
+        ? qd.bankText.trim()
+        : formatCompanyBankText(qBankCfg);
+      const resolvedQuoteShowBank = qd.includeBankDetails !== undefined
+        ? Boolean(qd.includeBankDetails)
+        : Boolean(qBankCfg.showOnQuote);
+
       return {
         matchedCli,
         clientName,
@@ -7455,8 +7469,8 @@ import "../styles/global.css";
         vatAmt,
         grandTotal,
         amountWords: omrToWords(grandTotal),
-        includeBankDetails: Boolean(qd.includeBankDetails && qd.bankText),
-        bankText: qd.bankText || "",
+        includeBankDetails: Boolean(resolvedQuoteShowBank && resolvedQuoteBankText),
+        bankText: resolvedQuoteBankText,
         scopes,
         terms,
         closingNote: qd.closingNote || DEFAULT_QUOTE_CLOSING,
@@ -7821,12 +7835,14 @@ import "../styles/global.css";
           showOnQuote: Boolean(document.getElementById("bank-cfg-show-quote")?.checked)
         });
         const bankTextEl = document.getElementById("form-quote-bank-text");
+        DEFAULT_QUOTE_BANK_TEXT = formatCompanyBankText(saved);
         if (bankTextEl) {
-          bankTextEl.value = formatCompanyBankText(saved);
+          bankTextEl.value = DEFAULT_QUOTE_BANK_TEXT;
           bankTextEl.dataset.autoBank = "1";
         }
         closeBankSettingsModal();
         if (activeInvoicePdfRecord && invoicePdfModal && !invoicePdfModal.classList.contains("hidden")) {
+          if (invPdfToggleBank) invPdfToggleBank.checked = saved.showOnInvoice !== false;
           renderActiveInvoicePdf();
         }
         if (activeQuotePdfRecord && quotePdfModal && !quotePdfModal.classList.contains("hidden")) {
@@ -7943,12 +7959,14 @@ import "../styles/global.css";
         { label: "Remittance", text: "Please quote Invoice No. on bank transfer / remittance advice and send copy to info@northstaroman.com." }
       ];
 
-      const bankTextValue = (qd.bankText && qd.bankText.trim())
-        ? qd.bankText.trim()
-        : formatCompanyBankText(bankCfg);
+      const formattedSavedBank = formatCompanyBankText(bankCfg);
+      const hasSavedBankAccount = Boolean((bankCfg.accountNumber && bankCfg.accountNumber.trim()) || (bankCfg.iban && bankCfg.iban.trim()));
+      const bankTextValue = hasSavedBankAccount
+        ? formattedSavedBank
+        : ((qd.bankText && qd.bankText.trim() && !isLegacyPlaceholderBankText(qd.bankText)) ? qd.bankText.trim() : formattedSavedBank);
       const defaultIncludeBank = invPdfToggleBank
         ? Boolean(invPdfToggleBank.checked)
-        : (qd.includeBankDetails !== undefined ? Boolean(qd.includeBankDetails) : bankCfg.showOnInvoice !== false);
+        : (bankCfg.showOnInvoice !== false);
 
       return {
         recordId: r.id,
@@ -8272,7 +8290,7 @@ import "../styles/global.css";
       const bankCfg = getCompanyBankConfig();
       const qd = r.quoteDoc || {};
       if (invPdfToggleBank) {
-        invPdfToggleBank.checked = qd.includeBankDetails !== undefined ? Boolean(qd.includeBankDetails) : (bankCfg.showOnInvoice !== false);
+        invPdfToggleBank.checked = bankCfg.showOnInvoice !== false;
       }
       if (invPdfToggleStamp) {
         invPdfToggleStamp.checked = true;
@@ -8314,7 +8332,7 @@ import "../styles/global.css";
       activeInvoicePdfIndex = Number(invIdx) || 0;
       const bankCfg = getCompanyBankConfig();
       if (invPdfToggleBank) {
-        invPdfToggleBank.checked = draftRecord.quoteDoc?.includeBankDetails !== undefined ? Boolean(draftRecord.quoteDoc.includeBankDetails) : (bankCfg.showOnInvoice !== false);
+        invPdfToggleBank.checked = bankCfg.showOnInvoice !== false;
       }
       if (invPdfToggleStamp) {
         invPdfToggleStamp.checked = true;
