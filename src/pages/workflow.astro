@@ -4588,6 +4588,7 @@ import "../styles/global.css";
         .map(
           (r) => {
             const isDirect = r.entryType === 'DIRECT' || r.poNumber === 'Direct (No PO)' || (r.ref && (r.ref.startsWith('INV') || r.ref.includes('DIR')));
+            const invs = getNormalizedInvoices(r);
             return `
         <tr class="transition-colors hover:bg-white/[0.03]">
           <!-- Ref & Date -->
