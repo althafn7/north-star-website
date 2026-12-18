@@ -453,6 +453,17 @@ import "../styles/global.css";
       color: #52525B;
     }
     .qpdf-page-footer strong { color: #18181B; }
+    .qpdf-page-footer.ipdf-footer-3col {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 7.6pt;
+      white-space: nowrap;
+    }
+    .qpdf-page-footer.ipdf-footer-3col .ft-left { text-align: left; }
+    .qpdf-page-footer.ipdf-footer-3col .ft-center { text-align: center; font-weight: 700; color: #18181B; letter-spacing: 0.2px; }
+    .qpdf-page-footer.ipdf-footer-3col .ft-right { text-align: right; }
 
     /* Tax Invoice Specific Layout Enhancements */
     .ipdf-milestone-card {
@@ -8379,9 +8390,10 @@ import "../styles/global.css";
             </div>
           </div>
 
-          <div class="qpdf-page-footer">
-            <span><strong>NORTH STAR TECHNICAL SERVICES LLC</strong> • Sohar, Sultanate of Oman • Tel: +968 97771508</span>
-            <span>C.R. No.: <strong>1081582</strong> • VATIN: <strong>OM1100226713</strong> • www.northstaroman.com</span>
+          <div class="qpdf-page-footer ipdf-footer-3col">
+            <span class="ft-left"><strong>Tel:</strong> +968 97771508 / +968 92924152</span>
+            <span class="ft-center">www.northstaroman.com</span>
+            <span class="ft-right"><strong>Email:</strong> info@northstaroman.com</span>
           </div>
         </div>
       `;
