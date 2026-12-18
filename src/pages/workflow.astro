@@ -2027,14 +2027,17 @@ import "../styles/global.css";
     <div class="w-full max-w-xl rounded-lg border border-white/15 bg-[#12151c] shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between border-b border-white/10 bg-[#0b0d11] px-4 py-3">
         <div>
-          <span class="block text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">Remittance &amp; PDF Settings</span>
+          <div class="flex items-center gap-2">
+            <span class="block text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">Remittance &amp; PDF Settings</span>
+            <span id="bank-sync-status-badge" class="rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-300 border border-cyan-500/30">Checking Cloud...</span>
+          </div>
           <h3 class="font-display text-lg font-bold text-white">Company Bank Details</h3>
         </div>
         <button id="bank-settings-close-btn" type="button" class="rounded border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-semibold text-white/75 hover:bg-white/15">✕ Close</button>
       </div>
       <form id="bank-settings-form" class="p-4 sm:p-5 space-y-3.5">
         <p class="text-xs text-white/60 leading-relaxed">
-          Configure your NSTS Oman bank account details once here. They are saved locally in your browser and automatically formatted into Tax Invoices (and Quotations when enabled).
+          Configure your NSTS Oman bank account details once here. They are synced live across all your devices and automatically formatted into Tax Invoices (and Quotations when enabled).
         </p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -2160,6 +2163,8 @@ import "../styles/global.css";
     const STORAGE_KEY_CLIENTS = "nsts_saved_clients_v1";
     const CLIENTS_SYNC_ENDPOINT = "/api/clients-sync";
     const CLIENTS_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/clients_directory.json";
+    const BANK_SYNC_ENDPOINT = "/api/bank-settings-sync";
+    const BANK_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/company_bank_details.json";
     const CUSTOM_PASS_KEY = "nsts_custom_password";
     const DEFAULT_USER = "admin";
     const DEFAULT_PASS = "nsts2026";
@@ -4018,6 +4023,7 @@ import "../styles/global.css";
         adminApp.classList.add("flex");
         loadClients();
         loadRecords();
+        fetchBankSettingsFromCloud(true);
         render();
       } else {
         loginGate.classList.remove("hidden");
@@ -5346,15 +5352,124 @@ import "../styles/global.css";
       }
     }
 
-    function saveCompanyBankConfig(cfg) {
+    function setBankSyncBadge(text, tone = "info") {
+      const badge = document.getElementById("bank-sync-status-badge");
+      if (!badge) return;
+      badge.textContent = text;
+      if (tone === "ok") {
+        badge.className = "rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30";
+      } else if (tone === "warn") {
+        badge.className = "rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300 border border-amber-500/30";
+      } else {
+        badge.className = "rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-bold text-cyan-300 border border-cyan-500/30";
+      }
+    }
+
+    async function syncBankSettingsToCloud(cfgToSave) {
+      setBankSyncBadge("Saving to Cloud...", "warn");
+      try {
+        const res = await fetch(BANK_SYNC_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bank: cfgToSave })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success) {
+            const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            setBankSyncBadge(`Cloud Synced ${nowStr}`, "ok");
+            return true;
+          }
+        }
+        setBankSyncBadge("Saved Locally (Retry Sync)", "warn");
+        return false;
+      } catch (err) {
+        console.warn("Bank cloud sync unavailable:", err);
+        setBankSyncBadge("Saved Locally (Offline)", "warn");
+        return false;
+      }
+    }
+
+    async function fetchBankSettingsFromCloud(silent = false) {
+      if (!silent) setBankSyncBadge("Checking Cloud...", "warn");
+      try {
+        let cloudBank = null;
+        let initialized = null;
+        try {
+          const res = await fetch(`${BANK_SYNC_ENDPOINT}?t=${Date.now()}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success) {
+              initialized = data.initialized;
+              if (data.bank && typeof data.bank === "object") {
+                cloudBank = data.bank;
+              }
+            }
+          }
+        } catch (err) {
+          console.warn("Bank settings API offline:", err);
+        }
+
+        if (!cloudBank && initialized !== false) {
+          try {
+            const fbRes = await fetch(`${BANK_RAW_GIST_ENDPOINT}?t=${Date.now()}`);
+            if (fbRes.ok) {
+              const fbData = await fbRes.json();
+              if (fbData && typeof fbData === "object" && !Array.isArray(fbData)) {
+                cloudBank = fbData;
+              }
+            }
+          } catch {}
+        }
+
+        if (cloudBank && (cloudBank.accountNumber || cloudBank.iban || cloudBank.bankName)) {
+          const merged = { ...DEFAULT_COMPANY_BANK, ...cloudBank };
+          try {
+            localStorage.setItem(STORAGE_KEY_BANK, JSON.stringify(merged));
+          } catch {}
+          DEFAULT_QUOTE_BANK_TEXT = formatCompanyBankText(merged);
+          refreshQuickBankPreview();
+          if (bankSettingsModal && !bankSettingsModal.classList.contains("hidden") && !bankSettingsModal.dataset.dirty) {
+            populateBankSettingsModal();
+          }
+          if (activeInvoicePdfRecord && invoicePdfModal && !invoicePdfModal.classList.contains("hidden")) {
+            if (invPdfToggleBank) invPdfToggleBank.checked = merged.showOnInvoice !== false;
+            renderActiveInvoicePdf();
+          }
+          if (activeQuotePdfRecord && quotePdfModal && !quotePdfModal.classList.contains("hidden")) {
+            quotePdfSheet.innerHTML = buildQuotePdfHtml(activeQuotePdfRecord);
+          }
+          setBankSyncBadge("Cloud Synced ✔", "ok");
+          return merged;
+        }
+
+        // Auto-migrate existing local bank settings to cloud if cloud file is not initialized yet
+        const localCfg = getCompanyBankConfig();
+        if (initialized === false && (localCfg.accountNumber || localCfg.iban)) {
+          await syncBankSettingsToCloud(localCfg);
+        } else {
+          setBankSyncBadge("Not Saved to Cloud Yet", "info");
+        }
+        return null;
+      } catch (err) {
+        setBankSyncBadge("Local Mode", "warn");
+        return null;
+      }
+    }
+
+    function saveCompanyBankConfig(cfg, pushToCloud = true) {
       const merged = { ...DEFAULT_COMPANY_BANK, ...(cfg || {}) };
       try {
         localStorage.setItem(STORAGE_KEY_BANK, JSON.stringify(merged));
       } catch (err) {
         console.error("Failed saving bank settings", err);
       }
+      DEFAULT_QUOTE_BANK_TEXT = formatCompanyBankText(merged);
       refreshQuickBankPreview();
-      return merged;
+      if (pushToCloud) {
+        return syncBankSettingsToCloud(merged).then(() => merged);
+      }
+      return Promise.resolve(merged);
     }
 
     function formatCompanyBankText(cfg) {
@@ -6774,6 +6889,7 @@ import "../styles/global.css";
       cloudSyncBtn.addEventListener("click", () => {
         fetchFromCloud(false);
         fetchClientsFromCloud(true);
+        fetchBankSettingsFromCloud(true);
       });
     }
 
@@ -6781,6 +6897,7 @@ import "../styles/global.css";
     window.addEventListener("focus", () => {
       fetchFromCloud(true);
       fetchClientsFromCloud(true);
+      fetchBankSettingsFromCloud(true);
     });
 
     // ================= Saved Regular Clients Directory =================
@@ -7813,9 +7930,11 @@ import "../styles/global.css";
 
     function openBankSettingsModal() {
       if (!bankSettingsModal) return;
+      delete bankSettingsModal.dataset.dirty;
       populateBankSettingsModal();
       bankSettingsModal.classList.remove("hidden");
       bankSettingsModal.classList.add("flex");
+      fetchBankSettingsFromCloud(false);
     }
 
     function closeBankSettingsModal() {
@@ -7840,32 +7959,47 @@ import "../styles/global.css";
       });
     }
     if (bankSettingsForm) {
-      bankSettingsForm.addEventListener("submit", (e) => {
+      bankSettingsForm.addEventListener("input", () => { if (bankSettingsModal) bankSettingsModal.dataset.dirty = "1"; });
+      bankSettingsForm.addEventListener("change", () => { if (bankSettingsModal) bankSettingsModal.dataset.dirty = "1"; });
+      bankSettingsForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const getB = (id) => (document.getElementById(id)?.value || "").trim();
-        const saved = saveCompanyBankConfig({
-          bankName: getB("bank-cfg-name") || DEFAULT_COMPANY_BANK.bankName,
-          branch: getB("bank-cfg-branch"),
-          accountName: getB("bank-cfg-ac-name") || DEFAULT_COMPANY_BANK.accountName,
-          accountNumber: getB("bank-cfg-ac-no"),
-          iban: getB("bank-cfg-iban"),
-          swift: getB("bank-cfg-swift"),
-          showOnInvoice: Boolean(document.getElementById("bank-cfg-show-inv")?.checked),
-          showOnQuote: Boolean(document.getElementById("bank-cfg-show-quote")?.checked)
-        });
-        const bankTextEl = document.getElementById("form-quote-bank-text");
-        DEFAULT_QUOTE_BANK_TEXT = formatCompanyBankText(saved);
-        if (bankTextEl) {
-          bankTextEl.value = DEFAULT_QUOTE_BANK_TEXT;
-          bankTextEl.dataset.autoBank = "1";
+        const submitBtn = bankSettingsForm.querySelector('button[type="submit"]');
+        const origLabel = submitBtn ? submitBtn.textContent : "";
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = "Saving to Cloud...";
         }
-        closeBankSettingsModal();
-        if (activeInvoicePdfRecord && invoicePdfModal && !invoicePdfModal.classList.contains("hidden")) {
-          if (invPdfToggleBank) invPdfToggleBank.checked = saved.showOnInvoice !== false;
-          renderActiveInvoicePdf();
-        }
-        if (activeQuotePdfRecord && quotePdfModal && !quotePdfModal.classList.contains("hidden")) {
-          quotePdfSheet.innerHTML = buildQuotePdfHtml(activeQuotePdfRecord);
+        try {
+          const getB = (id) => (document.getElementById(id)?.value || "").trim();
+          const saved = await saveCompanyBankConfig({
+            bankName: getB("bank-cfg-name") || DEFAULT_COMPANY_BANK.bankName,
+            branch: getB("bank-cfg-branch"),
+            accountName: getB("bank-cfg-ac-name") || DEFAULT_COMPANY_BANK.accountName,
+            accountNumber: getB("bank-cfg-ac-no"),
+            iban: getB("bank-cfg-iban"),
+            swift: getB("bank-cfg-swift"),
+            showOnInvoice: Boolean(document.getElementById("bank-cfg-show-inv")?.checked),
+            showOnQuote: Boolean(document.getElementById("bank-cfg-show-quote")?.checked)
+          }, true);
+          const bankTextEl = document.getElementById("form-quote-bank-text");
+          DEFAULT_QUOTE_BANK_TEXT = formatCompanyBankText(saved);
+          if (bankTextEl) {
+            bankTextEl.value = DEFAULT_QUOTE_BANK_TEXT;
+            bankTextEl.dataset.autoBank = "1";
+          }
+          closeBankSettingsModal();
+          if (activeInvoicePdfRecord && invoicePdfModal && !invoicePdfModal.classList.contains("hidden")) {
+            if (invPdfToggleBank) invPdfToggleBank.checked = saved.showOnInvoice !== false;
+            renderActiveInvoicePdf();
+          }
+          if (activeQuotePdfRecord && quotePdfModal && !quotePdfModal.classList.contains("hidden")) {
+            quotePdfSheet.innerHTML = buildQuotePdfHtml(activeQuotePdfRecord);
+          }
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origLabel || "Save Bank Details";
+          }
         }
       });
     }

@@ -681,6 +681,127 @@ export default {
       }
     }
 
+    // Live Company Bank Details Cloud Sync API
+    if (url.pathname.startsWith("/api/bank-settings-sync")) {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+
+      const token = getGithubToken(env);
+      const BANK_GIST_FILE = "company_bank_details.json";
+
+      if (request.method === "GET") {
+        try {
+          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            headers: {
+              "User-Agent": "NorthStar-BankSettingsSync",
+              "Authorization": `Bearer ${token}`,
+              "Accept": "application/vnd.github+json"
+            }
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            const fileObj = data.files && data.files[BANK_GIST_FILE];
+            if (fileObj && fileObj.content) {
+              const bank = JSON.parse(fileObj.content);
+              return new Response(JSON.stringify({
+                success: true,
+                bank: bank && typeof bank === "object" ? bank : null,
+                initialized: true,
+                updatedAt: data.updated_at,
+                source: "gist-api"
+              }), {
+                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+              });
+            }
+
+            return new Response(JSON.stringify({
+              success: true,
+              bank: null,
+              initialized: false,
+              source: "empty"
+            }), {
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${BANK_GIST_FILE}?t=${Date.now()}`);
+          if (rawRes.ok) {
+            const rawBank = await rawRes.json();
+            return new Response(JSON.stringify({
+              success: true,
+              bank: rawBank && typeof rawBank === "object" ? rawBank : null,
+              initialized: true,
+              source: "gist-raw"
+            }), {
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          return new Response(JSON.stringify({ success: false, error: "Bank settings unavailable" }), {
+            status: 502,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        } catch (e) {
+          return new Response(JSON.stringify({ success: false, error: e.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+      }
+
+      if (request.method === "POST") {
+        try {
+          const body = await request.json();
+          if (!body || !body.bank || typeof body.bank !== "object" || Array.isArray(body.bank)) {
+            return new Response(JSON.stringify({ success: false, error: "'bank' must be an object" }), {
+              status: 400,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            method: "PATCH",
+            headers: {
+              "User-Agent": "NorthStar-BankSettingsSync",
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json",
+              "Accept": "application/vnd.github+json"
+            },
+            body: JSON.stringify({
+              description: "North Star Company Bank Details Sync",
+              files: {
+                [BANK_GIST_FILE]: { content: JSON.stringify(body.bank, null, 2) }
+              }
+            })
+          });
+
+          if (!patchRes.ok) {
+            const errText = await patchRes.text();
+            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
+              status: patchRes.status,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const updated = await patchRes.json();
+          return new Response(JSON.stringify({
+            success: true,
+            updatedAt: updated.updated_at,
+            bank: body.bank
+          }), {
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        } catch (e) {
+          return new Response(JSON.stringify({ success: false, error: e.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+      }
+    }
+
     // Force direct file download for Company Brochure across desktop & mobile browsers
     if (
       (url.pathname === "/NorthStar-Technical-Services-Brochure.pdf" ||
