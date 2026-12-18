@@ -310,11 +310,15 @@ import "../styles/global.css";
     .qpdf-bank-box {
       border-top: 1px dashed #CBD5E1;
       padding-top: 5px;
-      font-size: 7.6pt;
-      color: #475569;
-      line-height: 1.35;
+      font-size: 7.4pt;
+      color: #334155;
+      line-height: 1.32;
     }
-    .qpdf-bank-box strong { color: #18181B; display: block; margin-bottom: 1px; }
+    .qpdf-bank-box > strong { color: #18181B; display: block; margin-bottom: 2px; font-size: 7.5pt; }
+    .qpdf-bank-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 1px; }
+    .qpdf-bank-row:last-child { margin-bottom: 0; }
+    .qpdf-bank-lbl { color: #64748B; font-weight: 600; min-width: 64px; flex-shrink: 0; }
+    .qpdf-bank-val { color: #0F172A; font-weight: 600; }
     .qpdf-totals-card {
       border: 1px solid #CBD5E1;
       border-radius: 4px;
@@ -5355,17 +5359,32 @@ import "../styles/global.css";
 
     function formatCompanyBankText(cfg) {
       const c = cfg || getCompanyBankConfig();
-      const line1 = [
-        c.bankName ? `Bank: ${c.bankName}` : "",
-        c.branch ? `Branch: ${c.branch}` : ""
-      ].filter(Boolean).join("  |  ");
-      const line2 = [
+      const swiftRaw = c.swift ? String(c.swift).trim() : "";
+      const swiftLine = swiftRaw ? (/swift|code|note|remit/i.test(swiftRaw) ? swiftRaw : `SWIFT Code: ${swiftRaw}`) : "";
+      return [
+        c.bankName ? `Bank Name: ${c.bankName}` : "",
+        c.branch ? `Branch: ${c.branch}` : "",
         c.accountName ? `A/C Name: ${c.accountName}` : "",
         c.accountNumber ? `Account No.: ${c.accountNumber}` : "",
-        c.iban ? `IBAN: ${c.iban}` : ""
-      ].filter(Boolean).join("  |  ");
-      const line3 = c.swift ? String(c.swift).trim() : "";
-      return [line1, line2, line3].filter(Boolean).join("\n");
+        c.iban ? `IBAN: ${c.iban}` : "",
+        swiftLine
+      ].filter(Boolean).join("\n");
+    }
+
+    function formatBankBoxRowsHtml(rawText) {
+      const parts = String(rawText || "")
+        .split(/\r?\n|\s*\|\s*/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return parts.map((line) => {
+        const colonIdx = line.indexOf(":");
+        if (colonIdx > 0 && colonIdx < 24) {
+          const lbl = line.slice(0, colonIdx + 1).trim();
+          const val = line.slice(colonIdx + 1).trim();
+          return `<div class="qpdf-bank-row"><span class="qpdf-bank-lbl">${escapeHtml(lbl)}</span><span class="qpdf-bank-val">${escapeHtml(val)}</span></div>`;
+        }
+        return `<div class="qpdf-bank-row"><span class="qpdf-bank-val">${escapeHtml(line)}</span></div>`;
+      }).join("");
     }
 
     function refreshQuickBankPreview() {
@@ -7600,7 +7619,7 @@ import "../styles/global.css";
               ${q.includeBankDetails ? `
                 <div class="qpdf-bank-box">
                   <strong>Bank / Remittance Details:</strong>
-                  ${escapeHtml(q.bankText).replace(/\r?\n/g, "<br>")}
+                  ${formatBankBoxRowsHtml(q.bankText)}
                 </div>
               ` : ""}
             </div>
@@ -8176,7 +8195,7 @@ import "../styles/global.css";
               ${iv.includeBankDetails ? `
                 <div class="qpdf-bank-box">
                   <strong>Bank / Remittance Details:</strong>
-                  ${escapeHtml(iv.bankText).replace(/\r?\n/g, "<br>")}
+                  ${formatBankBoxRowsHtml(iv.bankText)}
                 </div>
               ` : ""}
             </div>
