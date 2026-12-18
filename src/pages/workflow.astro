@@ -5788,13 +5788,24 @@ import "../styles/global.css";
         if (el) el.value = val ?? "";
       };
 
-      setVal("form-quote-attention", d.attention !== undefined ? d.attention : cliAtt);
+      const resolvedAtt = (d.attention && d.attention.trim()) ? d.attention : cliAtt;
+      const resolvedAddr = (d.clientAddress && d.clientAddress.trim()) ? d.clientAddress : cliAddr;
+      const resolvedContact = (d.clientContact && d.clientContact.trim()) ? d.clientContact : cliContact;
+
+      setVal("form-quote-attention", resolvedAtt);
       setVal("form-quote-rfq", d.rfqRef || (isNewRecord ? "Your Enquiry" : ""));
       setVal("form-quote-validity", d.validity || "10 Days from Date of Submission");
       setVal("form-quote-subtitle", d.subtitle || "COMMERCIAL OFFER");
       setVal("form-quote-subject", d.subject || "");
-      setVal("form-quote-client-address", d.clientAddress !== undefined ? d.clientAddress : cliAddr);
-      setVal("form-quote-client-contact", d.clientContact !== undefined ? d.clientContact : cliContact);
+      setVal("form-quote-client-address", resolvedAddr);
+      setVal("form-quote-client-contact", resolvedContact);
+
+      const attInput = document.getElementById("form-quote-attention");
+      const addrInput = document.getElementById("form-quote-client-address");
+      const contactInput = document.getElementById("form-quote-client-contact");
+      if (attInput) attInput.dataset.autoClientField = (d.attention && d.attention.trim()) ? "0" : "1";
+      if (addrInput) addrInput.dataset.autoClientField = (d.clientAddress && d.clientAddress.trim()) ? "0" : "1";
+      if (contactInput) contactInput.dataset.autoClientField = (d.clientContact && d.clientContact.trim()) ? "0" : "1";
       setVal("form-quote-prepared-by", d.preparedBy || "Althaf Nizam (Operation Manager)");
       setVal("form-quote-subtotal-label", d.subtotalLabel || "Taxable Amount");
       setVal("form-quote-discount", d.discount ? Number(d.discount).toFixed(3) : "");
@@ -7565,15 +7576,34 @@ import "../styles/global.css";
       });
     }
 
-    function applySavedClientToQuoteFields(cli, forceTerms = false) {
+    ["form-quote-attention", "form-quote-client-address", "form-quote-client-contact"].forEach((fid) => {
+      const fel = document.getElementById(fid);
+      if (fel) {
+        fel.addEventListener("input", () => {
+          fel.dataset.autoClientField = fel.value.trim() ? "0" : "1";
+        });
+      }
+    });
+
+    function applySavedClientToQuoteFields(cli, forceTerms = false, forceClientFields = false) {
       if (!cli) return;
       const attEl = document.getElementById("form-quote-attention");
       const addrEl = document.getElementById("form-quote-client-address");
       const contactEl = document.getElementById("form-quote-client-contact");
-      if (attEl && !attEl.value.trim() && cli.attention) attEl.value = cli.attention;
-      if (addrEl && !addrEl.value.trim() && cli.address) addrEl.value = cli.address;
       const cStr = [cli.phone, cli.email].filter(Boolean).join(" | ");
-      if (contactEl && !contactEl.value.trim() && cStr) contactEl.value = cStr;
+
+      if (attEl && (forceClientFields || !attEl.value.trim() || attEl.dataset.autoClientField === "1")) {
+        attEl.value = cli.attention || "";
+        attEl.dataset.autoClientField = "1";
+      }
+      if (addrEl && (forceClientFields || !addrEl.value.trim() || addrEl.dataset.autoClientField === "1")) {
+        addrEl.value = cli.address || "";
+        addrEl.dataset.autoClientField = "1";
+      }
+      if (contactEl && (forceClientFields || !contactEl.value.trim() || contactEl.dataset.autoClientField === "1")) {
+        contactEl.value = cStr || "";
+        contactEl.dataset.autoClientField = "1";
+      }
 
       const termsEl = document.getElementById("form-quote-terms");
       if (termsEl) {
@@ -7592,7 +7622,7 @@ import "../styles/global.css";
       }
     }
 
-      if (formSavedClientSelect) {
+    if (formSavedClientSelect) {
       formSavedClientSelect.addEventListener("change", () => {
         const selId = formSavedClientSelect.value;
         const cli = savedClients.find((c) => c.id === selId) || null;
@@ -7600,7 +7630,7 @@ import "../styles/global.css";
           if (formClientInput) formClientInput.value = cli.shortName;
           if (formClientIdInput) formClientIdInput.value = cli.id;
           updateRecordClientPreview(cli);
-          applySavedClientToQuoteFields(cli);
+          applySavedClientToQuoteFields(cli, false, true);
         } else {
           if (formClientIdInput) formClientIdInput.value = "";
           updateRecordClientPreview(null);
