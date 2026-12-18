@@ -50,7 +50,7 @@ export async function onRequestGet(context) {
 
     const gistData = await res.json();
     const fileObj = gistData.files && gistData.files[GIST_FILE];
-    if (!fileObj || !fileObj.content) {
+    if (!fileObj) {
       return new Response(JSON.stringify({
         success: true,
         bank: null,
@@ -61,13 +61,27 @@ export async function onRequestGet(context) {
       });
     }
 
-    const bank = JSON.parse(fileObj.content);
+    let bank = null;
+    if (fileObj.truncated || !fileObj.content) {
+      const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${GIST_FILE}?t=${Date.now()}`;
+      const rawRes = await fetch(rawUrl);
+      if (rawRes.ok) bank = await rawRes.json();
+    } else {
+      try {
+        bank = JSON.parse(fileObj.content);
+      } catch (pe) {
+        const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${GIST_FILE}?t=${Date.now()}`;
+        const rawRes = await fetch(rawUrl);
+        if (rawRes.ok) bank = await rawRes.json();
+      }
+    }
+
     return new Response(JSON.stringify({
       success: true,
-      bank: bank && typeof bank === "object" ? bank : null,
-      initialized: true,
+      bank: bank && typeof bank === "object" && !Array.isArray(bank) ? bank : null,
+      initialized: Boolean(bank && typeof bank === "object"),
       updatedAt: gistData.updated_at,
-      source: "gist-api"
+      source: fileObj.truncated ? "gist-raw-url" : "gist-api"
     }), {
       headers: { "Content-Type": "application/json", ...CORS_HEADERS }
     });

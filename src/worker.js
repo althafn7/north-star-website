@@ -703,14 +703,28 @@ export default {
           if (res.ok) {
             const data = await res.json();
             const fileObj = data.files && data.files[BANK_GIST_FILE];
-            if (fileObj && fileObj.content) {
-              const bank = JSON.parse(fileObj.content);
+            if (fileObj) {
+              let bank = null;
+              if (fileObj.truncated || !fileObj.content) {
+                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${BANK_GIST_FILE}?t=${Date.now()}`;
+                const rawRes = await fetch(rawUrl);
+                if (rawRes.ok) bank = await rawRes.json();
+              } else {
+                try {
+                  bank = JSON.parse(fileObj.content);
+                } catch (pe) {
+                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${BANK_GIST_FILE}?t=${Date.now()}`;
+                  const rawRes = await fetch(rawUrl);
+                  if (rawRes.ok) bank = await rawRes.json();
+                }
+              }
+
               return new Response(JSON.stringify({
                 success: true,
-                bank: bank && typeof bank === "object" ? bank : null,
-                initialized: true,
+                bank: bank && typeof bank === "object" && !Array.isArray(bank) ? bank : null,
+                initialized: Boolean(bank && typeof bank === "object"),
                 updatedAt: data.updated_at,
-                source: "gist-api"
+                source: fileObj.truncated ? "gist-raw-url" : "gist-api"
               }), {
                 headers: { "Content-Type": "application/json", ...CORS_HEADERS }
               });
