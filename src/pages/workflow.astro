@@ -14,7 +14,17 @@ import "../styles/global.css";
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style is:global>
     /* Formal Quotation A4 Document Styles (matching NSTS Quotation Theme) */
-    #quote-pdf-sheet,
+    #quote-pdf-sheet {
+      width: 210mm;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: transparent;
+      color: #1E293B;
+      font-family: "Segoe UI", Calibri, "Helvetica Neue", Arial, sans-serif;
+      box-sizing: border-box;
+    }
+    .qpdf-page,
     #invoice-pdf-sheet {
       width: 210mm;
       min-height: 294mm;
@@ -27,9 +37,58 @@ import "../styles/global.css";
       font-family: "Segoe UI", Calibri, "Helvetica Neue", Arial, sans-serif;
       box-sizing: border-box;
     }
+    .qpdf-page {
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+    }
     #quote-pdf-sheet *,
     #invoice-pdf-sheet * {
       box-sizing: border-box;
+    }
+    .qpdf-annex-ref-bar {
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      padding: 6px 10px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr 1.2fr;
+      gap: 8px;
+      font-size: 7.9pt;
+    }
+    .qpdf-annex-ref-item span {
+      display: block;
+      font-size: 6.7pt;
+      color: #64748B;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .qpdf-annex-ref-item strong { color: #0F172A; font-weight: 700; }
+    .qpdf-scope-main-body {
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .qpdf-scope-step {
+      display: flex;
+      gap: 8px;
+      font-size: 8.3pt;
+      line-height: 1.42;
+      color: #1E293B;
+      align-items: flex-start;
+    }
+    .qpdf-scope-step-num {
+      background: #B91C1C;
+      color: #FFFFFF;
+      font-size: 6.9pt;
+      font-weight: 800;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
     }
     .qpdf-top-stack {
       display: flex;
@@ -602,7 +661,25 @@ import "../styles/global.css";
         border: none !important;
         box-shadow: none !important;
       }
-      #quote-pdf-sheet,
+      #quote-pdf-sheet {
+        width: 210mm !important;
+        min-height: 0 !important;
+        gap: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+      .qpdf-page {
+        width: 210mm !important;
+        min-height: 294mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .qpdf-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
       #invoice-pdf-sheet {
         width: 210mm !important;
         min-height: 294mm !important;
@@ -1413,6 +1490,53 @@ import "../styles/global.css";
                 </div>
               </div>
 
+              <!-- Scope of Work Page (Optional Page 2 Annexure) -->
+              <div class="rounded border border-rose-500/35 bg-rose-500/10 p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-white">Detailed Scope of Work Page</span>
+                      <span id="scope-page-active-badge" class="hidden rounded bg-flare px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-white">Page 2 Active</span>
+                    </div>
+                    <span class="block text-[10.5px] text-white/60">Keep pricing clean on Page 1 and place Detailed Scope of Work, NORTH STAR SCOPE &amp; Client Scope on Page 2</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <input type="checkbox" id="form-quote-include-scope-page" class="hidden" />
+                    <button
+                      type="button"
+                      id="btn-toggle-scope-page"
+                      class="rounded border border-rose-400/50 bg-rose-600/25 px-3 py-1.5 text-[11px] font-bold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors"
+                    >
+                      + Add Scope of Work Page
+                    </button>
+                  </div>
+                </div>
+
+                <div id="quote-scope-page-panel" class="hidden mt-3 space-y-3 border-t border-rose-500/25 pt-3">
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <label for="form-quote-detailed-scope" class="block text-[10.5px] font-bold uppercase tracking-wider text-amber-300">1. Detailed Scope of Work (Main Description / Work Steps)</label>
+                      <span class="text-[10px] text-white/45">One step or bullet per line</span>
+                    </div>
+                    <textarea id="form-quote-detailed-scope" rows="4" placeholder="Mobilization of qualified crew, tools &amp; consumables to site&#10;Execution of mechanical / welding / fabrication works per drawings&#10;Inspection, NDT / pressure testing &amp; final handover" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-2 text-xs text-white placeholder-white/30 focus:border-amber-400 focus:outline-none"></textarea>
+                  </div>
+
+                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label for="form-quote-nsts-scope-items" class="block text-[10.5px] font-bold uppercase tracking-wider text-emerald-300">2. NORTH STAR SCOPE</label>
+                      <textarea id="form-quote-nsts-scope-items" rows="4" placeholder="North Star responsibilities (one per line):&#10;Supply of qualified manpower &amp; supervision&#10;Welding machines, tools, PPE &amp; consumables&#10;Staff accommodation, transport &amp; food" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-2 text-xs text-white placeholder-white/30 focus:border-emerald-400 focus:outline-none"></textarea>
+                    </div>
+                    <div>
+                      <div class="flex flex-wrap items-center justify-between gap-1">
+                        <label for="form-quote-client-scope-items" id="quote-client-scope-auto-label" class="block text-[10.5px] font-bold uppercase tracking-wider text-cyan-300">3. CLIENT SCOPE</label>
+                        <span class="rounded border border-cyan-500/35 bg-cyan-500/15 px-1.5 py-0.2 text-[9.5px] font-semibold text-cyan-200">Auto from Client</span>
+                      </div>
+                      <textarea id="form-quote-client-scope-items" rows="4" placeholder="Client responsibilities (one per line):&#10;Site gate passes, PTW &amp; safety induction&#10;Approved drawings, power &amp; water supply&#10;Work front access &amp; free-issue materials" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-2 text-xs text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none"></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <!-- Quick Bank Details Inclusion Bar (Directly Visible) -->
               <div class="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-3 py-2">
                 <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-200 cursor-pointer">
@@ -1469,14 +1593,12 @@ import "../styles/global.css";
 
                   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label for="form-quote-nsts-scope-title" class="block text-[10.5px] font-semibold uppercase tracking-wider text-emerald-300">Scope Card 1 Title (e.g. North Star Scope)</label>
-                      <input type="text" id="form-quote-nsts-scope-title" placeholder="North Star Scope of Work" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
-                      <textarea id="form-quote-nsts-scope-items" rows="3" placeholder="Bullet points (one per line, optional):&#10;Supply of MS plate material&#10;Cutting, rolling &amp; full seam welding&#10;Delivery to client yard" class="mt-1.5 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none"></textarea>
+                      <label for="form-quote-nsts-scope-title" class="block text-[10.5px] font-semibold uppercase tracking-wider text-emerald-300">Scope Card 1 PDF Heading Override</label>
+                      <input type="text" id="form-quote-nsts-scope-title" placeholder="NORTH STAR SCOPE" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
                     </div>
                     <div>
-                      <label for="form-quote-client-scope-title" class="block text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">Scope Card 2 Title (e.g. Client Scope)</label>
-                      <input type="text" id="form-quote-client-scope-title" placeholder="Client Scope" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
-                      <textarea id="form-quote-client-scope-items" rows="3" placeholder="Client responsibilities (one per line, optional):&#10;Approved fabrication drawing &amp; technical confirmation&#10;Site access &amp; gate passes" class="mt-1.5 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-flare focus:outline-none"></textarea>
+                      <label for="form-quote-client-scope-title" class="block text-[10.5px] font-semibold uppercase tracking-wider text-cyan-300">Scope Card 2 Heading (Auto-Client if blank)</label>
+                      <input type="text" id="form-quote-client-scope-title" placeholder="Auto from Client Company Name + SCOPE" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-flare focus:outline-none" />
                     </div>
                   </div>
 
@@ -2027,7 +2149,7 @@ import "../styles/global.css";
     </div>
 
     <div id="quote-pdf-scroll-wrap" class="flex-1 overflow-auto p-3 sm:p-6">
-      <div id="quote-pdf-sheet" class="mx-auto shadow-2xl">
+      <div id="quote-pdf-sheet" class="mx-auto">
         <!-- Populated dynamically by buildQuotePdfHtml(r) -->
       </div>
     </div>
@@ -5603,6 +5725,58 @@ import "../styles/global.css";
       });
     }
 
+    const scopePageChk = document.getElementById("form-quote-include-scope-page");
+    const btnToggleScopePage = document.getElementById("btn-toggle-scope-page");
+    const quoteScopePagePanel = document.getElementById("quote-scope-page-panel");
+    const scopePageActiveBadge = document.getElementById("scope-page-active-badge");
+
+    function getResolvedModalClientNameForScope() {
+      const cliId = document.getElementById("form-client-id")?.value || "";
+      const typedCli = document.getElementById("form-client")?.value?.trim() || "";
+      const matched = typeof findSavedClient === "function" ? findSavedClient(cliId || typedCli) : null;
+      return (matched?.companyName || matched?.shortName || typedCli || "").trim();
+    }
+
+    function syncScopePageClientLabel() {
+      const lbl = document.getElementById("quote-client-scope-auto-label");
+      const titleInput = document.getElementById("form-quote-client-scope-title");
+      const clientName = getResolvedModalClientNameForScope();
+      const autoHeading = clientName ? `${clientName.toUpperCase()} SCOPE` : "CLIENT SCOPE";
+      if (lbl) lbl.textContent = `3. ${autoHeading}`;
+      if (titleInput) titleInput.placeholder = autoHeading;
+    }
+
+    function setScopePageEnabled(isEnabled) {
+      if (scopePageChk) scopePageChk.checked = Boolean(isEnabled);
+      if (quoteScopePagePanel) quoteScopePagePanel.classList.toggle("hidden", !isEnabled);
+      if (scopePageActiveBadge) scopePageActiveBadge.classList.toggle("hidden", !isEnabled);
+      if (btnToggleScopePage) {
+        if (isEnabled) {
+          btnToggleScopePage.textContent = "✓ Scope of Work Page Added (Remove)";
+          btnToggleScopePage.className = "rounded border border-emerald-400/50 bg-emerald-600/25 px-3 py-1.5 text-[11px] font-bold text-emerald-200 hover:bg-rose-600/30 hover:border-rose-400/50 hover:text-rose-200 transition-colors";
+        } else {
+          btnToggleScopePage.textContent = "+ Add Scope of Work Page";
+          btnToggleScopePage.className = "rounded border border-rose-400/50 bg-rose-600/25 px-3 py-1.5 text-[11px] font-bold text-rose-200 hover:bg-rose-600 hover:text-white transition-colors";
+        }
+      }
+      syncScopePageClientLabel();
+    }
+
+    if (btnToggleScopePage) {
+      btnToggleScopePage.addEventListener("click", () => {
+        const nextState = !(scopePageChk && scopePageChk.checked);
+        setScopePageEnabled(nextState);
+        if (nextState) {
+          const scopeInput = document.getElementById("form-quote-detailed-scope");
+          if (scopeInput && !scopeInput.value.trim()) {
+            const mainScope = document.getElementById("form-scope")?.value?.trim();
+            if (mainScope) scopeInput.value = mainScope;
+          }
+          scopeInput?.focus();
+        }
+      });
+    }
+
     function populateQuoteDocForm(qDoc = null, matchedCli = null, isNewRecord = false) {
       const d = qDoc || {};
       const cliAtt = matchedCli?.attention || "";
@@ -5625,10 +5799,14 @@ import "../styles/global.css";
       setVal("form-quote-subtotal-label", d.subtotalLabel || "Taxable Amount");
       setVal("form-quote-discount", d.discount ? Number(d.discount).toFixed(3) : "");
       setVal("form-quote-intro", d.introNote !== undefined ? d.introNote : (isNewRecord ? "With reference to your enquiry, we are pleased to submit our competitive offer as detailed below:" : ""));
-      setVal("form-quote-nsts-scope-title", d.northStarScopeTitle || "North Star Scope of Work");
+      setVal("form-quote-nsts-scope-title", d.northStarScopeTitle || "");
       setVal("form-quote-nsts-scope-items", Array.isArray(d.northStarScopeItems) ? d.northStarScopeItems.join("\n") : "");
-      setVal("form-quote-client-scope-title", d.clientScopeTitle || "Client Scope");
+      setVal("form-quote-client-scope-title", d.clientScopeTitle || "");
       setVal("form-quote-client-scope-items", Array.isArray(d.clientScopeItems) ? d.clientScopeItems.join("\n") : "");
+      setVal("form-quote-detailed-scope", Array.isArray(d.detailedScopeItems) ? d.detailedScopeItems.join("\n") : (d.detailedScopeText || ""));
+      const hasDetailedScope = Array.isArray(d.detailedScopeItems) && d.detailedScopeItems.length > 0;
+      setScopePageEnabled(Boolean(d.includeScopePage || hasDetailedScope));
+      syncScopePageClientLabel();
       const hasSavedDocTerms = Array.isArray(d.terms) && d.terms.length > 0;
       const cliQuoteTermsArr = (!hasSavedDocTerms && matchedCli && matchedCli.quoteTerms)
         ? (Array.isArray(matchedCli.quoteTerms) ? matchedCli.quoteTerms : parseTermsLines(matchedCli.quoteTerms))
@@ -5683,10 +5861,12 @@ import "../styles/global.css";
         subtotalLabel: getVal("form-quote-subtotal-label") || "Taxable Amount",
         discount,
         introNote: getVal("form-quote-intro"),
-        northStarScopeTitle: getVal("form-quote-nsts-scope-title") || "North Star Scope of Work",
+        northStarScopeTitle: getVal("form-quote-nsts-scope-title") || "NORTH STAR SCOPE",
         northStarScopeItems: splitLines("form-quote-nsts-scope-items"),
-        clientScopeTitle: getVal("form-quote-client-scope-title") || "Client Scope",
+        clientScopeTitle: getVal("form-quote-client-scope-title"),
         clientScopeItems: splitLines("form-quote-client-scope-items"),
+        includeScopePage: Boolean(document.getElementById("form-quote-include-scope-page")?.checked),
+        detailedScopeItems: splitLines("form-quote-detailed-scope"),
         terms: parsedTerms.length > 0 ? parsedTerms : DEFAULT_QUOTE_TERMS_ARRAY,
         closingNote: getVal("form-quote-closing") || DEFAULT_QUOTE_CLOSING,
         companyPerson: getVal("form-quote-sig-person") || "ALTHAF NIZAM",
@@ -7335,6 +7515,7 @@ import "../styles/global.css";
           populateRecordClientDropdown(payload.id);
           updateRecordClientPreview(payload);
           applySavedClientToQuoteFields(payload, true);
+          syncScopePageClientLabel();
         }
         resetClientForm("");
       });
@@ -7411,7 +7592,7 @@ import "../styles/global.css";
       }
     }
 
-    if (formSavedClientSelect) {
+      if (formSavedClientSelect) {
       formSavedClientSelect.addEventListener("change", () => {
         const selId = formSavedClientSelect.value;
         const cli = savedClients.find((c) => c.id === selId) || null;
@@ -7424,6 +7605,7 @@ import "../styles/global.css";
           if (formClientIdInput) formClientIdInput.value = "";
           updateRecordClientPreview(null);
         }
+        syncScopePageClientLabel();
       });
     }
 
@@ -7440,6 +7622,7 @@ import "../styles/global.css";
           if (formClientIdInput) formClientIdInput.value = "";
           updateRecordClientPreview(null);
         }
+        syncScopePageClientLabel();
       });
     }
 
@@ -7571,12 +7754,25 @@ import "../styles/global.css";
       const vatAmt = Number(r.vatAmt !== undefined ? r.vatAmt : round3(netBasic * 0.05));
       const grandTotal = Number(r.totalAmt || r.quoteAmt || round3(netBasic + vatAmt));
 
+      const detailedScopeItems = Array.isArray(qd.detailedScopeItems)
+        ? qd.detailedScopeItems.map(s => String(s || "").trim()).filter(Boolean)
+        : String(qd.detailedScopeText || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const hasScopePage = Boolean(qd.includeScopePage || detailedScopeItems.length > 0);
+
+      const autoClientScopeHeading = clientName ? `${clientName.toUpperCase()} SCOPE` : "CLIENT SCOPE";
+      const nstsScopeTitle = (qd.northStarScopeTitle || "NORTH STAR SCOPE").trim();
+      const nstsScopeItems = Array.isArray(qd.northStarScopeItems) ? qd.northStarScopeItems.filter(Boolean) : [];
+      const clientScopeTitle = (qd.clientScopeTitle && qd.clientScopeTitle.trim() && qd.clientScopeTitle.trim().toLowerCase() !== "client scope")
+        ? qd.clientScopeTitle.trim()
+        : autoClientScopeHeading;
+      const clientScopeItems = Array.isArray(qd.clientScopeItems) ? qd.clientScopeItems.filter(Boolean) : [];
+
       const scopes = [];
-      if (Array.isArray(qd.northStarScopeItems) && qd.northStarScopeItems.length > 0) {
-        scopes.push({ title: qd.northStarScopeTitle || "North Star Scope of Work", items: qd.northStarScopeItems });
+      if (nstsScopeItems.length > 0) {
+        scopes.push({ title: nstsScopeTitle, items: nstsScopeItems });
       }
-      if (Array.isArray(qd.clientScopeItems) && qd.clientScopeItems.length > 0) {
-        scopes.push({ title: qd.clientScopeTitle || "Client Scope", items: qd.clientScopeItems });
+      if (clientScopeItems.length > 0) {
+        scopes.push({ title: clientScopeTitle, items: clientScopeItems });
       }
 
       const cliTermsFallback = (matchedCli && matchedCli.quoteTerms)
@@ -7618,6 +7814,12 @@ import "../styles/global.css";
         amountWords: omrToWords(grandTotal),
         includeBankDetails: Boolean(resolvedQuoteShowBank && resolvedQuoteBankText),
         bankText: resolvedQuoteBankText,
+        hasScopePage,
+        detailedScopeItems,
+        nstsScopeTitle,
+        nstsScopeItems,
+        clientScopeTitle,
+        clientScopeItems,
         scopes,
         terms,
         closingNote: qd.closingNote || DEFAULT_QUOTE_CLOSING,
@@ -7651,7 +7853,7 @@ import "../styles/global.css";
         `;
       }).join("");
 
-      const scopesHtml = q.scopes.length > 0
+      const page1ScopesHtml = (!q.hasScopePage && q.scopes.length > 0)
         ? `<div class="qpdf-scopes-grid" ${q.scopes.length === 1 ? 'style="grid-template-columns: 1fr;"' : ""}>
             ${q.scopes.map((sc) => `
               <div class="qpdf-scope-card">
@@ -7671,152 +7873,262 @@ import "../styles/global.css";
         </div>
       `).join("");
 
-      return `
-        <div class="qpdf-top-stack">
-          <div class="qpdf-header-card">
-            <div class="qpdf-header-top">
-              <div class="qpdf-logo-box">
-                <img src="/logo.png" alt="North Star Technical Services LLC" />
-              </div>
-              <div class="qpdf-brand-box">
-                <div class="qpdf-company-name">NORTH STAR TECHNICAL SERVICES LLC</div>
-                <div class="qpdf-company-tagline">Precision in Engineering. Excellence in Service.</div>
-                <div class="qpdf-company-meta">
-                  <div>P.O Box No 415, PC 322, Falaj Al Qabail, Suhar, Sultanate of Oman</div>
-                  <div>Mob: +968 92924152 &nbsp;|&nbsp; Tel: +968 97771508 &nbsp;|&nbsp; Email: info@northstaroman.com</div>
-                </div>
-                <div class="qpdf-company-reg">Web: www.northstaroman.com &nbsp;|&nbsp; C.R. No.: 1081582 &nbsp;|&nbsp; VATIN: OM1100226713 &nbsp;|&nbsp; Currency: OMR</div>
-              </div>
-            </div>
-            <div class="qpdf-banner-bar">
-              <div class="qpdf-banner-title">QUOTATION</div>
-              <div class="qpdf-banner-sub">${escapeHtml(q.subtitle)}</div>
-            </div>
+      const letterheadHtml = `
+        <div class="qpdf-header-top">
+          <div class="qpdf-logo-box">
+            <img src="/logo.png" alt="North Star Technical Services LLC" />
           </div>
-
-          <div class="qpdf-info-grid">
-            <div class="qpdf-info-card">
-              <div class="qpdf-card-head">Prepared For (Client Details)</div>
-              <table class="qpdf-kv-table">
-                <tr><td class="qpdf-kv-label">Client / Company:</td><td class="qpdf-kv-val"><strong>${escapeHtml(q.clientName)}</strong></td></tr>
-                <tr><td class="qpdf-kv-label">Attention:</td><td class="qpdf-kv-val">${escapeHtml(q.attention)}</td></tr>
-                <tr><td class="qpdf-kv-label">Address:</td><td class="qpdf-kv-val">${escapeHtml(q.clientAddr)}</td></tr>
-                <tr><td class="qpdf-kv-label">Contact:</td><td class="qpdf-kv-val">${escapeHtml(q.clientContact)}</td></tr>
-                <tr><td class="qpdf-kv-label">Enquiry / RFQ Ref:</td><td class="qpdf-kv-val">${escapeHtml(q.rfqRef)}</td></tr>
-              </table>
+          <div class="qpdf-brand-box">
+            <div class="qpdf-company-name">NORTH STAR TECHNICAL SERVICES LLC</div>
+            <div class="qpdf-company-tagline">Precision in Engineering. Excellence in Service.</div>
+            <div class="qpdf-company-meta">
+              <div>P.O Box No 415, PC 322, Falaj Al Qabail, Suhar, Sultanate of Oman</div>
+              <div>Mob: +968 92924152 &nbsp;|&nbsp; Tel: +968 97771508 &nbsp;|&nbsp; Email: info@northstaroman.com</div>
             </div>
-            <div class="qpdf-info-card">
-              <div class="qpdf-card-head">Quotation Summary</div>
-              <table class="qpdf-kv-table">
-                <tr><td class="qpdf-kv-label">Quotation No.:</td><td class="qpdf-kv-val strong">${escapeHtml(q.number)}</td></tr>
-                <tr><td class="qpdf-kv-label">Date of Issue:</td><td class="qpdf-kv-val">${escapeHtml(q.date)}</td></tr>
-                <tr><td class="qpdf-kv-label">Validity:</td><td class="qpdf-kv-val">${escapeHtml(q.validity)}</td></tr>
-                <tr><td class="qpdf-kv-label">Currency:</td><td class="qpdf-kv-val"><strong>OMR (Omani Rial)</strong></td></tr>
-                <tr><td class="qpdf-kv-label">Prepared By:</td><td class="qpdf-kv-val">${escapeHtml(q.preparedBy)}</td></tr>
-              </table>
-            </div>
-          </div>
-
-          <div class="qpdf-subject-bar">
-            <strong>Subject:</strong> ${escapeHtml(q.subject)}
-          </div>
-          ${q.introNote ? `<div class="qpdf-intro-note">${escapeHtml(q.introNote)}</div>` : ""}
-
-          <div class="qpdf-items-wrap">
-            <table class="qpdf-items-table">
-              <thead>
-                <tr>
-                  <th class="center">#</th>
-                  <th>Item &amp; Scope Description</th>
-                  <th class="center">Unit</th>
-                  <th class="center">Qty</th>
-                  <th class="right">Unit Rate (OMR)</th>
-                  <th class="right">Amount (OMR)</th>
-                </tr>
-              </thead>
-              <tbody>${itemRowsHtml}</tbody>
-            </table>
-          </div>
-
-          <div class="qpdf-summary-grid">
-            <div class="qpdf-words-card" ${!q.includeBankDetails ? 'style="justify-content: center;"' : ""}>
-              <div>
-                <div class="qpdf-words-label">Total Amount in Words</div>
-                <div class="qpdf-words-value">${escapeHtml(q.amountWords)}</div>
-              </div>
-              ${q.includeBankDetails ? `
-                <div class="qpdf-bank-box">
-                  <strong>Bank / Remittance Details:</strong>
-                  ${formatBankBoxRowsHtml(q.bankText)}
-                </div>
-              ` : ""}
-            </div>
-            <div class="qpdf-totals-card">
-              <table class="qpdf-totals-table">
-                <tr>
-                  <td class="qpdf-tot-label">${escapeHtml(q.subtotalLabel)}</td>
-                  <td class="qpdf-tot-val">OMR ${fmtOmr(q.subtotal)}</td>
-                </tr>
-                ${q.discount > 0 ? `
-                  <tr>
-                    <td class="qpdf-tot-label">Discount</td>
-                    <td class="qpdf-tot-val">- OMR ${fmtOmr(q.discount)}</td>
-                  </tr>
-                ` : ""}
-                <tr>
-                  <td class="qpdf-tot-label">VAT @ ${q.vatPercent}%</td>
-                  <td class="qpdf-tot-val">OMR ${fmtOmr(q.vatAmt)}</td>
-                </tr>
-                <tr class="qpdf-grand-row">
-                  <td class="qpdf-tot-label">GRAND TOTAL (INCL. VAT)</td>
-                  <td class="qpdf-tot-val">OMR ${fmtOmr(q.grandTotal)}</td>
-                </tr>
-              </table>
-            </div>
-          </div>
-
-          ${scopesHtml}
-        </div>
-
-        <div class="qpdf-bottom-stack">
-          <div class="qpdf-terms-card">
-            <div class="qpdf-card-head">Terms &amp; Conditions</div>
-            <div class="qpdf-terms-body">${termsHtml}</div>
-          </div>
-
-          ${q.closingNote ? `<div class="qpdf-closing-note">${escapeHtml(q.closingNote)}</div>` : ""}
-
-          <div class="qpdf-sig-grid">
-            <div class="qpdf-sig-box">
-              <div class="qpdf-sig-head">For NORTH STAR TECHNICAL SERVICES LLC</div>
-              <div class="qpdf-sig-space">
-                ${q.includeSignature ? `<img class="qpdf-sig-img" src="/sig-althaf-quote.png" alt="Authorized Signature" />` : "<span>Signature</span>"}
-                ${q.includeStamp ? `<img class="qpdf-stamp-img" src="/stamp-nsts.png" alt="Company Stamp" />` : "<span>Company Stamp</span>"}
-              </div>
-              <div class="qpdf-sig-foot">
-                <strong>${escapeHtml(q.companyPerson ? `${q.companyPerson} — ${q.companyRole}` : q.companyRole)}</strong>
-                <span>Date: ${escapeHtml(q.date)}</span>
-              </div>
-            </div>
-            <div class="qpdf-sig-box">
-              <div class="qpdf-sig-head client">Client Acceptance &amp; PO Confirmation</div>
-              <div class="qpdf-sig-space">
-                <span>Authorized Signature</span>
-                <span>Company Stamp</span>
-              </div>
-              <div class="qpdf-sig-foot">
-                <strong>${escapeHtml(q.clientRole)}</strong>
-                <span>Date: ______________</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="qpdf-page-footer">
-            <div><strong>NORTH STAR TECHNICAL SERVICES LLC</strong> &nbsp;|&nbsp; Sohar, Sultanate of Oman &nbsp;|&nbsp; www.northstaroman.com &nbsp;|&nbsp; info@northstaroman.com</div>
-            <div>Page 1 of 1</div>
+            <div class="qpdf-company-reg">Web: www.northstaroman.com &nbsp;|&nbsp; C.R. No.: 1081582 &nbsp;|&nbsp; VATIN: OM1100226713 &nbsp;|&nbsp; Currency: OMR</div>
           </div>
         </div>
       `;
+
+      const totalPages = q.hasScopePage ? 2 : 1;
+
+      const page1Html = `
+        <div class="qpdf-page">
+          <div class="qpdf-top-stack">
+            <div class="qpdf-header-card">
+              ${letterheadHtml}
+              <div class="qpdf-banner-bar">
+                <div class="qpdf-banner-title">QUOTATION</div>
+                <div class="qpdf-banner-sub">${escapeHtml(q.subtitle)}</div>
+              </div>
+            </div>
+
+            <div class="qpdf-info-grid">
+              <div class="qpdf-info-card">
+                <div class="qpdf-card-head">Prepared For (Client Details)</div>
+                <table class="qpdf-kv-table">
+                  <tr><td class="qpdf-kv-label">Client / Company:</td><td class="qpdf-kv-val"><strong>${escapeHtml(q.clientName)}</strong></td></tr>
+                  <tr><td class="qpdf-kv-label">Attention:</td><td class="qpdf-kv-val">${escapeHtml(q.attention)}</td></tr>
+                  <tr><td class="qpdf-kv-label">Address:</td><td class="qpdf-kv-val">${escapeHtml(q.clientAddr)}</td></tr>
+                  <tr><td class="qpdf-kv-label">Contact:</td><td class="qpdf-kv-val">${escapeHtml(q.clientContact)}</td></tr>
+                  <tr><td class="qpdf-kv-label">Enquiry / RFQ Ref:</td><td class="qpdf-kv-val">${escapeHtml(q.rfqRef)}</td></tr>
+                </table>
+              </div>
+              <div class="qpdf-info-card">
+                <div class="qpdf-card-head">Quotation Summary</div>
+                <table class="qpdf-kv-table">
+                  <tr><td class="qpdf-kv-label">Quotation No.:</td><td class="qpdf-kv-val strong">${escapeHtml(q.number)}</td></tr>
+                  <tr><td class="qpdf-kv-label">Date of Issue:</td><td class="qpdf-kv-val">${escapeHtml(q.date)}</td></tr>
+                  <tr><td class="qpdf-kv-label">Validity:</td><td class="qpdf-kv-val">${escapeHtml(q.validity)}</td></tr>
+                  <tr><td class="qpdf-kv-label">Currency:</td><td class="qpdf-kv-val"><strong>OMR (Omani Rial)</strong></td></tr>
+                  <tr><td class="qpdf-kv-label">Prepared By:</td><td class="qpdf-kv-val">${escapeHtml(q.preparedBy)}</td></tr>
+                </table>
+              </div>
+            </div>
+
+            <div class="qpdf-subject-bar">
+              <strong>Subject:</strong> ${escapeHtml(q.subject)}
+            </div>
+            ${q.introNote ? `<div class="qpdf-intro-note">${escapeHtml(q.introNote)}</div>` : ""}
+
+            <div class="qpdf-items-wrap">
+              <table class="qpdf-items-table">
+                <thead>
+                  <tr>
+                    <th class="center">#</th>
+                    <th>Item &amp; Scope Description</th>
+                    <th class="center">Unit</th>
+                    <th class="center">Qty</th>
+                    <th class="right">Unit Rate (OMR)</th>
+                    <th class="right">Amount (OMR)</th>
+                  </tr>
+                </thead>
+                <tbody>${itemRowsHtml}</tbody>
+              </table>
+            </div>
+
+            <div class="qpdf-summary-grid">
+              <div class="qpdf-words-card" ${!q.includeBankDetails ? 'style="justify-content: center;"' : ""}>
+                <div>
+                  <div class="qpdf-words-label">Total Amount in Words</div>
+                  <div class="qpdf-words-value">${escapeHtml(q.amountWords)}</div>
+                </div>
+                ${q.includeBankDetails ? `
+                  <div class="qpdf-bank-box">
+                    <strong>Bank / Remittance Details:</strong>
+                    ${formatBankBoxRowsHtml(q.bankText)}
+                  </div>
+                ` : ""}
+              </div>
+              <div class="qpdf-totals-card">
+                <table class="qpdf-totals-table">
+                  <tr>
+                    <td class="qpdf-tot-label">${escapeHtml(q.subtotalLabel)}</td>
+                    <td class="qpdf-tot-val">OMR ${fmtOmr(q.subtotal)}</td>
+                  </tr>
+                  ${q.discount > 0 ? `
+                    <tr>
+                      <td class="qpdf-tot-label">Discount</td>
+                      <td class="qpdf-tot-val">- OMR ${fmtOmr(q.discount)}</td>
+                    </tr>
+                  ` : ""}
+                  <tr>
+                    <td class="qpdf-tot-label">VAT @ ${q.vatPercent}%</td>
+                    <td class="qpdf-tot-val">OMR ${fmtOmr(q.vatAmt)}</td>
+                  </tr>
+                  <tr class="qpdf-grand-row">
+                    <td class="qpdf-tot-label">GRAND TOTAL (INCL. VAT)</td>
+                    <td class="qpdf-tot-val">OMR ${fmtOmr(q.grandTotal)}</td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+
+            ${page1ScopesHtml}
+          </div>
+
+          <div class="qpdf-bottom-stack">
+            <div class="qpdf-terms-card">
+              <div class="qpdf-card-head">Terms &amp; Conditions</div>
+              <div class="qpdf-terms-body">${termsHtml}</div>
+            </div>
+
+            ${q.closingNote ? `<div class="qpdf-closing-note">${escapeHtml(q.closingNote)}</div>` : ""}
+
+            <div class="qpdf-sig-grid">
+              <div class="qpdf-sig-box">
+                <div class="qpdf-sig-head">For NORTH STAR TECHNICAL SERVICES LLC</div>
+                <div class="qpdf-sig-space">
+                  ${q.includeSignature ? `<img class="qpdf-sig-img" src="/sig-althaf-quote.png" alt="Authorized Signature" />` : "<span>Signature</span>"}
+                  ${q.includeStamp ? `<img class="qpdf-stamp-img" src="/stamp-nsts.png" alt="Company Stamp" />` : "<span>Company Stamp</span>"}
+                </div>
+                <div class="qpdf-sig-foot">
+                  <strong>${escapeHtml(q.companyPerson ? `${q.companyPerson} — ${q.companyRole}` : q.companyRole)}</strong>
+                  <span>Date: ${escapeHtml(q.date)}</span>
+                </div>
+              </div>
+              <div class="qpdf-sig-box">
+                <div class="qpdf-sig-head client">Client Acceptance &amp; PO Confirmation</div>
+                <div class="qpdf-sig-space">
+                  <span>Authorized Signature</span>
+                  <span>Company Stamp</span>
+                </div>
+                <div class="qpdf-sig-foot">
+                  <strong>${escapeHtml(q.clientRole)}</strong>
+                  <span>Date: ______________</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="qpdf-page-footer">
+              <div><strong>NORTH STAR TECHNICAL SERVICES LLC</strong> &nbsp;|&nbsp; Sohar, Sultanate of Oman &nbsp;|&nbsp; www.northstaroman.com &nbsp;|&nbsp; info@northstaroman.com</div>
+              <div>Page 1 of ${totalPages}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (!q.hasScopePage) {
+        return page1Html;
+      }
+
+      const mainScopeSteps = q.detailedScopeItems.length > 0 ? q.detailedScopeItems : [q.subject || "As detailed in quotation commercial offer."];
+      const detailedScopeHtml = `
+        <div class="qpdf-scope-card">
+          <div class="qpdf-card-head">Detailed Scope of Work</div>
+          <div class="qpdf-scope-main-body">
+            ${mainScopeSteps.map((step, i) => `
+              <div class="qpdf-scope-step">
+                <span class="qpdf-scope-step-num">${i + 1}</span>
+                <span>${escapeHtml(step)}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      const sideScopesListHtml = [];
+      if (q.nstsScopeItems.length > 0) {
+        sideScopesListHtml.push(`
+          <div class="qpdf-scope-card">
+            <div class="qpdf-card-head">${escapeHtml(q.nstsScopeTitle || "NORTH STAR SCOPE")}</div>
+            <ul class="qpdf-scope-list">
+              ${q.nstsScopeItems.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}
+            </ul>
+          </div>
+        `);
+      }
+      if (q.clientScopeItems.length > 0) {
+        sideScopesListHtml.push(`
+          <div class="qpdf-scope-card">
+            <div class="qpdf-card-head" style="border-left-color: #334155;">${escapeHtml(q.clientScopeTitle)}</div>
+            <ul class="qpdf-scope-list">
+              ${q.clientScopeItems.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}
+            </ul>
+          </div>
+        `);
+      }
+
+      const page2SideScopesHtml = sideScopesListHtml.length > 0
+        ? `<div class="qpdf-scopes-grid" ${sideScopesListHtml.length === 1 ? 'style="grid-template-columns: 1fr;"' : ""}>${sideScopesListHtml.join("")}</div>`
+        : "";
+
+      const page2Html = `
+        <div class="qpdf-page">
+          <div class="qpdf-top-stack" style="gap: 9px;">
+            <div class="qpdf-header-card">
+              ${letterheadHtml}
+              <div class="qpdf-banner-bar">
+                <div class="qpdf-banner-title">SCOPE OF WORK</div>
+                <div class="qpdf-banner-sub">ANNEXURE TO QUOTATION: ${escapeHtml(q.number)}</div>
+              </div>
+            </div>
+
+            <div class="qpdf-annex-ref-bar">
+              <div class="qpdf-annex-ref-item"><span>Client / Company</span><strong>${escapeHtml(q.clientName)}</strong></div>
+              <div class="qpdf-annex-ref-item"><span>Quotation Ref &amp; Date</span><strong>${escapeHtml(q.number)} (${escapeHtml(q.date)})</strong></div>
+              <div class="qpdf-annex-ref-item"><span>Subject</span><strong>${escapeHtml(q.subject)}</strong></div>
+            </div>
+
+            ${detailedScopeHtml}
+            ${page2SideScopesHtml}
+          </div>
+
+          <div class="qpdf-bottom-stack">
+            <div class="qpdf-sig-grid">
+              <div class="qpdf-sig-box">
+                <div class="qpdf-sig-head">For NORTH STAR TECHNICAL SERVICES LLC</div>
+                <div class="qpdf-sig-space">
+                  ${q.includeSignature ? `<img class="qpdf-sig-img" src="/sig-althaf-quote.png" alt="Authorized Signature" />` : "<span>Signature</span>"}
+                  ${q.includeStamp ? `<img class="qpdf-stamp-img" src="/stamp-nsts.png" alt="Company Stamp" />` : "<span>Company Stamp</span>"}
+                </div>
+                <div class="qpdf-sig-foot">
+                  <strong>${escapeHtml(q.companyPerson ? `${q.companyPerson} — ${q.companyRole}` : q.companyRole)}</strong>
+                  <span>Date: ${escapeHtml(q.date)}</span>
+                </div>
+              </div>
+              <div class="qpdf-sig-box">
+                <div class="qpdf-sig-head client">Client Acceptance (Scope Confirmed)</div>
+                <div class="qpdf-sig-space">
+                  <span>Authorized Signature</span>
+                  <span>Company Stamp</span>
+                </div>
+                <div class="qpdf-sig-foot">
+                  <strong>${escapeHtml(q.clientName)}</strong>
+                  <span>Date: ______________</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="qpdf-page-footer">
+              <div><strong>NORTH STAR TECHNICAL SERVICES LLC</strong> &nbsp;|&nbsp; Sohar, Sultanate of Oman &nbsp;|&nbsp; www.northstaroman.com &nbsp;|&nbsp; info@northstaroman.com</div>
+              <div>Page 2 of 2</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return page1Html + page2Html;
     }
 
     window._openQuotePdfModal = function (id) {
