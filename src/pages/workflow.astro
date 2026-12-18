@@ -2089,6 +2089,10 @@ import "../styles/global.css";
           <input type="checkbox" id="invpdf-toggle-bank" checked class="accent-emerald-400" />
           <span>Show Bank Details</span>
         </label>
+        <label class="inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 cursor-pointer hover:bg-white/10">
+          <input type="checkbox" id="invpdf-toggle-stamp" checked class="accent-cyan-400" />
+          <span>Company Stamp</span>
+        </label>
         <button
           type="button"
           id="invpdf-bank-cfg-btn"
@@ -7838,6 +7842,7 @@ import "../styles/global.css";
     const invPdfBarBadge = document.getElementById("invpdf-bar-badge");
     const invPdfSelect = document.getElementById("invpdf-select");
     const invPdfToggleBank = document.getElementById("invpdf-toggle-bank");
+    const invPdfToggleStamp = document.getElementById("invpdf-toggle-stamp");
     const invPdfBankCfgBtn = document.getElementById("invpdf-bank-cfg-btn");
     const invPdfEditBtn = document.getElementById("invpdf-edit-btn");
     const invPdfWaBtn = document.getElementById("invpdf-wa-btn");
@@ -7975,7 +7980,7 @@ import "../styles/global.css";
         lineItems: fullLineItems,
         terms: defaultTerms,
         includeSignature: qd.includeSignature !== undefined ? Boolean(qd.includeSignature) : true,
-        includeStamp: qd.includeStamp !== undefined ? Boolean(qd.includeStamp) : true,
+        includeStamp: invPdfToggleStamp ? Boolean(invPdfToggleStamp.checked) : true,
         includeBankDetails: defaultIncludeBank && Boolean(bankTextValue),
         bankText: bankTextValue,
         companyPerson: qd.companyPerson || "ALTHAF NIZAM",
@@ -8269,6 +8274,9 @@ import "../styles/global.css";
       if (invPdfToggleBank) {
         invPdfToggleBank.checked = qd.includeBankDetails !== undefined ? Boolean(qd.includeBankDetails) : (bankCfg.showOnInvoice !== false);
       }
+      if (invPdfToggleStamp) {
+        invPdfToggleStamp.checked = true;
+      }
       populateInvoiceSwitcher(r, activeInvoicePdfIndex);
       renderActiveInvoicePdf();
       invoicePdfModal.classList.remove("hidden");
@@ -8308,6 +8316,9 @@ import "../styles/global.css";
       if (invPdfToggleBank) {
         invPdfToggleBank.checked = draftRecord.quoteDoc?.includeBankDetails !== undefined ? Boolean(draftRecord.quoteDoc.includeBankDetails) : (bankCfg.showOnInvoice !== false);
       }
+      if (invPdfToggleStamp) {
+        invPdfToggleStamp.checked = true;
+      }
       populateInvoiceSwitcher(draftRecord, activeInvoicePdfIndex);
       renderActiveInvoicePdf();
       invoicePdfModal.classList.remove("hidden");
@@ -8331,6 +8342,9 @@ import "../styles/global.css";
     }
     if (invPdfToggleBank) {
       invPdfToggleBank.addEventListener("change", renderActiveInvoicePdf);
+    }
+    if (invPdfToggleStamp) {
+      invPdfToggleStamp.addEventListener("change", renderActiveInvoicePdf);
     }
     if (invPdfBankCfgBtn) {
       invPdfBankCfgBtn.addEventListener("click", openBankSettingsModal);
