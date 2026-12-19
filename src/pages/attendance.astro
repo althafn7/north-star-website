@@ -104,6 +104,9 @@ import "../styles/global.css";
         #attendance-list-modal.hidden,
         #combined-timesheet-modal.hidden,
         #client-billing-modal.hidden,
+        #trade-report-modal.hidden,
+        body.printing-trade-report #combined-timesheet-modal,
+        body.printing-trade-report #client-billing-modal,
         .no-print,
         header,
         footer {
@@ -114,7 +117,8 @@ import "../styles/global.css";
         #payslip-modal:not(.hidden),
         #attendance-list-modal:not(.hidden),
         #combined-timesheet-modal:not(.hidden),
-        #client-billing-modal:not(.hidden) {
+        #client-billing-modal:not(.hidden),
+        #trade-report-modal:not(.hidden) {
           display: block !important;
           position: static !important;
           inset: auto !important;
@@ -134,14 +138,16 @@ import "../styles/global.css";
         }
 
         #combined-timesheet-modal:not(.hidden),
-        #client-billing-modal:not(.hidden) {
+        #client-billing-modal:not(.hidden),
+        #trade-report-modal:not(.hidden) {
           page: combinedLandscape;
         }
 
         #payslip-modal:not(.hidden) > div,
         #attendance-list-modal:not(.hidden) > div,
         #combined-timesheet-modal:not(.hidden) > div,
-        #client-billing-modal:not(.hidden) > div {
+        #client-billing-modal:not(.hidden) > div,
+        #trade-report-modal:not(.hidden) > div {
           display: block !important;
           position: static !important;
           width: 100% !important;
@@ -323,9 +329,10 @@ import "../styles/global.css";
           display: inline-block !important;
         }
 
-        /* 5. Printable Single-Page Combined & Client Billing Matrix Formatting (Always A4 Landscape) */
+        /* 5. Printable Single-Page Combined, Client Billing & Trade Report Formatting (Always A4 Landscape) */
         #printable-combined-timesheet,
-        #printable-client-billing {
+        #printable-client-billing,
+        #printable-trade-report {
           display: block !important;
           width: 100% !important;
           max-width: none !important;
@@ -340,7 +347,8 @@ import "../styles/global.css";
         }
 
         #cts-print-sheet,
-        #cbt-print-sheet {
+        #cbt-print-sheet,
+        #tr-print-sheet {
           display: block !important;
           width: fit-content !important;
           min-width: 100% !important;
@@ -357,7 +365,8 @@ import "../styles/global.css";
         }
 
         #printable-combined-timesheet *,
-        #printable-client-billing * {
+        #printable-client-billing *,
+        #printable-trade-report * {
           visibility: visible !important;
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
@@ -368,7 +377,8 @@ import "../styles/global.css";
         }
 
         #printable-combined-timesheet table,
-        #printable-client-billing table {
+        #printable-client-billing table,
+        #printable-trade-report table {
           width: 100% !important;
           border-collapse: collapse !important;
           border: 1.5px solid #000000 !important;
@@ -378,11 +388,20 @@ import "../styles/global.css";
         #printable-combined-timesheet th,
         #printable-combined-timesheet td,
         #printable-client-billing th,
-        #printable-client-billing td {
+        #printable-client-billing td,
+        #printable-trade-report th,
+        #printable-trade-report td {
           border: 1px solid #000000 !important;
           padding: 2px 3px !important;
           font-size: 7.8px !important;
           line-height: 1.15 !important;
+        }
+
+        #printable-trade-report th,
+        #printable-trade-report td {
+          padding: 4px 7px !important;
+          font-size: 9.5px !important;
+          line-height: 1.3 !important;
         }
 
         #cts-print-sheet[data-compact="1"] th,
@@ -397,12 +416,15 @@ import "../styles/global.css";
         #printable-combined-timesheet thead,
         #printable-combined-timesheet tfoot,
         #printable-client-billing thead,
-        #printable-client-billing tfoot {
+        #printable-client-billing tfoot,
+        #printable-trade-report thead,
+        #printable-trade-report tfoot {
           background-color: #f3f4f6 !important;
         }
 
         #printable-combined-timesheet img.stamp-img,
-        #printable-client-billing img.stamp-img {
+        #printable-client-billing img.stamp-img,
+        #printable-trade-report img.stamp-img {
           height: 46px !important;
           width: 46px !important;
           object-fit: contain !important;
@@ -410,7 +432,8 @@ import "../styles/global.css";
         }
 
         #printable-combined-timesheet img.signature-img,
-        #printable-client-billing img.signature-img {
+        #printable-client-billing img.signature-img,
+        #printable-trade-report img.signature-img {
           height: 34px !important;
           width: auto !important;
           object-fit: contain !important;
@@ -664,6 +687,15 @@ import "../styles/global.css";
             >
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
               <span id="open-client-billing-btn-text">Client Billing (N+OT)</span>
+            </button>
+            <button
+              type="button"
+              id="open-trade-report-btn"
+              class="inline-flex items-center gap-1.5 rounded-sm border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 shadow-xs transition-colors hover:bg-amber-500 hover:text-black"
+              title="View total Normal & Overtime hours grouped by Trade for Client Invoicing"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg>
+              <span id="open-trade-report-btn-text">Trade Total Report</span>
             </button>
             <button
               type="button"
@@ -1211,6 +1243,15 @@ import "../styles/global.css";
             <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                id="cts-view-trade-report-btn"
+                class="inline-flex items-center gap-1.5 border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+                title="View total Normal & OT hours grouped by Trade for this timesheet"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg>
+                <span>View Total Report</span>
+              </button>
+              <button
+                type="button"
                 id="export-combined-ts-csv-btn"
                 class="inline-flex items-center gap-1.5 border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:border-white/50 hover:bg-white/10"
               >
@@ -1289,6 +1330,15 @@ import "../styles/global.css";
                 class="hidden inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/25"
               >
                 <span>✎ Edit Client Rates</span>
+              </button>
+              <button
+                type="button"
+                id="cbt-view-trade-report-btn"
+                class="inline-flex items-center gap-1.5 border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+                title="View total Normal & OT hours and billing amounts grouped by Trade"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg>
+                <span>View Total Report</span>
               </button>
               <button
                 type="button"
@@ -1371,6 +1421,93 @@ import "../styles/global.css";
         <!-- Printable Single-Page Client Billing Matrix Wrapper -->
         <div id="printable-client-billing" class="mt-4 overflow-x-auto rounded-md border-2 border-black bg-white p-4 text-black shadow-lg">
           <!-- Dynamically populated Client Billing Grid -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TRADE-WISE TOTAL REPORT MODAL (INVOICE & HOURS SUMMARY BY TRADE) ================= -->
+    <div id="trade-report-modal" class="fixed inset-0 z-[55] hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xs">
+      <div class="relative max-h-[95vh] w-full max-w-[94vw] overflow-y-auto border border-white/20 bg-[#161920] p-4 shadow-2xl sm:p-5">
+        <!-- Modal Controls (Hidden in print) -->
+        <div class="no-print flex flex-col gap-3 border-b border-white/10 pb-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Trade-Wise Total Report (Invoice Summary)</span>
+              <span id="tr-emp-count-badge" class="rounded bg-sky-500/20 px-2 py-0.5 font-mono text-[10.5px] font-bold text-sky-300 border border-sky-500/30">0 employees</span>
+              <span id="tr-trade-count-badge" class="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[10.5px] font-bold text-emerald-300 border border-emerald-500/30">0 trades</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-bold text-sky-200 transition-colors hover:bg-sky-500/20" title="Show/Hide OMR billing rates & totals calculated from Client Billing rates">
+                <input type="checkbox" id="tr-show-prices-toggle" class="h-3.5 w-3.5 accent-sky-400 cursor-pointer" />
+                <span>Show Prices (OMR)</span>
+              </label>
+              <button
+                type="button"
+                id="tr-copy-summary-btn"
+                class="inline-flex items-center gap-1.5 border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+                title="Copy trade totals to clipboard for pasting into Quotations, Invoices or WhatsApp"
+              >
+                <span>Copy for Quote / Invoice</span>
+              </button>
+              <button
+                type="button"
+                id="tr-export-csv-btn"
+                class="inline-flex items-center gap-1.5 border border-white/25 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/90 transition-colors hover:border-white/50 hover:bg-white/10"
+              >
+                <span>Export CSV / Excel</span>
+              </button>
+              <button
+                type="button"
+                id="tr-print-btn"
+                class="inline-flex items-center gap-1.5 bg-sky-500 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-black shadow transition-colors hover:bg-sky-400"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print / Save PDF</span>
+              </button>
+              <button
+                type="button"
+                id="tr-close-btn"
+                class="border border-white/20 px-3 py-1.5 text-xs font-medium text-white/70 transition-colors hover:border-white/40 hover:text-white"
+              >
+                ✕ Close
+              </button>
+            </div>
+          </div>
+
+          <!-- Date Range, Project Ref & Presets -->
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded border border-white/10 bg-[#0f1115] px-3 py-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="tr-from" class="text-[11px] font-semibold uppercase tracking-wider text-white/60">From:</label>
+              <input
+                type="date"
+                id="tr-from"
+                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
+              />
+              <label for="tr-to" class="text-[11px] font-semibold uppercase tracking-wider text-white/60 ml-1">To:</label>
+              <input
+                type="date"
+                id="tr-to"
+                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
+              />
+              <input
+                type="text"
+                id="tr-client-ref"
+                placeholder="Optional Client / Project header (e.g. ALSIG Sohar Plant)"
+                class="ml-1 w-64 max-w-full border border-white/20 bg-[#161920] px-2.5 py-1 text-xs text-white placeholder-white/40 focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-tr-preset="full_month" class="tr-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-sky-400/50 hover:text-sky-300">Full Month</button>
+              <button type="button" data-tr-preset="first_half" class="tr-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-sky-400/50 hover:text-sky-300">1st–15th</button>
+              <button type="button" data-tr-preset="second_half" class="tr-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-sky-400/50 hover:text-sky-300">16th–End</button>
+              <button type="button" data-tr-preset="last_7" class="tr-preset-btn rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-medium text-white/80 hover:border-sky-400/50 hover:text-sky-300">Last 7 Days</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Printable Report Wrapper -->
+        <div id="printable-trade-report" class="mt-4 overflow-x-auto rounded-md border-2 border-black bg-white p-4 text-black shadow-lg">
+          <!-- Dynamically populated Trade Summary Report -->
         </div>
       </div>
     </div>
@@ -1752,6 +1889,10 @@ import "../styles/global.css";
       const openCombinedTimesheetBtnText = document.getElementById("open-combined-timesheet-btn-text");
       const openClientBillingBtn = document.getElementById("open-client-billing-btn");
       const openClientBillingBtnText = document.getElementById("open-client-billing-btn-text");
+      const openTradeReportBtn = document.getElementById("open-trade-report-btn");
+      const openTradeReportBtnText = document.getElementById("open-trade-report-btn-text");
+      const ctsViewTradeReportBtn = document.getElementById("cts-view-trade-report-btn");
+      const cbtViewTradeReportBtn = document.getElementById("cbt-view-trade-report-btn");
       const combinedTimesheetModal = document.getElementById("combined-timesheet-modal");
       const closeCombinedTsBtn = document.getElementById("close-combined-ts-btn");
       const printCombinedTsBtn = document.getElementById("print-combined-ts-btn");
@@ -1784,6 +1925,11 @@ import "../styles/global.css";
           openClientBillingBtnText.textContent = totalSelected > 0
             ? `Client Billing (${totalSelected})`
             : "Client Billing (N+OT)";
+        }
+        if (openTradeReportBtnText) {
+          openTradeReportBtnText.textContent = totalSelected > 0
+            ? `Trade Report (${totalSelected})`
+            : "Trade Total Report";
         }
         if (clearEmpSelectionBtn) {
           if (totalSelected > 0) {
@@ -1857,6 +2003,14 @@ import "../styles/global.css";
         openClientBillingBtn.addEventListener("click", () => {
           if (typeof window._openClientBillingTimesheet === "function") {
             window._openClientBillingTimesheet(Array.from(selectedEmpIds));
+          }
+        });
+      }
+
+      if (openTradeReportBtn) {
+        openTradeReportBtn.addEventListener("click", () => {
+          if (typeof window._openTradeTotalReport === "function") {
+            window._openTradeTotalReport({ empIds: Array.from(selectedEmpIds) });
           }
         });
       }
@@ -4429,9 +4583,472 @@ import "../styles/global.css";
         });
       }
 
+      // ================= TRADE-WISE TOTAL REPORT MODAL (INVOICE & HOURS SUMMARY BY TRADE) =================
+      const tradeReportModal = document.getElementById("trade-report-modal");
+      const trEmpCountBadge = document.getElementById("tr-emp-count-badge");
+      const trTradeCountBadge = document.getElementById("tr-trade-count-badge");
+      const trShowPricesToggle = document.getElementById("tr-show-prices-toggle");
+      const trCopySummaryBtn = document.getElementById("tr-copy-summary-btn");
+      const trExportCsvBtn = document.getElementById("tr-export-csv-btn");
+      const trPrintBtn = document.getElementById("tr-print-btn");
+      const trCloseBtn = document.getElementById("tr-close-btn");
+      const trFromInput = document.getElementById("tr-from");
+      const trToInput = document.getElementById("tr-to");
+      const trClientRefInput = document.getElementById("tr-client-ref");
+      const printableTradeReport = document.getElementById("printable-trade-report");
+
+      let activeTrEmployees = [];
+      let activeTrDates = [];
+      let trShowPrices = false;
+      let activeTrData = null;
+
+      function computeTradeReportData(empList, dates) {
+        const tradeMap = new Map();
+        let totalNormHrs = 0;
+        let totalOtHrs = 0;
+        let totalNormAmt = 0;
+        let totalOtAmt = 0;
+
+        empList.forEach((emp) => {
+          const isTemp = isTempEmp(emp);
+          const tradeName = (emp.designation || (isTemp ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
+          const rates = getEmpClientRates(emp);
+
+          let empNorm = 0;
+          let empOt = 0;
+          dates.forEach((dt) => {
+            const sp = getBillingEmpDaySplit(emp, dt);
+            empNorm += sp.norm;
+            empOt += sp.ot;
+          });
+
+          const empNormAmt = empNorm * rates.normRate;
+          const empOtAmt = empOt * rates.otRate;
+          totalNormHrs += empNorm;
+          totalOtHrs += empOt;
+          totalNormAmt += empNormAmt;
+          totalOtAmt += empOtAmt;
+
+          if (!tradeMap.has(tradeName)) {
+            tradeMap.set(tradeName, {
+              trade: tradeName,
+              staffCount: 0,
+              normHrs: 0,
+              otHrs: 0,
+              totalHrs: 0,
+              normAmt: 0,
+              otAmt: 0,
+              totalAmt: 0,
+              members: []
+            });
+          }
+          const grp = tradeMap.get(tradeName);
+          grp.staffCount += 1;
+          grp.normHrs += empNorm;
+          grp.otHrs += empOt;
+          grp.totalHrs += empNorm + empOt;
+          grp.normAmt += empNormAmt;
+          grp.otAmt += empOtAmt;
+          grp.totalAmt += empNormAmt + empOtAmt;
+          grp.members.push({
+            name: emp.name || emp.empNum || "—",
+            normHrs: empNorm,
+            otHrs: empOt,
+            totalHrs: empNorm + empOt,
+            isTemp
+          });
+        });
+
+        const trades = Array.from(tradeMap.values()).sort((a, b) => b.totalHrs - a.totalHrs || a.trade.localeCompare(b.trade));
+        const subTotalOmr = totalNormAmt + totalOtAmt;
+        const vatOmr = subTotalOmr * 0.05;
+        const grandTotalOmr = subTotalOmr + vatOmr;
+
+        return {
+          trades,
+          staffCount: empList.length,
+          tradeCount: trades.length,
+          totalNormHrs,
+          totalOtHrs,
+          totalAllHrs: totalNormHrs + totalOtHrs,
+          totalNormAmt,
+          totalOtAmt,
+          subTotalOmr,
+          vatOmr,
+          grandTotalOmr
+        };
+      }
+
+      function renderTradeReportSheet() {
+        if (!printableTradeReport) return;
+        const fromStr = trFromInput ? trFromInput.value : "";
+        const toStr = trToInput ? trToInput.value : "";
+        const dates = getCombinedDateList(fromStr, toStr);
+        activeTrDates = dates;
+
+        if (dates.length === 0) {
+          printableTradeReport.innerHTML = `<div class="py-8 text-center text-xs font-semibold text-red-700">Please choose a valid From / To date range (To date must be on or after From date).</div>`;
+          return;
+        }
+
+        const startLabel = `${dates[0].labelDash}-${dates[0].y}`;
+        const endLabel = `${dates[dates.length - 1].labelDash}-${dates[dates.length - 1].y}`;
+        const clientRef = (trClientRefInput ? trClientRefInput.value : "").trim();
+        const data = computeTradeReportData(activeTrEmployees, dates);
+        activeTrData = data;
+        document.title = `Trade_Total_Report_${dates[0].labelDash}_to_${dates[dates.length - 1].labelDash}_${dates[dates.length - 1].y}`;
+
+        if (trEmpCountBadge) trEmpCountBadge.textContent = `${data.staffCount} employee${data.staffCount === 1 ? "" : "s"}`;
+        if (trTradeCountBadge) trTradeCountBadge.textContent = `${data.tradeCount} trade${data.tradeCount === 1 ? "" : "s"}`;
+
+        const rowsHtml = data.trades.map((tr, idx) => {
+          const previewMembers = tr.members.slice(0, 4).map((m) => `${m.name} (${m.normHrs}N/${m.otHrs}OT)`).join(", ");
+          const extraCount = tr.members.length > 4 ? ` + ${tr.members.length - 4} more` : "";
+          const priceCells = trShowPrices
+            ? `
+              <td class="border border-black px-2.5 py-2 text-right font-mono text-gray-800 whitespace-nowrap">${tr.normAmt.toFixed(3)}</td>
+              <td class="border border-black px-2.5 py-2 text-right font-mono bg-amber-50/70 text-amber-900 whitespace-nowrap">${tr.otAmt.toFixed(3)}</td>
+              <td class="border border-black px-2.5 py-2 text-right font-mono font-extrabold bg-emerald-50 text-emerald-900 whitespace-nowrap">${tr.totalAmt.toFixed(3)}</td>
+            `
+            : "";
+          return `
+            <tr class="${idx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}">
+              <td class="border border-black px-2 py-2 text-center font-mono font-bold text-gray-600">${String(idx + 1).padStart(2, "0")}</td>
+              <td class="border border-black px-2.5 py-2 text-left">
+                <div class="font-extrabold text-black uppercase tracking-wide">${escapeAttHtml(tr.trade)}</div>
+                <div class="text-[9.5px] text-gray-600 mt-0.5 leading-snug">${escapeAttHtml(previewMembers)}${escapeAttHtml(extraCount)}</div>
+              </td>
+              <td class="border border-black px-2 py-2 text-center font-bold text-black">${tr.staffCount}</td>
+              <td class="border border-black px-2.5 py-2 text-right font-mono font-bold text-black whitespace-nowrap">${tr.normHrs.toLocaleString()} hrs</td>
+              <td class="border border-black px-2.5 py-2 text-right font-mono font-bold text-amber-800 bg-amber-50 whitespace-nowrap">${tr.otHrs.toLocaleString()} hrs</td>
+              <td class="border border-black px-2.5 py-2 text-right font-mono font-extrabold text-black bg-slate-100 whitespace-nowrap">${tr.totalHrs.toLocaleString()} hrs</td>
+              ${priceCells}
+            </tr>
+          `;
+        }).join("");
+
+        const priceHeaderCells = trShowPrices
+          ? `
+            <th class="border border-black px-2.5 py-2 text-right bg-emerald-900 text-white whitespace-nowrap">NORM AMT (OMR)</th>
+            <th class="border border-black px-2.5 py-2 text-right bg-emerald-900 text-white whitespace-nowrap">OT AMT (OMR)</th>
+            <th class="border border-black px-2.5 py-2 text-right bg-emerald-950 text-white whitespace-nowrap">TRADE TOTAL (OMR)</th>
+          `
+          : "";
+
+        const priceFooterCells = trShowPrices
+          ? `
+            <td class="border border-black px-2.5 py-2 text-right font-mono whitespace-nowrap">${data.totalNormAmt.toFixed(3)}</td>
+            <td class="border border-black px-2.5 py-2 text-right font-mono text-amber-900 whitespace-nowrap">${data.totalOtAmt.toFixed(3)}</td>
+            <td class="border border-black px-2.5 py-2 text-right font-mono font-extrabold bg-emerald-200 text-emerald-950 whitespace-nowrap">OMR ${data.subTotalOmr.toFixed(3)}</td>
+          `
+          : "";
+
+        printableTradeReport.innerHTML = `
+          <div id="tr-print-sheet">
+            <div class="flex items-center justify-between border-b-2 border-black pb-2.5 mb-3 gap-3">
+              <div class="flex items-center gap-2.5">
+                <img src="/logo.png" alt="North Star logo" class="h-9 w-auto object-contain" />
+                <div>
+                  <h4 class="font-extrabold text-[14px] tracking-wider uppercase text-black">NORTH STAR TECHNICAL SERVICES LLC</h4>
+                  <p class="text-[10.5px] font-bold uppercase tracking-widest text-sky-800">Manpower Hours &amp; Billing Summary Report — Grouped by Trade</p>
+                  ${clientRef ? `<p class="text-[10.5px] font-bold text-black mt-0.5">Client / Project: ${escapeAttHtml(clientRef)}</p>` : ""}
+                </div>
+              </div>
+              <div class="text-right font-mono text-[10.5px] leading-snug shrink-0">
+                <div class="font-bold text-black uppercase">${startLabel} to ${endLabel}</div>
+                <div class="text-gray-600">${data.staffCount} Employee(s) &bull; ${data.tradeCount} Trade(s) &bull; ${dates.length} Day(s)</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 ${trShowPrices ? "sm:grid-cols-5" : "sm:grid-cols-4"} gap-2.5 mb-3.5">
+              <div class="rounded border border-slate-300 border-l-4 border-l-slate-900 bg-slate-50 px-3 py-2">
+                <div class="text-[9.5px] font-bold uppercase text-slate-600">Total Active Staff</div>
+                <div class="mt-0.5 font-mono text-lg font-black text-slate-900">${data.staffCount}</div>
+                <div class="text-[9.5px] text-slate-500">Across ${data.tradeCount} Trade(s)</div>
+              </div>
+              <div class="rounded border border-slate-300 border-l-4 border-l-sky-600 bg-slate-50 px-3 py-2">
+                <div class="text-[9.5px] font-bold uppercase text-slate-600">Total Normal Hours</div>
+                <div class="mt-0.5 font-mono text-lg font-black text-slate-900">${data.totalNormHrs.toLocaleString()} hrs</div>
+                <div class="text-[9.5px] text-slate-500">Regular Client Hours</div>
+              </div>
+              <div class="rounded border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 px-3 py-2">
+                <div class="text-[9.5px] font-bold uppercase text-amber-800">Total OT Hours</div>
+                <div class="mt-0.5 font-mono text-lg font-black text-amber-800">${data.totalOtHrs.toLocaleString()} hrs</div>
+                <div class="text-[9.5px] text-amber-700">Overtime Logged</div>
+              </div>
+              <div class="rounded border border-slate-300 border-l-4 border-l-slate-900 bg-slate-50 px-3 py-2">
+                <div class="text-[9.5px] font-bold uppercase text-slate-600">Combined Total Hours</div>
+                <div class="mt-0.5 font-mono text-lg font-black text-slate-900">${data.totalAllHrs.toLocaleString()} hrs</div>
+                <div class="text-[9.5px] text-slate-500">Normal + Overtime</div>
+              </div>
+              ${trShowPrices ? `
+                <div class="rounded border border-emerald-300 border-l-4 border-l-emerald-600 bg-emerald-50 px-3 py-2">
+                  <div class="text-[9.5px] font-bold uppercase text-emerald-800">Total Billable (Incl. 5% VAT)</div>
+                  <div class="mt-0.5 font-mono text-base font-black text-emerald-900">OMR ${data.grandTotalOmr.toFixed(3)}</div>
+                  <div class="text-[9.5px] text-emerald-700">Excl. VAT: OMR ${data.subTotalOmr.toFixed(3)}</div>
+                </div>
+              ` : ""}
+            </div>
+
+            <table class="w-full border-collapse border border-black text-[11px] mb-3">
+              <thead>
+                <tr class="bg-slate-900 text-white uppercase text-[10px]">
+                  <th class="border border-black px-2 py-2 text-center w-10">#</th>
+                  <th class="border border-black px-2.5 py-2 text-left">Trade / Designation</th>
+                  <th class="border border-black px-2 py-2 text-center w-16">Staff</th>
+                  <th class="border border-black px-2.5 py-2 text-right whitespace-nowrap">Normal Hrs</th>
+                  <th class="border border-black px-2.5 py-2 text-right bg-amber-900 whitespace-nowrap">OT Hrs</th>
+                  <th class="border border-black px-2.5 py-2 text-right whitespace-nowrap">Total Hrs</th>
+                  ${priceHeaderCells}
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+              <tfoot class="bg-slate-200 font-black border-t-2 border-black">
+                <tr>
+                  <td colspan="2" class="border border-black px-2.5 py-2 uppercase">GRAND TOTAL (ALL TRADES)</td>
+                  <td class="border border-black px-2 py-2 text-center">${data.staffCount}</td>
+                  <td class="border border-black px-2.5 py-2 text-right font-mono whitespace-nowrap">${data.totalNormHrs.toLocaleString()} hrs</td>
+                  <td class="border border-black px-2.5 py-2 text-right font-mono bg-amber-200 text-amber-950 whitespace-nowrap">${data.totalOtHrs.toLocaleString()} hrs</td>
+                  <td class="border border-black px-2.5 py-2 text-right font-mono whitespace-nowrap">${data.totalAllHrs.toLocaleString()} hrs</td>
+                  ${priceFooterCells}
+                </tr>
+              </tfoot>
+            </table>
+
+            <div class="mt-2 pt-2 border-t border-black/70 flex flex-wrap items-end justify-between gap-4">
+              ${trShowPrices ? `
+                <div class="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-[10px] min-w-[260px] space-y-1">
+                  <div class="font-extrabold uppercase text-slate-700">Invoice Billing Breakdown</div>
+                  <div class="flex justify-between gap-6"><span>Sub-Total (Before 5% VAT):</span><strong class="font-mono">OMR ${data.subTotalOmr.toFixed(3)}</strong></div>
+                  <div class="flex justify-between gap-6"><span>VAT @ 5% (Oman Tax):</span><strong class="font-mono">OMR ${data.vatOmr.toFixed(3)}</strong></div>
+                  <div class="flex justify-between gap-6 border-t border-slate-300 pt-1 text-[11px] font-black text-emerald-900"><span>Total Invoice Value (Incl. 5% VAT):</span><strong class="font-mono">OMR ${data.grandTotalOmr.toFixed(3)}</strong></div>
+                </div>
+              ` : `
+                <div class="text-[9.5px] text-gray-700 space-y-0.5">
+                  <p class="font-bold text-black uppercase tracking-wide">NORTH STAR TECHNICAL SERVICES LLC &bull; C.R. No: 1081582</p>
+                  <p class="text-gray-600 italic">Summary of total Normal and Overtime hours grouped by Trade for invoicing reference.</p>
+                </div>
+              `}
+              <div class="flex items-center gap-2 shrink-0 ml-auto">
+                <div class="text-right mr-1">
+                  <div class="text-[9.5px] font-bold uppercase tracking-wider text-black">Authorized Signatory</div>
+                  <div class="text-[8.5px] text-gray-600">Trade Summary Verification</div>
+                </div>
+                <img src="/stamp-nsts.png" alt="North Star Company Stamp" class="stamp-img h-14 w-14 object-contain pointer-events-none select-none" />
+                <img src="/signature-althaf.png" alt="Authorized Signature" class="signature-img h-10 w-auto object-contain -ml-5 pointer-events-none select-none" />
+              </div>
+            </div>
+          </div>
+        `;
+        updateCombinedPrintScale("tr-print-sheet");
+      }
+
+      function applyTrPreset(presetName) {
+        const p = getPeriodDetails(selectedPeriod);
+        const lastDay = p.days;
+        let fromStr = formatYmd(p.year, p.month, 1);
+        let toStr = formatYmd(p.year, p.month, lastDay);
+
+        if (presetName === "first_half") {
+          fromStr = formatYmd(p.year, p.month, 1);
+          toStr = formatYmd(p.year, p.month, Math.min(15, lastDay));
+        } else if (presetName === "second_half") {
+          fromStr = formatYmd(p.year, p.month, Math.min(16, lastDay));
+          toStr = formatYmd(p.year, p.month, lastDay);
+        } else if (presetName === "last_7") {
+          const endDate = new Date();
+          const curYm = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}`;
+          const anchor = (curYm === p.periodStr) ? endDate : new Date(p.year, p.month - 1, lastDay);
+          const startDate = new Date(anchor);
+          startDate.setDate(anchor.getDate() - 6);
+          fromStr = formatYmd(startDate.getFullYear(), startDate.getMonth() + 1, startDate.getDate());
+          toStr = formatYmd(anchor.getFullYear(), anchor.getMonth() + 1, anchor.getDate());
+        }
+        if (trFromInput) trFromInput.value = fromStr;
+        if (trToInput) trToInput.value = toStr;
+        renderTradeReportSheet();
+      }
+
+      function closeTradeReportModal() {
+        if (!tradeReportModal) return;
+        tradeReportModal.classList.add("hidden");
+        tradeReportModal.classList.remove("flex");
+        document.body.classList.remove("printing-trade-report");
+        const parentLandscapeOpen = (combinedTimesheetModal && !combinedTimesheetModal.classList.contains("hidden")) ||
+          (clientBillingModal && !clientBillingModal.classList.contains("hidden"));
+        setCombinedPrintOrientation(Boolean(parentLandscapeOpen));
+        if (!parentLandscapeOpen) document.title = DEFAULT_PORTAL_TITLE;
+      }
+
+      window._openTradeTotalReport = function(opts = {}) {
+        let empList = Array.isArray(opts.employeesList) && opts.employeesList.length > 0 ? opts.employeesList : null;
+        if (!empList) {
+          let targetIds = Array.isArray(opts.empIds) && opts.empIds.length > 0
+            ? opts.empIds
+            : Array.from(selectedEmpIds);
+
+          if (targetIds.length === 0) {
+            if (lastVisibleFilteredEmployees.length === 0) {
+              alert("No employees match the current filter to generate a Trade Total Report.");
+              return;
+            }
+            if (!confirm(`No individual employees are checked.\n\nGenerate Trade-Wise Total Report for all ${lastVisibleFilteredEmployees.length} visible employee(s)?`)) {
+              return;
+            }
+            targetIds = lastVisibleFilteredEmployees.map((e) => e.id);
+          }
+          const targetSet = new Set(targetIds);
+          const visibleOrdered = lastVisibleFilteredEmployees.filter((e) => targetSet.has(e.id));
+          const visibleIdsSet = new Set(visibleOrdered.map((e) => e.id));
+          const remainingOrdered = employees.filter((e) => targetSet.has(e.id) && !visibleIdsSet.has(e.id));
+          empList = [...visibleOrdered, ...remainingOrdered];
+        }
+
+        if (!empList || empList.length === 0) {
+          alert("Selected employees were not found.");
+          return;
+        }
+
+        activeTrEmployees = empList;
+        trShowPrices = opts.showPrices !== undefined ? Boolean(opts.showPrices) : false;
+        if (trShowPricesToggle) trShowPricesToggle.checked = trShowPrices;
+        if (trClientRefInput) trClientRefInput.value = opts.clientRef || (cbtClientRefInput ? cbtClientRefInput.value : "") || "";
+
+        if (opts.fromDate && opts.toDate && trFromInput && trToInput) {
+          trFromInput.value = opts.fromDate;
+          trToInput.value = opts.toDate;
+          renderTradeReportSheet();
+        } else {
+          applyTrPreset("full_month");
+        }
+
+        document.body.classList.add("printing-trade-report");
+        setCombinedPrintOrientation(true);
+        if (tradeReportModal) {
+          tradeReportModal.classList.remove("hidden");
+          tradeReportModal.classList.add("flex");
+        }
+        updateCombinedPrintScale("tr-print-sheet");
+      };
+
+      if (ctsViewTradeReportBtn) {
+        ctsViewTradeReportBtn.addEventListener("click", () => {
+          window._openTradeTotalReport({
+            employeesList: activeCombinedEmployees,
+            fromDate: combinedTsFromInput ? combinedTsFromInput.value : "",
+            toDate: combinedTsToInput ? combinedTsToInput.value : "",
+            showPrices: false
+          });
+        });
+      }
+
+      if (cbtViewTradeReportBtn) {
+        cbtViewTradeReportBtn.addEventListener("click", () => {
+          window._openTradeTotalReport({
+            employeesList: activeCbtEmployees,
+            fromDate: cbtFromInput ? cbtFromInput.value : "",
+            toDate: cbtToInput ? cbtToInput.value : "",
+            clientRef: cbtClientRefInput ? cbtClientRefInput.value : "",
+            showPrices: cbtShowPrices
+          });
+        });
+      }
+
+      if (trFromInput) trFromInput.addEventListener("change", renderTradeReportSheet);
+      if (trToInput) trToInput.addEventListener("change", renderTradeReportSheet);
+      if (trClientRefInput) trClientRefInput.addEventListener("input", renderTradeReportSheet);
+      if (trShowPricesToggle) {
+        trShowPricesToggle.addEventListener("change", () => {
+          trShowPrices = !!trShowPricesToggle.checked;
+          renderTradeReportSheet();
+        });
+      }
+      document.querySelectorAll(".tr-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyTrPreset(btn.getAttribute("data-tr-preset"));
+        });
+      });
+
+      if (trCopySummaryBtn) {
+        trCopySummaryBtn.addEventListener("click", async () => {
+          if (!activeTrData || activeTrDates.length === 0) return;
+          const startLbl = `${activeTrDates[0].labelDash}-${activeTrDates[0].y}`;
+          const endLbl = `${activeTrDates[activeTrDates.length - 1].labelDash}-${activeTrDates[activeTrDates.length - 1].y}`;
+          const refText = (trClientRefInput ? trClientRefInput.value : "").trim();
+          const lines = [
+            "NORTH STAR TECHNICAL SERVICES LLC — TRADE SUMMARY",
+            `Period: ${startLbl} to ${endLbl}` + (refText ? ` | Client/Project: ${refText}` : ""),
+            ""
+          ];
+          activeTrData.trades.forEach((tr, i) => {
+            let line = `${i + 1}. ${tr.trade} (${tr.staffCount} staff): ${tr.normHrs}h Normal + ${tr.otHrs}h OT = ${tr.totalHrs}h Total`;
+            if (trShowPrices) line += ` | OMR ${tr.totalAmt.toFixed(3)}`;
+            lines.push(line);
+          });
+          lines.push("", `GRAND TOTAL: ${activeTrData.totalNormHrs}h Normal + ${activeTrData.totalOtHrs}h OT = ${activeTrData.totalAllHrs}h Total`);
+          if (trShowPrices) {
+            lines.push(`Sub-Total: OMR ${activeTrData.subTotalOmr.toFixed(3)} | VAT 5%: OMR ${activeTrData.vatOmr.toFixed(3)} | Total Incl. VAT: OMR ${activeTrData.grandTotalOmr.toFixed(3)}`);
+          }
+          const summary = lines.join("\n");
+          try {
+            await navigator.clipboard.writeText(summary);
+            const orig = trCopySummaryBtn.innerHTML;
+            trCopySummaryBtn.textContent = "Copied Summary ✔";
+            setTimeout(() => { trCopySummaryBtn.innerHTML = orig; }, 1800);
+          } catch {
+            alert(summary);
+          }
+        });
+      }
+
+      if (trExportCsvBtn) {
+        trExportCsvBtn.addEventListener("click", () => {
+          if (!activeTrData || activeTrData.trades.length === 0) return;
+          const headers = ["TRADE", "STAFF COUNT", "NORMAL HRS", "OT HRS", "TOTAL HRS"];
+          if (trShowPrices) headers.push("NORM AMT (OMR)", "OT AMT (OMR)", "TRADE TOTAL (OMR)");
+          const rows = activeTrData.trades.map((tr) => {
+            const cols = [`"${tr.trade.replace(/"/g, '""')}"`, tr.staffCount, tr.normHrs, tr.otHrs, tr.totalHrs];
+            if (trShowPrices) cols.push(tr.normAmt.toFixed(3), tr.otAmt.toFixed(3), tr.totalAmt.toFixed(3));
+            return cols.join(",");
+          });
+          const grandRow = [`"GRAND TOTAL"`, activeTrData.staffCount, activeTrData.totalNormHrs, activeTrData.totalOtHrs, activeTrData.totalAllHrs];
+          if (trShowPrices) grandRow.push(activeTrData.totalNormAmt.toFixed(3), activeTrData.totalOtAmt.toFixed(3), activeTrData.subTotalOmr.toFixed(3));
+          rows.push(grandRow.join(","));
+
+          const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
+          const link = document.createElement("a");
+          link.setAttribute("href", encodeURI(csvContent));
+          link.setAttribute("download", `Trade_Total_Report_${selectedPeriod}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        });
+      }
+
+      if (trPrintBtn) {
+        trPrintBtn.addEventListener("click", () => {
+          document.body.classList.add("printing-trade-report");
+          setCombinedPrintOrientation(true);
+          updateCombinedPrintScale("tr-print-sheet");
+          window.print();
+        });
+      }
+      if (trCloseBtn) trCloseBtn.addEventListener("click", closeTradeReportModal);
+      if (tradeReportModal) {
+        tradeReportModal.addEventListener("click", (e) => {
+          if (e.target === tradeReportModal) closeTradeReportModal();
+        });
+      }
+
       // Escape key to close modals
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          if (tradeReportModal && !tradeReportModal.classList.contains("hidden")) {
+            closeTradeReportModal();
+            return;
+          }
           closeTimesheetModal();
           closeEmployeeModal();
           if (payslipModal && !payslipModal.classList.contains("hidden")) {
