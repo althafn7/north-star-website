@@ -1555,8 +1555,13 @@ import "../styles/global.css";
       // State:
       // employees: array of { id, empNum, name, designation, basic }
       // monthlyData: map of { "YYYY-MM": { "empId": { otHours: 17 } } }
+      const CLIENT_RATES_STORAGE_KEY = "nsts_client_billing_rates_v1";
+      const TRADE_RATES_STORAGE_KEY = "nsts_client_trade_billing_rates_v1";
       let employees = [];
       let monthlyData = {};
+      let cbtRatesMap = {};
+      let cbtTradeRatesMap = {};
+      let cbtRatesSyncTimer = null;
       let selectedPeriod = "";
 
       // Days in Month Calculator
@@ -1589,11 +1594,24 @@ import "../styles/global.css";
       // Load & Save
       function loadData() {
         try {
+          try {
+            const rawCbt = localStorage.getItem(CLIENT_RATES_STORAGE_KEY);
+            if (rawCbt) cbtRatesMap = JSON.parse(rawCbt) || {};
+            const rawTrade = localStorage.getItem(TRADE_RATES_STORAGE_KEY);
+            if (rawTrade) cbtTradeRatesMap = JSON.parse(rawTrade) || {};
+          } catch (re) {}
+
           const raw = localStorage.getItem(STORAGE_KEY_ATTENDANCE);
           if (raw) {
             const parsed = JSON.parse(raw);
             employees = mergeSeedEmployees(parsed.employees);
             monthlyData = parsed.monthlyData || {};
+            if (parsed.clientRates && typeof parsed.clientRates === "object") {
+              cbtRatesMap = { ...parsed.clientRates, ...cbtRatesMap };
+            }
+            if (parsed.tradeRates && typeof parsed.tradeRates === "object") {
+              cbtTradeRatesMap = { ...parsed.tradeRates, ...cbtTradeRatesMap };
+            }
           } else {
             employees = JSON.parse(JSON.stringify(INITIAL_EMPLOYEES));
             monthlyData = {
@@ -1609,13 +1627,18 @@ import "../styles/global.css";
       }
 
       function saveData() {
+        const payload = {
+          employees,
+          monthlyData,
+          clientRates: cbtRatesMap,
+          tradeRates: cbtTradeRatesMap
+        };
         try {
-          const payload = { employees, monthlyData };
           localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify(payload));
-          syncToCloud(payload);
         } catch (e) {
-          console.error("Save error:", e);
+          console.warn("Local storage quota/save notice (cloud sync continues):", e);
         }
+        syncToCloud(payload);
       }
 
       async function syncToCloud(payload) {
@@ -1688,8 +1711,37 @@ import "../styles/global.css";
             if (cloudData.monthlyData && typeof cloudData.monthlyData === "object") {
               monthlyData = cloudData.monthlyData;
             }
-            localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify({ employees, monthlyData }));
+            const hasCloudRates = (cloudData.clientRates && Object.keys(cloudData.clientRates).length > 0) ||
+              (cloudData.tradeRates && Object.keys(cloudData.tradeRates).length > 0);
+            if (cloudData.clientRates && typeof cloudData.clientRates === "object") {
+              cbtRatesMap = { ...cbtRatesMap, ...cloudData.clientRates };
+            }
+            if (cloudData.tradeRates && typeof cloudData.tradeRates === "object") {
+              cbtTradeRatesMap = { ...cbtTradeRatesMap, ...cloudData.tradeRates };
+            }
+            try {
+              localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify({
+                employees,
+                monthlyData,
+                clientRates: cbtRatesMap,
+                tradeRates: cbtTradeRatesMap
+              }));
+              localStorage.setItem(CLIENT_RATES_STORAGE_KEY, JSON.stringify(cbtRatesMap));
+              localStorage.setItem(TRADE_RATES_STORAGE_KEY, JSON.stringify(cbtTradeRatesMap));
+            } catch (lsErr) {
+              console.warn("Local cache warning during cloud pull:", lsErr);
+            }
             render();
+            if (!hasCloudRates && (Object.keys(cbtRatesMap).length > 0 || Object.keys(cbtTradeRatesMap).length > 0)) {
+              syncToCloud({ employees, monthlyData, clientRates: cbtRatesMap, tradeRates: cbtTradeRatesMap });
+            }
+            if (typeof clientBillingModal !== "undefined" && clientBillingModal && !clientBillingModal.classList.contains("hidden")) {
+              if (typeof renderCbtRatesEditor === "function") renderCbtRatesEditor();
+              if (typeof renderClientBillingGrid === "function") renderClientBillingGrid();
+            }
+            if (typeof tradeReportModal !== "undefined" && tradeReportModal && !tradeReportModal.classList.contains("hidden")) {
+              if (typeof renderTradeReportSheet === "function") renderTradeReportSheet();
+            }
             const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
           } else {
@@ -4035,7 +4087,6 @@ import "../styles/global.css";
       }
 
       // ================= Client Billing Combined Timesheet (Normal + OT + Optional Rates) =================
-      const CLIENT_RATES_STORAGE_KEY = "nsts_client_billing_rates_v1";
       const CBT_SHOW_PRICES_KEY = "nsts_cbt_show_prices_v1";
       const clientBillingModal = document.getElementById("client-billing-modal");
       const closeCbtBtn = document.getElementById("close-cbt-btn");
@@ -4056,30 +4107,59 @@ import "../styles/global.css";
       let activeCbtEmployees = [];
       let activeCbtDates = [];
       let activeCbtFileName = "";
-      let cbtRatesMap = {};
       let cbtShowPrices = true;
       let cbtRatesPanelOpen = false;
 
       try {
         const savedRates = localStorage.getItem(CLIENT_RATES_STORAGE_KEY);
-        if (savedRates) cbtRatesMap = JSON.parse(savedRates) || {};
+        if (savedRates) cbtRatesMap = { ...cbtRatesMap, ...(JSON.parse(savedRates) || {}) };
+        const savedTradeRates = localStorage.getItem(TRADE_RATES_STORAGE_KEY);
+        if (savedTradeRates) cbtTradeRatesMap = { ...cbtTradeRatesMap, ...(JSON.parse(savedTradeRates) || {}) };
         const savedShow = localStorage.getItem(CBT_SHOW_PRICES_KEY);
         if (savedShow !== null) cbtShowPrices = savedShow === "true";
       } catch (e) {}
 
       if (cbtShowPricesToggle) cbtShowPricesToggle.checked = cbtShowPrices;
 
-      function saveCbtRates() {
+      function saveCbtRates(immediateCloud = false) {
         try {
           localStorage.setItem(CLIENT_RATES_STORAGE_KEY, JSON.stringify(cbtRatesMap));
-        } catch (e) {}
+          localStorage.setItem(TRADE_RATES_STORAGE_KEY, JSON.stringify(cbtTradeRatesMap));
+        } catch (e) {
+          console.warn("Local rate storage warning (syncing to cloud):", e);
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify({
+            employees,
+            monthlyData,
+            clientRates: cbtRatesMap,
+            tradeRates: cbtTradeRatesMap
+          }));
+        } catch (e2) {}
+
+        clearTimeout(cbtRatesSyncTimer);
+        if (immediateCloud) {
+          syncToCloud({ employees, monthlyData, clientRates: cbtRatesMap, tradeRates: cbtTradeRatesMap });
+        } else {
+          cbtRatesSyncTimer = setTimeout(() => {
+            syncToCloud({ employees, monthlyData, clientRates: cbtRatesMap, tradeRates: cbtTradeRatesMap });
+          }, 450);
+        }
       }
 
       function getEmpClientRates(emp) {
-        const rec = cbtRatesMap[emp.id] || {};
+        const rec = cbtRatesMap[emp.id];
+        if (rec && (rec.normRate !== undefined || rec.otRate !== undefined)) {
+          return {
+            normRate: Number(rec.normRate) || 0,
+            otRate: Number(rec.otRate) || 0
+          };
+        }
+        const tradeKey = (emp.designation || (isTempEmp(emp) ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
+        const trRec = cbtTradeRatesMap[tradeKey] || {};
         return {
-          normRate: Number(rec.normRate) || 0,
-          otRate: Number(rec.otRate) || 0
+          normRate: Number(trRec.normRate) || 0,
+          otRate: Number(trRec.otRate) || 0
         };
       }
 
@@ -4472,9 +4552,13 @@ import "../styles/global.css";
           const empId = inp.getAttribute("data-cbt-rate-emp");
           const field = inp.getAttribute("data-cbt-rate-field");
           if (!empId || !field) return;
-          if (!cbtRatesMap[empId]) cbtRatesMap[empId] = {};
+          if (!cbtRatesMap[empId]) {
+            const empObj = activeCbtEmployees.find((x) => x.id === empId) || employees.find((x) => x.id === empId);
+            const cur = empObj ? getEmpClientRates(empObj) : { normRate: 0, otRate: 0 };
+            cbtRatesMap[empId] = { normRate: cur.normRate, otRate: cur.otRate };
+          }
           cbtRatesMap[empId][field] = Math.max(0, parseFloat(inp.value) || 0);
-          saveCbtRates();
+          saveCbtRates(false);
           renderClientBillingGrid();
         });
 
@@ -4482,10 +4566,11 @@ import "../styles/global.css";
           const otBtn = e.target.closest("[data-cbt-ot125]");
           if (otBtn) {
             const empId = otBtn.getAttribute("data-cbt-ot125");
-            const cur = cbtRatesMap[empId] || {};
+            const empObj = activeCbtEmployees.find((x) => x.id === empId) || employees.find((x) => x.id === empId);
+            const cur = empObj ? getEmpClientRates(empObj) : (cbtRatesMap[empId] || { normRate: 0, otRate: 0 });
             const normVal = Number(cur.normRate) || 0;
-            cbtRatesMap[empId] = { ...cur, otRate: Math.round(normVal * 1.25 * 1000) / 1000 };
-            saveCbtRates();
+            cbtRatesMap[empId] = { normRate: normVal, otRate: Math.round(normVal * 1.25 * 1000) / 1000 };
+            saveCbtRates(true);
             renderCbtRatesEditor();
             renderClientBillingGrid();
             return;
@@ -4498,13 +4583,17 @@ import "../styles/global.css";
             if (!srcEmp) return;
             const srcTrade = (srcEmp.designation || (isTempEmp(srcEmp) ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
             const srcRates = getEmpClientRates(srcEmp);
-            activeCbtEmployees.forEach((other) => {
+            cbtTradeRatesMap[srcTrade] = { normRate: srcRates.normRate, otRate: srcRates.otRate };
+            const seenIds = new Set();
+            [...activeCbtEmployees, ...employees].forEach((other) => {
+              if (!other || !other.id || seenIds.has(other.id)) return;
+              seenIds.add(other.id);
               const otherTrade = (other.designation || (isTempEmp(other) ? "TEMP HELPER" : "STAFF")).trim().toUpperCase();
               if (otherTrade === srcTrade) {
                 cbtRatesMap[other.id] = { normRate: srcRates.normRate, otRate: srcRates.otRate };
               }
             });
-            saveCbtRates();
+            saveCbtRates(true);
             renderCbtRatesEditor();
             renderClientBillingGrid();
           }
