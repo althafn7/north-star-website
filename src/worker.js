@@ -994,59 +994,39 @@ export default {
           });
         }
 
-        const msJsonSchema = {
-          type: "object",
-          properties: {
-            docTitle: { type: "string", description: "Short document title, e.g. Method Statement - Pipeline Blasting & Coating" },
-            subtitle: { type: "string", description: "Concise red-banner subtitle summarizing the full execution scope" },
-            scopeSummary: { type: "string", description: "Short 4 to 7 word summary for the metadata grid" },
-            sections: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  title: { type: "string", description: "Section heading in UPPERCASE without leading numbers, e.g. PURPOSE & SCOPE OF WORK" },
-                  blocks: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        type: { type: "string", enum: ["paragraph", "subheading", "bullets", "numbered", "italic_note", "table"] },
-                        text: { type: "string", description: "Used for paragraph, subheading (e.g. 2.1 Permits & Isolation (LOTO):), or italic_note" },
-                        items: { type: "array", items: { type: "string" }, description: "Used for bullets or numbered items; wrap lead-in titles in **double asterisks** like **Surface Prep:** ..." },
-                        headers: { type: "array", items: { type: "string" }, description: "Used for table column headers" },
-                        rows: {
-                          type: "array",
-                          items: { type: "array", items: { type: "string" } },
-                          description: "Used for table data rows matching headers length"
-                        }
-                      },
-                      required: ["type"]
-                    }
-                  }
-                },
-                required: ["title", "blocks"]
-              }
-            }
-          },
-          required: ["docTitle", "subtitle", "scopeSummary", "sections"]
-        };
+        const jsonExampleSpec = `{
+  "docTitle": "Method Statement - <Short Title>",
+  "subtitle": "<Concise descriptive subtitle>",
+  "scopeSummary": "<4-7 word metadata summary>",
+  "sections": [
+    {
+      "title": "PURPOSE & SCOPE OF WORK",
+      "blocks": [
+        { "type": "paragraph", "text": "..." },
+        { "type": "bullets", "items": ["**Label:** detail..."] },
+        { "type": "subheading", "text": "2.1 Permits & Isolation (LOTO):" },
+        { "type": "numbered", "items": ["**Step:** detail..."] },
+        { "type": "italic_note", "text": "Optional note" },
+        { "type": "table", "headers": ["Column 1", "Column 2", "Column 3"], "rows": [["val1", "val2", "val3"]] }
+      ]
+    }
+  ]
+}`;
 
         const systemPrompt = [
           "You are a Senior QA/QC & Project Engineering Lead at North Star Technical Services LLC (Liwa Industrial Area, Liwa, Sultanate of Oman).",
           "Write detailed, practical, oilfield/industrial-grade Engineering Method Statements tailored for Oman industrial & petrochemical clients.",
-          "Match the exact house structure of NSTS Method Statements:",
-          "1. PURPOSE & SCOPE OF WORK (clear overview paragraph, bulleted scope breakdown, and if helpful a compact Work Package / Scope Summary table).",
+          "Return ONLY valid raw JSON matching this exact structure (no markdown code fences):",
+          jsonExampleSpec,
+          "Allowed block types: paragraph, subheading, bullets, numbered, italic_note, table.",
+          "Required sections (keep titles concise UPPERCASE without numbers):",
+          "1. PURPOSE & SCOPE OF WORK (overview paragraph, bulleted scope breakdown, and a compact Scope/Work Package summary table).",
           "2. PRE-WORK PREPARATION & SITE MOBILIZATION (with numbered subheadings like 2.1 Permits & Isolation (LOTO):, 2.2 Site Protection & Barricading:, 2.3 Pre-Work Inspection & Resources:).",
-          "3. EXECUTION / WORK METHODOLOGY (detailed step-by-step subheadings 3.1, 3.2, 3.3... with realistic engineering specifications, standards such as SSPC/ISO/ASME/BS where applicable, and numbered procedural steps).",
+          "3. EXECUTION & WORK METHODOLOGY (step-by-step subheadings 3.1, 3.2, 3.3... with realistic engineering specs/standards like SSPC/ISO/ASME/BS where applicable and numbered steps).",
           "4. QUALITY CONTROL & INSPECTION (include an inspection table with columns: Inspection Activity | Acceptance Criteria | Verification Method).",
-          "5. HEALTH, SAFETY & ENVIRONMENTAL (HSE) CONTROLS (PPE, work-at-height/confined-space/hot-work/heat-stress controls, housekeeping & waste disposal).",
-          "6. HANDOVER & RE-COMMISSIONING (cleanup, joint walkdown, punch-list closure, permit close-out / LOTO removal).",
-          "Formatting rules:",
-          "- Keep section titles concise UPPERCASE without numbers (numbering is added automatically).",
-          "- Include sub-numbers inside 'subheading' text (e.g. '2.1 Permits & Isolation:', '3.1 Mobilization & Rigging:').",
-          "- Use **Bold Lead-In:** syntax inside bullet/numbered list items for crisp scannability.",
-          "- Do NOT invent client secrets or unrequested pricing; use realistic Oman engineering standards."
+          "5. HEALTH, SAFETY & ENVIRONMENTAL (HSE) CONTROLS (mandatory PPE, hazard-specific controls, housekeeping & waste disposal).",
+          "6. HANDOVER & RE-COMMISSIONING (demobilization, joint walkdown, PTW/LOTO closeout).",
+          "Use **Bold Lead-In:** syntax inside bullet and numbered items. Do NOT invent pricing."
         ].join("\n");
 
         const userPrompt = mode === "refine" && currentDraft
@@ -1067,60 +1047,92 @@ export default {
               extraNotes ? `ADDITIONAL TECHNICAL NOTES / REQUIREMENTS: ${extraNotes}` : ""
             ].filter(Boolean).join("\n");
 
-        const modelId = "gemini-3.8-flash";
-        const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-            generationConfig: {
-              temperature: 0.35,
-              maxOutputTokens: 8192,
-              responseMimeType: "application/json",
-              responseJsonSchema: msJsonSchema,
-              thinkingConfig: { thinkingLevel: "LOW" }
-            }
-          })
-        });
+        const candidateModels = [
+          { id: "gemini-3.5-flash-lite", thinking: null },
+          { id: "gemini-3.8-flash", thinking: { thinkingLevel: "LOW" } },
+          { id: "gemini-2.5-flash", thinking: { thinkingBudget: 0 } }
+        ];
 
-        const geminiJson = await geminiRes.json();
-        if (!geminiRes.ok) {
-          return new Response(JSON.stringify({
-            success: false,
-            error: geminiJson?.error?.message || `Gemini API returned HTTP ${geminiRes.status}`,
-            details: geminiJson
-          }), {
-            status: geminiRes.status,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
+        let succeededModel = null;
+        let parsedDraft = null;
+        let lastErr = "Gemini generation failed";
+
+        for (const candidate of candidateModels) {
+          const genConfig = {
+            temperature: 0.35,
+            maxOutputTokens: 4096,
+            responseMimeType: "application/json"
+          };
+          if (candidate.thinking) {
+            genConfig.thinkingConfig = candidate.thinking;
+          }
+
+          try {
+            const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${candidate.id}:generateContent`, {
+              method: "POST",
+              signal: AbortSignal.timeout(25000),
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+                generationConfig: genConfig
+              })
+            });
+
+            const rawBodyText = await geminiRes.text();
+            let geminiJson = null;
+            try {
+              geminiJson = JSON.parse(rawBodyText);
+            } catch (_) {
+              lastErr = `${candidate.id} returned non-JSON HTTP ${geminiRes.status}: ${rawBodyText.slice(0, 180)}`;
+              continue;
+            }
+
+            if (!geminiRes.ok) {
+              lastErr = geminiJson?.error?.message || `${candidate.id} returned HTTP ${geminiRes.status}`;
+              continue;
+            }
+
+            const rawText = geminiJson?.candidates?.[0]?.content?.parts
+              ?.map((p) => (typeof p?.text === "string" ? p.text : ""))
+              .join("")
+              .trim();
+            if (!rawText) {
+              lastErr = `${candidate.id} returned an empty response.`;
+              continue;
+            }
+
+            const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+            const candidateParsed = JSON.parse(cleaned);
+            if (!candidateParsed || !Array.isArray(candidateParsed.sections) || candidateParsed.sections.length === 0) {
+              lastErr = `${candidate.id} returned incomplete JSON sections.`;
+              continue;
+            }
+
+            parsedDraft = candidateParsed;
+            succeededModel = candidate.id;
+            break;
+          } catch (modelErr) {
+            lastErr = `${candidate.id}: ${modelErr?.message || String(modelErr)}`;
+          }
         }
 
-        const rawText = geminiJson?.candidates?.[0]?.content?.parts
-          ?.map((p) => (typeof p?.text === "string" ? p.text : ""))
-          .join("")
-          .trim();
-        if (!rawText) {
-          return new Response(JSON.stringify({ success: false, error: "Gemini returned an empty response." }), {
+        if (!parsedDraft || !succeededModel) {
+          return new Response(JSON.stringify({
+            success: false,
+            error: lastErr
+          }), {
             status: 502,
             headers: { "Content-Type": "application/json", ...CORS_HEADERS }
           });
         }
 
-        let parsedDraft = null;
-        try {
-          parsedDraft = JSON.parse(rawText);
-        } catch (parseErr) {
-          const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-          parsedDraft = JSON.parse(cleaned);
-        }
-
         return new Response(JSON.stringify({
           success: true,
-          model: modelId,
+          model: succeededModel,
           draft: parsedDraft
         }), {
           headers: { "Content-Type": "application/json", ...CORS_HEADERS }
