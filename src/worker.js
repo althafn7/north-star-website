@@ -1047,39 +1047,62 @@ export default {
               extraNotes ? `ADDITIONAL TECHNICAL NOTES / REQUIREMENTS: ${extraNotes}` : ""
             ].filter(Boolean).join("\n");
 
-        const candidateModels = [
-          { id: "gemini-3.5-flash-lite", thinking: null },
-          { id: "gemini-3.8-flash", thinking: { thinkingLevel: "LOW" } },
-          { id: "gemini-2.5-flash", thinking: { thinkingBudget: 0 } }
+        const attempts = [
+          { api: "interactions", model: "gemini-3.5-flash-lite" },
+          { api: "interactions", model: "gemini-4-hydrogen", thinking_level: "low" },
+          { api: "generateContent", model: "gemini-3.5-flash-lite" },
+          { api: "generateContent", model: "gemini-3.8-flash" }
         ];
 
         let succeededModel = null;
         let parsedDraft = null;
-        let lastErr = "Gemini generation failed";
+        const attemptErrors = [];
 
-        for (const candidate of candidateModels) {
-          const genConfig = {
-            temperature: 0.35,
-            maxOutputTokens: 4096,
-            responseMimeType: "application/json"
-          };
-          if (candidate.thinking) {
-            genConfig.thinkingConfig = candidate.thinking;
-          }
-
+        for (const candidate of attempts) {
           try {
-            const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${candidate.id}:generateContent`, {
-              method: "POST",
-              signal: AbortSignal.timeout(25000),
-              headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": apiKey
-              },
-              body: JSON.stringify({
+            let apiUrl = "";
+            let headers = {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            };
+            let reqBody = null;
+
+            if (candidate.api === "interactions") {
+              apiUrl = "https://generativelanguage.googleapis.com/v1beta/interactions";
+              headers["Api-Revision"] = "2026-05-20";
+              const genCfg = {
+                temperature: 0.35,
+                max_output_tokens: 6144
+              };
+              if (candidate.thinking_level) genCfg.thinking_level = candidate.thinking_level;
+              reqBody = {
+                model: candidate.model,
+                system_instruction: systemPrompt,
+                input: userPrompt,
+                generation_config: genCfg,
+                response_format: {
+                  type: "text",
+                  mime_type: "application/json"
+                }
+              };
+            } else {
+              apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${candidate.model}:generateContent`;
+              reqBody = {
                 systemInstruction: { parts: [{ text: systemPrompt }] },
                 contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-                generationConfig: genConfig
-              })
+                generationConfig: {
+                  temperature: 0.35,
+                  maxOutputTokens: 6144,
+                  responseMimeType: "application/json"
+                }
+              };
+            }
+
+            const geminiRes = await fetch(apiUrl, {
+              method: "POST",
+              signal: AbortSignal.timeout(25000),
+              headers,
+              body: JSON.stringify(reqBody)
             });
 
             const rawBodyText = await geminiRes.text();
@@ -1087,43 +1110,63 @@ export default {
             try {
               geminiJson = JSON.parse(rawBodyText);
             } catch (_) {
-              lastErr = `${candidate.id} returned non-JSON HTTP ${geminiRes.status}: ${rawBodyText.slice(0, 180)}`;
+              attemptErrors.push(`${candidate.api}/${candidate.model}: non-JSON HTTP ${geminiRes.status}: ${rawBodyText.slice(0, 140)}`);
               continue;
             }
 
             if (!geminiRes.ok) {
-              lastErr = geminiJson?.error?.message || `${candidate.id} returned HTTP ${geminiRes.status}`;
+              attemptErrors.push(`${candidate.api}/${candidate.model}: ${geminiJson?.error?.message || `HTTP ${geminiRes.status}`}`);
               continue;
             }
 
-            const rawText = geminiJson?.candidates?.[0]?.content?.parts
-              ?.map((p) => (typeof p?.text === "string" ? p.text : ""))
-              .join("")
-              .trim();
+            let rawText = "";
+            if (candidate.api === "interactions") {
+              if (typeof geminiJson?.output_text === "string" && geminiJson.output_text.trim()) {
+                rawText = geminiJson.output_text.trim();
+              } else if (Array.isArray(geminiJson?.steps)) {
+                rawText = geminiJson.steps
+                  .filter((s) => !s?.type || s.type === "model_output")
+                  .flatMap((s) => (Array.isArray(s?.content) ? s.content : []))
+                  .map((p) => (typeof p?.text === "string" ? p.text : ""))
+                  .join("")
+                  .trim();
+              } else if (Array.isArray(geminiJson?.outputs)) {
+                rawText = geminiJson.outputs
+                  .map((o) => (typeof o?.text === "string" ? o.text : ""))
+                  .join("")
+                  .trim();
+              }
+            } else {
+              rawText = (geminiJson?.candidates?.[0]?.content?.parts || [])
+                .map((p) => (typeof p?.text === "string" ? p.text : ""))
+                .join("")
+                .trim();
+            }
+
             if (!rawText) {
-              lastErr = `${candidate.id} returned an empty response.`;
+              attemptErrors.push(`${candidate.api}/${candidate.model}: empty text response`);
               continue;
             }
 
             const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
             const candidateParsed = JSON.parse(cleaned);
             if (!candidateParsed || !Array.isArray(candidateParsed.sections) || candidateParsed.sections.length === 0) {
-              lastErr = `${candidate.id} returned incomplete JSON sections.`;
+              attemptErrors.push(`${candidate.api}/${candidate.model}: missing sections array`);
               continue;
             }
 
             parsedDraft = candidateParsed;
-            succeededModel = candidate.id;
+            succeededModel = candidate.model;
             break;
           } catch (modelErr) {
-            lastErr = `${candidate.id}: ${modelErr?.message || String(modelErr)}`;
+            attemptErrors.push(`${candidate.api}/${candidate.model}: ${modelErr?.message || String(modelErr)}`);
           }
         }
 
         if (!parsedDraft || !succeededModel) {
           return new Response(JSON.stringify({
             success: false,
-            error: lastErr
+            error: attemptErrors.join(" | ") || "Gemini generation failed"
           }), {
             status: 502,
             headers: { "Content-Type": "application/json", ...CORS_HEADERS }
