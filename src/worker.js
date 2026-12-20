@@ -1047,11 +1047,10 @@ export default {
               extraNotes ? `ADDITIONAL TECHNICAL NOTES / REQUIREMENTS: ${extraNotes}` : ""
             ].filter(Boolean).join("\n");
 
+        // Lock to cost-efficient Gemini 3.5 Flash-Lite only (~5x lower cost than Hydrogen)
         const attempts = [
           { api: "interactions", model: "gemini-3.5-flash-lite" },
-          { api: "interactions", model: "gemini-4-hydrogen", thinking_level: "low" },
-          { api: "generateContent", model: "gemini-3.5-flash-lite" },
-          { api: "generateContent", model: "gemini-3.8-flash" }
+          { api: "generateContent", model: "gemini-3.5-flash-lite" }
         ];
 
         let succeededModel = null;
@@ -1072,7 +1071,7 @@ export default {
               headers["Api-Revision"] = "2026-05-20";
               const genCfg = {
                 temperature: 0.35,
-                max_output_tokens: 6144
+                max_output_tokens: 8192
               };
               if (candidate.thinking_level) genCfg.thinking_level = candidate.thinking_level;
               reqBody = {
@@ -1092,7 +1091,7 @@ export default {
                 contents: [{ role: "user", parts: [{ text: userPrompt }] }],
                 generationConfig: {
                   temperature: 0.35,
-                  maxOutputTokens: 6144,
+                  maxOutputTokens: 8192,
                   responseMimeType: "application/json"
                 }
               };
@@ -1100,7 +1099,7 @@ export default {
 
             const geminiRes = await fetch(apiUrl, {
               method: "POST",
-              signal: AbortSignal.timeout(25000),
+              signal: AbortSignal.timeout(35000),
               headers,
               body: JSON.stringify(reqBody)
             });
