@@ -816,6 +816,323 @@ export default {
       }
     }
 
+    // Live Method Statements Cloud Sync API (compact JSON only, zero binary PDF/DOCX storage)
+    if (url.pathname.startsWith("/api/ms-sync")) {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+
+      const token = getGithubToken(env);
+      const MS_GIST_FILE = "method_statements.json";
+
+      if (request.method === "GET") {
+        try {
+          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            headers: {
+              "User-Agent": "NorthStar-MethodStatementsSync",
+              "Authorization": `Bearer ${token}`,
+              "Accept": "application/vnd.github+json"
+            }
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            const fileObj = data.files && data.files[MS_GIST_FILE];
+            if (fileObj) {
+              let items = [];
+              if (fileObj.truncated || !fileObj.content) {
+                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${MS_GIST_FILE}?t=${Date.now()}`;
+                const rawRes = await fetch(rawUrl);
+                if (rawRes.ok) items = await rawRes.json();
+              } else {
+                try {
+                  items = JSON.parse(fileObj.content);
+                } catch (pe) {
+                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${MS_GIST_FILE}?t=${Date.now()}`;
+                  const rawRes = await fetch(rawUrl);
+                  if (rawRes.ok) items = await rawRes.json();
+                }
+              }
+
+              return new Response(JSON.stringify({
+                success: true,
+                methodStatements: Array.isArray(items) ? items : [],
+                updatedAt: data.updated_at,
+                count: Array.isArray(items) ? items.length : 0,
+                source: "gist-api"
+              }), {
+                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+              });
+            }
+
+            return new Response(JSON.stringify({
+              success: true,
+              methodStatements: [],
+              initialized: false,
+              source: "empty"
+            }), {
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${MS_GIST_FILE}?t=${Date.now()}`);
+          if (rawRes.ok) {
+            const rawData = await rawRes.json();
+            return new Response(JSON.stringify({
+              success: true,
+              methodStatements: Array.isArray(rawData) ? rawData : [],
+              count: Array.isArray(rawData) ? rawData.length : 0,
+              source: "gist-raw"
+            }), {
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          return new Response(JSON.stringify({ success: false, error: "Method statements unavailable" }), {
+            status: 502,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        } catch (e) {
+          return new Response(JSON.stringify({ success: false, error: e.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+      }
+
+      if (request.method === "POST") {
+        try {
+          const body = await request.json();
+          if (!body || !Array.isArray(body.methodStatements)) {
+            return new Response(JSON.stringify({ success: false, error: "'methodStatements' must be an array" }), {
+              status: 400,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            method: "PATCH",
+            headers: {
+              "User-Agent": "NorthStar-MethodStatementsSync",
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json",
+              "Accept": "application/vnd.github+json"
+            },
+            body: JSON.stringify({
+              description: `North Star Method Statements Live Sync (Count: ${body.methodStatements.length})`,
+              files: {
+                [MS_GIST_FILE]: { content: JSON.stringify(body.methodStatements, null, 2) }
+              }
+            })
+          });
+
+          if (!patchRes.ok) {
+            const errText = await patchRes.text();
+            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
+              status: patchRes.status,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const updated = await patchRes.json();
+          return new Response(JSON.stringify({
+            success: true,
+            updatedAt: updated.updated_at,
+            count: body.methodStatements.length
+          }), {
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        } catch (e) {
+          return new Response(JSON.stringify({ success: false, error: e.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+      }
+    }
+
+    // Gemini-powered Method Statement Draft & Refinement API
+    if (url.pathname.startsWith("/api/method-statement/generate")) {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+      if (request.method !== "POST") {
+        return new Response(JSON.stringify({ success: false, error: "Method not allowed" }), {
+          status: 405,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+
+      const apiKey = env && typeof env.GEMINI_API_KEY === "string" ? env.GEMINI_API_KEY.trim() : "";
+      if (!apiKey) {
+        return new Response(JSON.stringify({
+          success: false,
+          code: "MISSING_API_KEY",
+          error: "GEMINI_API_KEY secret is not configured in Cloudflare Workers yet. Add GEMINI_API_KEY in Cloudflare Workers > Settings > Variables and Secrets."
+        }), {
+          status: 503,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+
+      try {
+        const body = await request.json();
+        const subject = String(body.subject || "").trim();
+        const clientName = String(body.clientName || "").trim();
+        const siteLocation = String(body.siteLocation || "").trim();
+        const quoteRef = String(body.quoteRef || "").trim();
+        const docTitleHint = String(body.docTitle || "").trim();
+        const extraNotes = String(body.notes || "").trim();
+        const mode = body.mode === "refine" ? "refine" : "generate";
+        const refineInstruction = String(body.refineInstruction || "").trim();
+        const currentDraft = body.currentDraft && typeof body.currentDraft === "object" ? body.currentDraft : null;
+
+        if (!subject && mode === "generate") {
+          return new Response(JSON.stringify({ success: false, error: "Please enter a job subject / scope description." }), {
+            status: 400,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+
+        const msJsonSchema = {
+          type: "object",
+          properties: {
+            docTitle: { type: "string", description: "Short document title, e.g. Method Statement - Pipeline Blasting & Coating" },
+            subtitle: { type: "string", description: "Concise red-banner subtitle summarizing the full execution scope" },
+            scopeSummary: { type: "string", description: "Short 4 to 7 word summary for the metadata grid" },
+            sections: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  title: { type: "string", description: "Section heading in UPPERCASE without leading numbers, e.g. PURPOSE & SCOPE OF WORK" },
+                  blocks: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        type: { type: "string", enum: ["paragraph", "subheading", "bullets", "numbered", "italic_note", "table"] },
+                        text: { type: "string", description: "Used for paragraph, subheading (e.g. 2.1 Permits & Isolation (LOTO):), or italic_note" },
+                        items: { type: "array", items: { type: "string" }, description: "Used for bullets or numbered items; wrap lead-in titles in **double asterisks** like **Surface Prep:** ..." },
+                        headers: { type: "array", items: { type: "string" }, description: "Used for table column headers" },
+                        rows: {
+                          type: "array",
+                          items: { type: "array", items: { type: "string" } },
+                          description: "Used for table data rows matching headers length"
+                        }
+                      },
+                      required: ["type"]
+                    }
+                  }
+                },
+                required: ["title", "blocks"]
+              }
+            }
+          },
+          required: ["docTitle", "subtitle", "scopeSummary", "sections"]
+        };
+
+        const systemPrompt = [
+          "You are a Senior QA/QC & Project Engineering Lead at North Star Technical Services LLC (Liwa Industrial Area, Liwa, Sultanate of Oman).",
+          "Write detailed, practical, oilfield/industrial-grade Engineering Method Statements tailored for Oman industrial & petrochemical clients.",
+          "Match the exact house structure of NSTS Method Statements:",
+          "1. PURPOSE & SCOPE OF WORK (clear overview paragraph, bulleted scope breakdown, and if helpful a compact Work Package / Scope Summary table).",
+          "2. PRE-WORK PREPARATION & SITE MOBILIZATION (with numbered subheadings like 2.1 Permits & Isolation (LOTO):, 2.2 Site Protection & Barricading:, 2.3 Pre-Work Inspection & Resources:).",
+          "3. EXECUTION / WORK METHODOLOGY (detailed step-by-step subheadings 3.1, 3.2, 3.3... with realistic engineering specifications, standards such as SSPC/ISO/ASME/BS where applicable, and numbered procedural steps).",
+          "4. QUALITY CONTROL & INSPECTION (include an inspection table with columns: Inspection Activity | Acceptance Criteria | Verification Method).",
+          "5. HEALTH, SAFETY & ENVIRONMENTAL (HSE) CONTROLS (PPE, work-at-height/confined-space/hot-work/heat-stress controls, housekeeping & waste disposal).",
+          "6. HANDOVER & RE-COMMISSIONING (cleanup, joint walkdown, punch-list closure, permit close-out / LOTO removal).",
+          "Formatting rules:",
+          "- Keep section titles concise UPPERCASE without numbers (numbering is added automatically).",
+          "- Include sub-numbers inside 'subheading' text (e.g. '2.1 Permits & Isolation:', '3.1 Mobilization & Rigging:').",
+          "- Use **Bold Lead-In:** syntax inside bullet/numbered list items for crisp scannability.",
+          "- Do NOT invent client secrets or unrequested pricing; use realistic Oman engineering standards."
+        ].join("\n");
+
+        const userPrompt = mode === "refine" && currentDraft
+          ? [
+              "Refine and update the existing Method Statement JSON below according to this instruction:",
+              `INSTRUCTION: ${refineInstruction || "Improve technical detail, clarity, and QA/QC precision."}`,
+              `CLIENT: ${clientName || "Client Facility"}`,
+              `SITE / LOCATION: ${siteLocation || "Sultanate of Oman"}`,
+              `EXISTING DRAFT JSON:\n${JSON.stringify(currentDraft)}`
+            ].join("\n\n")
+          : [
+              "Generate a complete, detailed Method Statement for:",
+              `SUBJECT / JOB DESCRIPTION: ${subject}`,
+              docTitleHint ? `PREFERRED TITLE: ${docTitleHint}` : "",
+              clientName ? `CLIENT: ${clientName}` : "",
+              siteLocation ? `SITE / LOCATION: ${siteLocation}` : "",
+              quoteRef ? `QUOTATION / PO REF: ${quoteRef}` : "",
+              extraNotes ? `ADDITIONAL TECHNICAL NOTES / REQUIREMENTS: ${extraNotes}` : ""
+            ].filter(Boolean).join("\n");
+
+        const modelId = "gemini-3.8-flash";
+        const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+            generationConfig: {
+              temperature: 0.35,
+              maxOutputTokens: 8192,
+              responseMimeType: "application/json",
+              responseJsonSchema: msJsonSchema,
+              thinkingConfig: { thinkingLevel: "LOW" }
+            }
+          })
+        });
+
+        const geminiJson = await geminiRes.json();
+        if (!geminiRes.ok) {
+          return new Response(JSON.stringify({
+            success: false,
+            error: geminiJson?.error?.message || `Gemini API returned HTTP ${geminiRes.status}`,
+            details: geminiJson
+          }), {
+            status: geminiRes.status,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+
+        const rawText = geminiJson?.candidates?.[0]?.content?.parts
+          ?.map((p) => (typeof p?.text === "string" ? p.text : ""))
+          .join("")
+          .trim();
+        if (!rawText) {
+          return new Response(JSON.stringify({ success: false, error: "Gemini returned an empty response." }), {
+            status: 502,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+
+        let parsedDraft = null;
+        try {
+          parsedDraft = JSON.parse(rawText);
+        } catch (parseErr) {
+          const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+          parsedDraft = JSON.parse(cleaned);
+        }
+
+        return new Response(JSON.stringify({
+          success: true,
+          model: modelId,
+          draft: parsedDraft
+        }), {
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      } catch (e) {
+        return new Response(JSON.stringify({ success: false, error: e.message || "Failed to generate Method Statement" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+        });
+      }
+    }
+
     // Force direct file download for Company Brochure across desktop & mobile browsers
     if (
       (url.pathname === "/NorthStar-Technical-Services-Brochure.pdf" ||

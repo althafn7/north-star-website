@@ -686,6 +686,385 @@ import "../styles/global.css";
         margin: 0 !important;
         box-shadow: none !important;
       }
+      #ms-pdf-modal.hidden,
+      #ms-pdf-modal-toolbar,
+      #ms-modal {
+        display: none !important;
+      }
+      #ms-pdf-modal:not(.hidden) {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+      }
+      #ms-pdf-scroll-wrap {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      #ms-pdf-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .mspdf-screen-chrome {
+        display: none !important;
+      }
+      .mspdf-doc-body {
+        padding: 0 !important;
+      }
+    }
+
+    /* Branded Method Statement A4 Document Styles */
+    @page msPage {
+      size: A4 portrait;
+      margin: 11mm 14mm 16mm 14mm;
+      @bottom-left {
+        content: "North Star Technical Services LLC \2013  Liwa Industrial Area, Liwa, Oman   |";
+        font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+        font-size: 7.8pt;
+        color: #52525B;
+        vertical-align: top;
+        padding-top: 3mm;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+        font-size: 7.8pt;
+        font-weight: 600;
+        color: #52525B;
+        vertical-align: top;
+        padding-top: 3mm;
+      }
+    }
+    body.printing-ms {
+      page: msPage;
+    }
+    .mspdf-print-shell {
+      width: 100%;
+      border-collapse: collapse;
+      border: none;
+    }
+    .mspdf-print-shell > thead > tr > td,
+    .mspdf-print-shell > tbody > tr > td {
+      padding: 0;
+      border: none;
+      vertical-align: top;
+    }
+    .mspdf-repeat-head {
+      text-align: right;
+      font-size: 7.5pt;
+      font-weight: 700;
+      color: #52525B;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+      padding-bottom: 6px;
+    }
+
+    #ms-pdf-sheet {
+      width: 210mm;
+      background: #FFFFFF;
+      color: #1E293B;
+      font-family: "Calibri", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+      font-size: 10pt;
+      line-height: 1.42;
+      box-sizing: border-box;
+      position: relative;
+    }
+    .mspdf-doc-body {
+      padding: 13mm 14mm 12mm 14mm;
+    }
+    .mspdf-screen-chrome {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 7.5pt;
+      color: #52525B;
+    }
+    .mspdf-screen-chrome.top {
+      justify-content: flex-end;
+      font-weight: 700;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+    .mspdf-screen-chrome.bottom {
+      margin-top: 14px;
+      padding-top: 6px;
+      border-top: 1px solid #E2E8F0;
+    }
+    .mspdf-header-frame {
+      border: 1.5px solid #18181B;
+      margin-bottom: 11px;
+      break-inside: avoid;
+    }
+    .mspdf-header-top {
+      display: grid;
+      grid-template-columns: 52mm 1fr;
+      border-bottom: 1.5px solid #18181B;
+    }
+    .mspdf-logo-cell {
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 10px;
+      border-right: 1.5px solid #18181B;
+    }
+    .mspdf-logo-cell img {
+      max-height: 27mm;
+      max-width: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .mspdf-brand-cell {
+      background: #18181B;
+      color: #FFFFFF;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2.5px;
+    }
+    .mspdf-company-name {
+      font-size: 16pt;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+      color: #FFFFFF;
+    }
+    .mspdf-company-tagline {
+      font-size: 9.5pt;
+      font-weight: 600;
+      color: #F87171;
+      margin-bottom: 3px;
+    }
+    .mspdf-company-addr {
+      font-size: 8.6pt;
+      color: #D4D4D8;
+      line-height: 1.38;
+    }
+    .mspdf-banner {
+      background: #B91C1C;
+      color: #FFFFFF;
+      padding: 8px 12px 9px 12px;
+    }
+    .mspdf-banner-title {
+      font-size: 14pt;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      line-height: 1.15;
+      text-transform: uppercase;
+    }
+    .mspdf-banner-sub {
+      font-size: 9.1pt;
+      font-weight: 400;
+      color: #FEF2F2;
+      margin-top: 2px;
+      line-height: 1.32;
+    }
+    .mspdf-meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 13px;
+      font-size: 9.1pt;
+      break-inside: avoid;
+    }
+    .mspdf-meta-table td {
+      border: 1px solid #CBD5E1;
+      padding: 5.5px 8px;
+      vertical-align: middle;
+      line-height: 1.32;
+    }
+    .mspdf-meta-label {
+      width: 18%;
+      background: #F8FAFC;
+      font-weight: 700;
+      color: #18181B;
+    }
+    .mspdf-meta-val {
+      width: 32%;
+      background: #FFFFFF;
+      color: #1E293B;
+    }
+    .mspdf-section {
+      margin-bottom: 12px;
+    }
+    .mspdf-sec-head {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 11.5pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      border-bottom: 1.5px solid #B91C1C;
+      padding-bottom: 3px;
+      margin: 12px 0 7px 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .mspdf-sec-num {
+      color: #B91C1C;
+    }
+    .mspdf-sec-title {
+      color: #18181B;
+    }
+    .mspdf-subhead {
+      color: #B91C1C;
+      font-size: 10.3pt;
+      font-weight: 700;
+      margin: 8px 0 4px 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .mspdf-para {
+      margin: 0 0 6px 0;
+      color: #1E293B;
+      text-align: left;
+    }
+    .mspdf-italic-note {
+      margin: 0 0 6px 0;
+      font-style: italic;
+      color: #334155;
+    }
+    .mspdf-bullets {
+      margin: 3px 0 7px 18px;
+      padding: 0;
+      list-style-type: disc;
+    }
+    .mspdf-bullets li {
+      margin-bottom: 3.5px;
+      padding-left: 2px;
+    }
+    .mspdf-numbered {
+      margin: 3px 0 8px 0;
+      padding: 0;
+      list-style: none;
+    }
+    .mspdf-numbered li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 4.5px;
+      padding-left: 8px;
+    }
+    .mspdf-step-num {
+      color: #B91C1C;
+      font-weight: 700;
+      min-width: 14px;
+      flex-shrink: 0;
+    }
+    .mspdf-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 10px 0;
+      font-size: 9pt;
+    }
+    .mspdf-table thead {
+      display: table-header-group;
+    }
+    .mspdf-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .mspdf-table th {
+      background: #18181B;
+      color: #FFFFFF;
+      font-weight: 700;
+      text-align: left;
+      padding: 6px 8px;
+      border: 1px solid #334155;
+    }
+    .mspdf-table td {
+      padding: 6px 8px;
+      border: 1px solid #CBD5E1;
+      vertical-align: top;
+      color: #1E293B;
+      line-height: 1.35;
+    }
+    .mspdf-table tbody tr:nth-child(odd) td {
+      background: #FFFFFF;
+    }
+    .mspdf-table tbody tr:nth-child(even) td {
+      background: #FEF2F2;
+    }
+    .mspdf-table td.mspdf-col-lead {
+      font-weight: 700;
+      color: #B91C1C;
+    }
+    .mspdf-table.neutral-lead td.mspdf-col-lead {
+      color: #18181B;
+    }
+    .mspdf-sig-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 9pt;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .mspdf-sig-table th {
+      background: #18181B;
+      color: #FFFFFF;
+      font-weight: 700;
+      text-align: left;
+      padding: 6px 8px;
+      border: 1px solid #334155;
+      width: 33.33%;
+    }
+    .mspdf-sig-role td {
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      padding: 6px 8px;
+      color: #1E293B;
+      line-height: 1.35;
+      vertical-align: top;
+    }
+    .mspdf-sig-sign td {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      padding: 6px 8px;
+      color: #334155;
+      font-size: 8.5pt;
+      vertical-align: bottom;
+      height: 22mm;
+    }
+    .mspdf-sig-media {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 12mm;
+      margin-bottom: 3px;
+    }
+    .mspdf-sig-media img.ms-sig {
+      max-height: 11.5mm;
+      max-width: 32mm;
+      object-fit: contain;
+    }
+    .mspdf-sig-media img.ms-stamp {
+      max-height: 12.5mm;
+      max-width: 24mm;
+      object-fit: contain;
     }
   </style>
 </head>
@@ -917,6 +1296,18 @@ import "../styles/global.css";
           >
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="10" width="18" height="11" rx="1"/><path d="M2 10l10-6 10 6"/><line x1="7" y1="14" x2="7" y2="17"/><line x1="12" y1="14" x2="12" y2="17"/><line x1="17" y1="14" x2="17" y2="17"/></svg>
             <span class="hidden sm:inline">Bank Details</span>
+          </button>
+
+          <button
+            id="open-ms-modal-btn"
+            type="button"
+            title="Generate, Review & Share AI-Assisted Method Statements (Gemini)"
+            class="inline-flex items-center gap-1.5 rounded-sm border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:border-amber-400 hover:bg-amber-500 hover:text-black"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            <span class="hidden sm:inline">Method Statement</span>
+            <span class="sm:hidden">MS</span>
+            <span id="ms-count-badge" class="rounded bg-amber-500/25 px-1.5 py-0.2 font-mono text-[10px] font-bold text-amber-200">0</span>
           </button>
 
           <button
@@ -2288,16 +2679,223 @@ import "../styles/global.css";
     </div>
   </div>
 
+  <!-- Method Statement Generator & Cloud Register Modal -->
+  <div id="ms-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/85 p-2 sm:p-4 backdrop-blur-sm">
+    <div class="relative flex max-h-[95vh] w-full max-w-6xl flex-col overflow-hidden border border-white/15 border-t-4 border-t-amber-500 bg-[#161920] shadow-2xl">
+      <!-- Modal Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#12151c] px-4 py-3 sm:px-6">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-300 ring-1 ring-amber-500/40">Gemini AI Powered</span>
+            <span id="ms-cloud-status" class="text-[11px] font-medium text-emerald-400">Cloud JSON Sync Ready</span>
+          </div>
+          <h2 class="mt-0.5 font-display text-xl font-extrabold text-white">Method Statement Generator &amp; Register</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="ms-tab-list-btn" class="rounded border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/15">Saved Register (<span id="ms-tab-count">0</span>)</button>
+          <button type="button" id="ms-tab-new-btn" class="rounded bg-amber-500 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-black hover:bg-amber-400">+ Generate New MS</button>
+          <button type="button" id="ms-modal-close-btn" class="rounded border border-white/15 p-1.5 text-white/60 hover:bg-white/10 hover:text-white" title="Close">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+        <!-- VIEW A: SAVED REGISTER -->
+        <div id="ms-register-view" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input type="text" id="ms-search-input" placeholder="Search by Document No., Title, Client, or Scope..." class="w-full max-w-md border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/35 focus:border-amber-400 focus:outline-none" />
+            <div class="flex items-center gap-2 text-[11px] text-white/55">
+              <span>Stored in Cloud as compact JSON only (zero PDF/DOCX binary storage).</span>
+              <button type="button" id="ms-refresh-cloud-btn" class="rounded border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20">↻ Sync Now</button>
+            </div>
+          </div>
+          <div id="ms-register-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- VIEW B: GENERATOR & SECTION EDITOR -->
+        <div id="ms-editor-view" class="hidden space-y-4">
+          <!-- Prefill Bar -->
+          <div class="grid gap-3 rounded border border-white/10 bg-[#0f1115] p-3 sm:grid-cols-2">
+            <div>
+              <label for="ms-prefill-quote" class="block text-[10.5px] font-bold uppercase tracking-wider text-cyan-300">Prefill from Existing Quote / Job (Optional)</label>
+              <select id="ms-prefill-quote" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                <option value="">-- Select a Quote / Job Record --</option>
+              </select>
+            </div>
+            <div>
+              <label for="ms-prefill-client" class="block text-[10.5px] font-bold uppercase tracking-wider text-emerald-300">Prefill from Saved Client (Optional)</label>
+              <select id="ms-prefill-client" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none">
+                <option value="">-- Select a Saved Client --</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Gemini AI Prompt Box -->
+          <div class="rounded border border-amber-500/35 bg-gradient-to-br from-amber-500/10 via-[#12151c] to-[#12151c] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-amber-300">Step 1 • Describe the Job for Gemini AI</span>
+                <p class="text-[11px] text-white/60">Enter your work subject &amp; technical details below. Gemini will draft all NSTS Method Statement sections cleanly so you can review &amp; edit before generating the PDF.</p>
+              </div>
+              <button type="button" id="ms-load-sample-btn" class="rounded border border-white/20 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/80 hover:bg-white/15" title="Load an NSTS sample template into the editor">Load Sample Template</button>
+            </div>
+
+            <div>
+              <label for="ms-subject-prompt" class="block text-[11px] font-bold uppercase tracking-wider text-white/80">Job Subject / Scope Description *</label>
+              <textarea id="ms-subject-prompt" rows="3" placeholder="e.g. Sandblasting to Sa 2.5 and 3-coat epoxy/PU protective coating of outdoor carbon steel pipe rack structures at Sohar facility, including scaffolding, containment, and DFT inspection..." class="mt-1 w-full border border-white/20 bg-[#0b0d11] px-3 py-2 text-xs text-white placeholder-white/35 focus:border-amber-400 focus:outline-none"></textarea>
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label for="ms-extra-notes" class="block text-[10.5px] font-semibold uppercase tracking-wider text-white/70">Additional Specifications / Paint System / Standards (Optional)</label>
+                <input type="text" id="ms-extra-notes" placeholder="e.g. 250 micron total DFT, SSPC-SP10, night shift LOTO, permit req." class="mt-1 w-full border border-white/15 bg-[#0b0d11] px-2.5 py-1.5 text-xs text-white placeholder-white/35 focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="flex items-end gap-2">
+                <button type="button" id="ms-gemini-generate-btn" class="flex-1 rounded bg-amber-500 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-black shadow hover:bg-amber-400 disabled:opacity-50">
+                  ✨ Generate Draft with Gemini
+                </button>
+              </div>
+            </div>
+
+            <!-- AI Refine Bar (shown once sections exist) -->
+            <div id="ms-refine-bar" class="hidden border-t border-white/10 pt-2.5 flex flex-wrap items-center gap-2">
+              <input type="text" id="ms-refine-input" placeholder="Want changes? e.g. 'Add 30mm rockwool insulation steps' or 'Expand confined space HSE checks'..." class="flex-1 min-w-[220px] border border-white/15 bg-[#0b0d11] px-2.5 py-1.5 text-xs text-white placeholder-white/35 focus:border-amber-400 focus:outline-none" />
+              <button type="button" id="ms-gemini-refine-btn" class="rounded border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500 hover:text-black">↻ Refine Draft with Gemini</button>
+            </div>
+
+            <div id="ms-gemini-status" class="hidden rounded border px-3 py-2 text-xs"></div>
+          </div>
+
+          <!-- Document Metadata Grid -->
+          <div class="rounded border border-white/10 bg-[#0f1115] p-4 space-y-3">
+            <span class="block text-[11px] font-bold uppercase tracking-widest text-white/75">Step 2 • Document Metadata &amp; Approval Details</span>
+            <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <div>
+                <label for="ms-doc-no" class="block text-[10px] font-semibold uppercase text-white/60">Document No.</label>
+                <input type="text" id="ms-doc-no" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 font-mono text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="ms-revision" class="block text-[10px] font-semibold uppercase text-white/60">Revision</label>
+                <input type="text" id="ms-revision" value="Rev 00" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="ms-date" class="block text-[10px] font-semibold uppercase text-white/60">Date</label>
+                <input type="text" id="ms-date" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="ms-status" class="block text-[10px] font-semibold uppercase text-white/60">Document Status</label>
+                <input type="text" id="ms-status" value="Issued for Approval / Execution" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="ms-doc-title" class="block text-[10px] font-semibold uppercase text-white/60">Document Title</label>
+                <input type="text" id="ms-doc-title" placeholder="Method Statement - ..." class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="ms-scope-summary" class="block text-[10px] font-semibold uppercase text-white/60">Scope Summary (Short)</label>
+                <input type="text" id="ms-scope-summary" placeholder="Short summary for metadata grid" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="sm:col-span-3 lg:col-span-4">
+                <label for="ms-subtitle" class="block text-[10px] font-semibold uppercase text-white/60">Red Banner Subtitle (Shown under METHOD STATEMENT)</label>
+                <input type="text" id="ms-subtitle" placeholder="Detailed single-line subtitle describing the works" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="ms-client-name" class="block text-[10px] font-semibold uppercase text-white/60">Client Name</label>
+                <input type="text" id="ms-client-name" placeholder="Client Company LLC" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="ms-site-location" class="block text-[10px] font-semibold uppercase text-white/60">Client Site / Location</label>
+                <input type="text" id="ms-site-location" placeholder="e.g. Sohar Port / Plant" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="ms-quote-ref" class="block text-[10px] font-semibold uppercase text-white/60">Quote / PO Ref (Optional)</label>
+                <input type="text" id="ms-quote-ref" placeholder="e.g. NSTS/QUOTE/..." class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 font-mono text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div>
+                <label for="ms-qa-name" class="block text-[10px] font-semibold uppercase text-white/60">QA/QC Engineer Name (Optional)</label>
+                <input type="text" id="ms-qa-name" placeholder="Leave blank if adding later" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-5 pt-1 text-xs text-white/80">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="ms-include-sig" checked class="accent-amber-400" />
+                <span>Include Operations Manager Signature (Althaf Nizam)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="ms-include-stamp" class="accent-amber-400" />
+                <span>Include NSTS Company Stamp</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Sections Interactive Editor -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-white/80">Step 3 • Review &amp; Edit Document Sections</span>
+                <p class="text-[11px] text-white/50">Use <code class="text-amber-300">**Title:** detail</code> for bold lead-ins in bullets/steps. In tables, separate columns with <code class="text-amber-300">|</code>.</p>
+              </div>
+              <button type="button" id="ms-add-section-btn" class="rounded border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15">+ Add Section</button>
+            </div>
+            <div id="ms-sections-editor" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer (shown in editor view) -->
+      <div id="ms-editor-footer" class="hidden flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#12151c] px-4 py-3 sm:px-6">
+        <button type="button" id="ms-back-to-register-btn" class="rounded border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/75 hover:bg-white/10">← Back to Register</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="ms-save-cloud-btn" class="rounded border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-black">Save to Cloud</button>
+          <button type="button" id="ms-finalize-pdf-btn" class="rounded bg-flare px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow hover:bg-red-700">Finalize &amp; Generate PDF →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Branded A4 Method Statement PDF Preview & Share Modal -->
+  <div id="ms-pdf-modal" class="fixed inset-0 z-[72] hidden flex flex-col bg-[#0b0d11]/95 backdrop-blur-sm">
+    <div id="ms-pdf-modal-toolbar" class="no-print flex flex-wrap items-center justify-between gap-3 border-b border-white/15 bg-[#12151c] px-4 py-2.5 sm:px-6">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="mspdf-bar-badge" class="rounded bg-amber-500/20 px-2.5 py-1 font-mono text-xs font-bold text-amber-300 ring-1 ring-amber-500/40">NSTS-MS</span>
+        <label class="inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-amber-300 cursor-pointer hover:bg-white/10">
+          <input type="checkbox" id="mspdf-toggle-sig" checked class="accent-amber-400" />
+          <span>Ops Mgr Signature</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 cursor-pointer hover:bg-white/10">
+          <input type="checkbox" id="mspdf-toggle-stamp" class="accent-cyan-400" />
+          <span>Company Stamp</span>
+        </label>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="mspdf-edit-btn" class="rounded-xs border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15 transition-colors">✎ Edit / Refine</button>
+        <button type="button" id="mspdf-wa-btn" class="rounded-xs border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500 hover:text-black transition-colors">WhatsApp Summary</button>
+        <button type="button" id="mspdf-share-btn" class="rounded-xs border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500 hover:text-black transition-colors">Share / Copy</button>
+        <button type="button" id="mspdf-print-btn" class="rounded-xs bg-flare px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-md hover:bg-red-700 transition-colors">🖨️ View / Print / Save PDF</button>
+        <button type="button" id="mspdf-close-btn" class="rounded-xs border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/15 transition-colors">✕ Close</button>
+      </div>
+    </div>
+
+    <div id="ms-pdf-scroll-wrap" class="flex-1 overflow-auto p-3 sm:p-6">
+      <div id="ms-pdf-sheet" class="mx-auto shadow-2xl"></div>
+    </div>
+  </div>
+
   <!-- Client-Side Portal Logic -->
   <script is:inline>
     // Config & Credential
     const AUTH_KEY = "nsts_admin_auth";
     const STORAGE_KEY = "nsts_workflow_records_2026_v4";
     const STORAGE_KEY_CLIENTS = "nsts_saved_clients_v1";
+    const STORAGE_KEY_MS = "nsts_method_statements_v1";
     const CLIENTS_SYNC_ENDPOINT = "/api/clients-sync";
     const CLIENTS_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/clients_directory.json";
     const BANK_SYNC_ENDPOINT = "/api/bank-settings-sync";
     const BANK_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/company_bank_details.json";
+    const MS_SYNC_ENDPOINT = "/api/ms-sync";
+    const MS_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/method_statements.json";
+    const MS_GENERATE_ENDPOINT = "/api/method-statement/generate";
     const CUSTOM_PASS_KEY = "nsts_custom_password";
     const DEFAULT_USER = "admin";
     const DEFAULT_PASS = "nsts2026";
@@ -4157,6 +4755,7 @@ import "../styles/global.css";
         loadClients();
         loadRecords();
         fetchBankSettingsFromCloud(true);
+        if (typeof loadMethodStatements === "function") loadMethodStatements(true);
         render();
       } else {
         loginGate.classList.remove("hidden");
@@ -8931,6 +9530,1155 @@ import "../styles/global.css";
         const cli = typeof findSavedClient === "function"
           ? findSavedClient(activeInvoicePdfRecord.clientId || activeInvoicePdfRecord.client)
           : null;
+        const digits = (cli?.phone || "").replace(/[^\d]/g, "");
+        const targetPhone = digits.length >= 8 ? (digits.startsWith("968") || digits.length > 8 ? digits : `968${digits}`) : "";
+        const waUrl = targetPhone
+          ? `https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(text)}`
+          : `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      });
+    }
+
+    // =========================================================================
+    // METHOD STATEMENT GENERATOR (GEMINI AI + CLOUD JSON SYNC + BRANDED A4 PDF)
+    // =========================================================================
+    let methodStatements = [];
+    let activeMsDraft = null;
+    let activeMsPdfDoc = null;
+
+    const openMsModalBtn = document.getElementById("open-ms-modal-btn");
+    const msCountBadge = document.getElementById("ms-count-badge");
+    const msTabCount = document.getElementById("ms-tab-count");
+    const msModal = document.getElementById("ms-modal");
+    const msModalCloseBtn = document.getElementById("ms-modal-close-btn");
+    const msCloudStatus = document.getElementById("ms-cloud-status");
+    const msTabListBtn = document.getElementById("ms-tab-list-btn");
+    const msTabNewBtn = document.getElementById("ms-tab-new-btn");
+    const msRegisterView = document.getElementById("ms-register-view");
+    const msEditorView = document.getElementById("ms-editor-view");
+    const msEditorFooter = document.getElementById("ms-editor-footer");
+    const msRegisterList = document.getElementById("ms-register-list");
+    const msSearchInput = document.getElementById("ms-search-input");
+    const msRefreshCloudBtn = document.getElementById("ms-refresh-cloud-btn");
+
+    const msPrefillQuote = document.getElementById("ms-prefill-quote");
+    const msPrefillClient = document.getElementById("ms-prefill-client");
+    const msSubjectPrompt = document.getElementById("ms-subject-prompt");
+    const msExtraNotes = document.getElementById("ms-extra-notes");
+    const msGeminiGenerateBtn = document.getElementById("ms-gemini-generate-btn");
+    const msLoadSampleBtn = document.getElementById("ms-load-sample-btn");
+    const msRefineBar = document.getElementById("ms-refine-bar");
+    const msRefineInput = document.getElementById("ms-refine-input");
+    const msGeminiRefineBtn = document.getElementById("ms-gemini-refine-btn");
+    const msGeminiStatus = document.getElementById("ms-gemini-status");
+
+    const msDocNoInput = document.getElementById("ms-doc-no");
+    const msRevisionInput = document.getElementById("ms-revision");
+    const msDateInput = document.getElementById("ms-date");
+    const msStatusInput = document.getElementById("ms-status");
+    const msDocTitleInput = document.getElementById("ms-doc-title");
+    const msScopeSummaryInput = document.getElementById("ms-scope-summary");
+    const msSubtitleInput = document.getElementById("ms-subtitle");
+    const msClientNameInput = document.getElementById("ms-client-name");
+    const msSiteLocationInput = document.getElementById("ms-site-location");
+    const msQuoteRefInput = document.getElementById("ms-quote-ref");
+    const msQaNameInput = document.getElementById("ms-qa-name");
+    const msIncludeSigInput = document.getElementById("ms-include-sig");
+    const msIncludeStampInput = document.getElementById("ms-include-stamp");
+    const msSectionsEditor = document.getElementById("ms-sections-editor");
+    const msAddSectionBtn = document.getElementById("ms-add-section-btn");
+    const msBackToRegisterBtn = document.getElementById("ms-back-to-register-btn");
+    const msSaveCloudBtn = document.getElementById("ms-save-cloud-btn");
+    const msFinalizePdfBtn = document.getElementById("ms-finalize-pdf-btn");
+
+    const msPdfModal = document.getElementById("ms-pdf-modal");
+    const msPdfSheet = document.getElementById("ms-pdf-sheet");
+    const msPdfBarBadge = document.getElementById("mspdf-bar-badge");
+    const msPdfToggleSig = document.getElementById("mspdf-toggle-sig");
+    const msPdfToggleStamp = document.getElementById("mspdf-toggle-stamp");
+    const msPdfEditBtn = document.getElementById("mspdf-edit-btn");
+    const msPdfWaBtn = document.getElementById("mspdf-wa-btn");
+    const msPdfShareBtn = document.getElementById("mspdf-share-btn");
+    const msPdfPrintBtn = document.getElementById("mspdf-print-btn");
+    const msPdfCloseBtn = document.getElementById("mspdf-close-btn");
+
+    function formatLongDate(d = new Date()) {
+      const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${dd} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function nextMsDocNumber() {
+      const year = new Date().getFullYear();
+      const prefix = `NSTS-MS-${year}-`;
+      let maxNum = 0;
+      (methodStatements || []).forEach((item) => {
+        const m = String(item?.docNo || "").match(/(\d+)\s*$/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return `${prefix}${String(maxNum + 1).padStart(3, "0")}`;
+    }
+
+    function formatMsInlineText(str) {
+      const escaped = escapeHtml(String(str ?? ""));
+      return escaped.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function updateMsBadges() {
+      const count = Array.isArray(methodStatements) ? methodStatements.length : 0;
+      if (msCountBadge) msCountBadge.textContent = String(count);
+      if (msTabCount) msTabCount.textContent = String(count);
+    }
+
+    function saveMsLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY_MS, JSON.stringify(methodStatements));
+      } catch (e) {
+        console.warn("Method Statements local cache full:", e);
+      }
+      updateMsBadges();
+    }
+
+    async function syncMsToCloud() {
+      saveMsLocal();
+      if (msCloudStatus) {
+        msCloudStatus.textContent = "Syncing JSON to Cloud...";
+        msCloudStatus.className = "text-[11px] font-medium text-amber-300";
+      }
+      try {
+        const res = await fetch(MS_SYNC_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ methodStatements })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const kb = (JSON.stringify(methodStatements).length / 1024).toFixed(1);
+        if (msCloudStatus) {
+          msCloudStatus.textContent = `Live Cloud JSON Synced (${methodStatements.length} docs • ${kb} KB)`;
+          msCloudStatus.className = "text-[11px] font-medium text-emerald-400";
+        }
+      } catch (err) {
+        if (msCloudStatus) {
+          msCloudStatus.textContent = "Saved Locally (Cloud sync unavailable offline)";
+          msCloudStatus.className = "text-[11px] font-medium text-rose-300";
+        }
+      }
+    }
+
+    async function loadMethodStatements(silent = false) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_MS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) methodStatements = parsed;
+        }
+      } catch (_) {}
+      updateMsBadges();
+
+      try {
+        const res = await fetch(`${MS_SYNC_ENDPOINT}?t=${Date.now()}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.methodStatements)) {
+            if (data.methodStatements.length > 0 || methodStatements.length === 0) {
+              methodStatements = data.methodStatements;
+              saveMsLocal();
+            } else if (methodStatements.length > 0 && !data.initialized) {
+              await syncMsToCloud();
+            }
+            const kb = (JSON.stringify(methodStatements).length / 1024).toFixed(1);
+            if (msCloudStatus) {
+              msCloudStatus.textContent = `Live Cloud JSON Synced (${methodStatements.length} docs • ${kb} KB)`;
+              msCloudStatus.className = "text-[11px] font-medium text-emerald-400";
+            }
+            if (!silent) renderMsRegister();
+            return;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const rawRes = await fetch(`${MS_RAW_GIST_ENDPOINT}?t=${Date.now()}`);
+        if (rawRes.ok) {
+          const rawArr = await rawRes.json();
+          if (Array.isArray(rawArr)) {
+            methodStatements = rawArr;
+            saveMsLocal();
+          }
+        }
+      } catch (_) {}
+      if (!silent) renderMsRegister();
+    }
+
+    function createEmptyMsDoc() {
+      return {
+        id: `ms_${Date.now()}`,
+        docNo: nextMsDocNumber(),
+        docTitle: "Method Statement - ",
+        subtitle: "",
+        contractor: "North Star Technical Services LLC",
+        revision: "Rev 00",
+        workshopBase: "Liwa Industrial Area, Liwa, Sultanate of Oman",
+        date: formatLongDate(new Date()),
+        scopeSummary: "",
+        status: "Issued for Approval / Execution",
+        clientName: "",
+        siteLocation: "",
+        quoteRef: "",
+        promptInput: "",
+        extraNotes: "",
+        includeSignature: true,
+        includeStamp: false,
+        qaEngineerName: "",
+        qaEngineerRole: "QA/QC & HSE Engineer",
+        clientRepName: "Client Representative",
+        clientRepDept: "Facility / Maintenance Dept.",
+        sections: [],
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function buildSampleMsTemplate() {
+      return {
+        docTitle: "Method Statement - Industrial Structure Blasting & Coating",
+        subtitle: "Surface Preparation, Abrasive Blasting, Protective Multi-Coat Painting, and Quality Verification Works",
+        scopeSummary: "Blasting, Coating & QA/QC Inspection",
+        sections: [
+          {
+            title: "PURPOSE & SCOPE OF WORK",
+            blocks: [
+              {
+                type: "paragraph",
+                text: "This Method Statement defines the step-by-step execution sequence, surface preparation standards, protective coating procedures, and HSE controls for carrying out industrial blasting and multi-coat protective painting works safely and in compliance with project specifications."
+              },
+              {
+                type: "bullets",
+                items: [
+                  "**Surface Preparation:** Mechanical/abrasive cleaning to remove mill scale, rust, and degraded paint to SSPC-SP10 / Sa 2.5 standard.",
+                  "**Protective Coating System:** Application of epoxy zinc-rich/phosphate primer, MIO intermediate barrier coat, and UV-resistant aliphatic polyurethane topcoat."
+                ]
+              },
+              {
+                type: "table",
+                headers: ["Work Phase", "Activity Scope", "Target Specification", "Verification"],
+                rows: [
+                  ["Phase 01", "Degreasing & Abrasive Blasting", "SSPC-SP10 / ISO 8501-1 Sa 2.5 (50–75 μm profile)", "Surface comparator & dust tape check"],
+                  ["Phase 02", "Primer + Intermediate + Topcoat", "Epoxy + PU System (175–225 μm total DFT)", "Calibrated DFT gauge & holiday check"]
+                ]
+              }
+            ]
+          },
+          {
+            title: "PRE-WORK PREPARATION & SITE MOBILIZATION",
+            blocks: [
+              { type: "subheading", text: "2.1 Permits & Isolation (PTW / LOTO):" },
+              {
+                type: "bullets",
+                items: [
+                  "Obtain a valid Permit to Work (PTW) from the client/facility operator prior to mobilizing tools and equipment.",
+                  "Coordinate mechanical/electrical isolation (LOTO) of adjacent rotating equipment, sensors, or energized lines where required."
+                ]
+              },
+              { type: "subheading", text: "2.2 Site Protection & Barricading:" },
+              {
+                type: "bullets",
+                items: [
+                  "Barricade the work zone with warning tape, safety signage, and containment sheeting to prevent dust or overspray drift.",
+                  "Verify scaffolding inspection tags, fire extinguishers, and calibrated ambient psychrometer/DFT gauges before commencing work."
+                ]
+              }
+            ]
+          },
+          {
+            title: "EXECUTION & WORK METHODOLOGY",
+            blocks: [
+              { type: "subheading", text: "3.1 Degreasing & Surface Preparation:" },
+              {
+                type: "numbered",
+                items: [
+                  "**Pre-Cleaning:** Remove oil, grease, and soluble salts per SSPC-SP1 using biodegradable industrial degreaser and clean water rinse.",
+                  "**Abrasive Blasting / Mechanical Tooling:** Blast clean bare carbon steel surfaces to Sa 2.5 near-white metal finish; mask flanges, nameplates, and valve stems prior to blasting."
+                ]
+              },
+              { type: "subheading", text: "3.2 Multi-Coat Painting Application:" },
+              {
+                type: "numbered",
+                items: [
+                  "**Ambient Check:** Confirm substrate temperature is at least 3°C above dew point and relative humidity is below 85%.",
+                  "**Primer Coat:** Apply first full coat of two-component Epoxy Primer within 4 hours of blasting (DFT: 50–75 microns).",
+                  "**Topcoat Finish:** Apply approved Polyurethane topcoat per manufacturer recoat window for UV and weather protection."
+                ]
+              }
+            ]
+          },
+          {
+            title: "QUALITY CONTROL & INSPECTION",
+            blocks: [
+              {
+                type: "table",
+                headers: ["Inspection Activity", "Acceptance Criteria", "Verification Method"],
+                rows: [
+                  ["Surface Cleanliness & Profile", "Sa 2.5 / SSPC-SP10, zero oil/dust, 50–75 μm anchor profile", "Visual standard & replica tape"],
+                  ["Dry Film Thickness (DFT)", "175–225 μm total system DFT without pinholes or sags", "Calibrated magnetic DFT gauge"],
+                  ["Final Finish & Adhesion", "Uniform gloss & approved RAL color shade", "100% Visual Inspection & QA sign-off"]
+                ]
+              }
+            ]
+          },
+          {
+            title: "HEALTH, SAFETY & ENVIRONMENTAL (HSE) CONTROLS",
+            blocks: [
+              {
+                type: "bullets",
+                items: [
+                  "**Mandatory PPE:** Safety helmets, safety glasses/face shields, abrasive blasting hoods with fresh air supply (where blasting), organic vapor respirators during spraying, cut-resistant gloves, and safety footwear.",
+                  "**Environmental & Housekeeping:** Collect spent abrasive grit, empty paint tins, and masking waste daily in sealed skips for authorized disposal."
+                ]
+              }
+            ]
+          },
+          {
+            title: "HANDOVER & RE-COMMISSIONING",
+            blocks: [
+              {
+                type: "numbered",
+                items: [
+                  "Remove all masking materials, containment tarpaulins, tools, and temporary barricades.",
+                  "Conduct a joint walkdown inspection with the client representative, close punch items, and sign off PTW/LOTO clearance."
+                ]
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    function showMsGeminiStatus(message, type = "info") {
+      if (!msGeminiStatus) return;
+      msGeminiStatus.classList.remove(
+        "hidden",
+        "border-emerald-500/40", "bg-emerald-500/10", "text-emerald-200",
+        "border-amber-500/40", "bg-amber-500/10", "text-amber-200",
+        "border-cyan-500/40", "bg-cyan-500/10", "text-cyan-200",
+        "border-rose-500/40", "bg-rose-500/10", "text-rose-200"
+      );
+      if (type === "success") {
+        msGeminiStatus.classList.add("border-emerald-500/40", "bg-emerald-500/10", "text-emerald-200");
+      } else if (type === "warn") {
+        msGeminiStatus.classList.add("border-amber-500/40", "bg-amber-500/10", "text-amber-200");
+      } else if (type === "info") {
+        msGeminiStatus.classList.add("border-cyan-500/40", "bg-cyan-500/10", "text-cyan-200");
+      } else {
+        msGeminiStatus.classList.add("border-rose-500/40", "bg-rose-500/10", "text-rose-200");
+      }
+      msGeminiStatus.innerHTML = message;
+    }
+
+    function hideMsGeminiStatus() {
+      if (msGeminiStatus) msGeminiStatus.classList.add("hidden");
+    }
+
+    function populateMsPrefillDropdowns() {
+      if (msPrefillQuote) {
+        const cur = msPrefillQuote.value;
+        const opts = ['<option value="">-- Select a Quote / Job Record --</option>'];
+        (records || []).slice(0, 80).forEach((rec) => {
+          const label = `${rec.quoteNumber || rec.id} — ${rec.client || "Client"} (${String(rec.scope || "").slice(0, 48)})`;
+          opts.push(`<option value="${escapeHtml(rec.id)}">${escapeHtml(label)}</option>`);
+        });
+        msPrefillQuote.innerHTML = opts.join("");
+        msPrefillQuote.value = cur || "";
+      }
+      if (msPrefillClient) {
+        const cur = msPrefillClient.value;
+        const opts = ['<option value="">-- Select a Saved Client --</option>'];
+        (savedClients || []).forEach((cli) => {
+          opts.push(`<option value="${escapeHtml(cli.id)}">${escapeHtml(cli.companyName || cli.shortName)}</option>`);
+        });
+        msPrefillClient.innerHTML = opts.join("");
+        msPrefillClient.value = cur || "";
+      }
+    }
+
+    function syncFormFieldsToActiveMs() {
+      if (!activeMsDraft) return;
+      activeMsDraft.docNo = (msDocNoInput?.value || "").trim() || nextMsDocNumber();
+      activeMsDraft.revision = (msRevisionInput?.value || "").trim() || "Rev 00";
+      activeMsDraft.date = (msDateInput?.value || "").trim() || formatLongDate(new Date());
+      activeMsDraft.status = (msStatusInput?.value || "").trim() || "Issued for Approval / Execution";
+      activeMsDraft.docTitle = (msDocTitleInput?.value || "").trim() || "Method Statement";
+      activeMsDraft.scopeSummary = (msScopeSummaryInput?.value || "").trim();
+      activeMsDraft.subtitle = (msSubtitleInput?.value || "").trim();
+      activeMsDraft.clientName = (msClientNameInput?.value || "").trim();
+      activeMsDraft.siteLocation = (msSiteLocationInput?.value || "").trim();
+      activeMsDraft.quoteRef = (msQuoteRefInput?.value || "").trim();
+      activeMsDraft.qaEngineerName = (msQaNameInput?.value || "").trim();
+      activeMsDraft.promptInput = (msSubjectPrompt?.value || "").trim();
+      activeMsDraft.extraNotes = (msExtraNotes?.value || "").trim();
+      activeMsDraft.includeSignature = msIncludeSigInput ? Boolean(msIncludeSigInput.checked) : true;
+      activeMsDraft.includeStamp = msIncludeStampInput ? Boolean(msIncludeStampInput.checked) : false;
+      activeMsDraft.workshopBase = "Liwa Industrial Area, Liwa, Sultanate of Oman";
+      activeMsDraft.contractor = "North Star Technical Services LLC";
+      activeMsDraft.updatedAt = new Date().toISOString();
+    }
+
+    function populateEditorFromActiveMs() {
+      if (!activeMsDraft) activeMsDraft = createEmptyMsDoc();
+      if (msDocNoInput) msDocNoInput.value = activeMsDraft.docNo || "";
+      if (msRevisionInput) msRevisionInput.value = activeMsDraft.revision || "Rev 00";
+      if (msDateInput) msDateInput.value = activeMsDraft.date || formatLongDate(new Date());
+      if (msStatusInput) msStatusInput.value = activeMsDraft.status || "Issued for Approval / Execution";
+      if (msDocTitleInput) msDocTitleInput.value = activeMsDraft.docTitle || "";
+      if (msScopeSummaryInput) msScopeSummaryInput.value = activeMsDraft.scopeSummary || "";
+      if (msSubtitleInput) msSubtitleInput.value = activeMsDraft.subtitle || "";
+      if (msClientNameInput) msClientNameInput.value = activeMsDraft.clientName || "";
+      if (msSiteLocationInput) msSiteLocationInput.value = activeMsDraft.siteLocation || "";
+      if (msQuoteRefInput) msQuoteRefInput.value = activeMsDraft.quoteRef || "";
+      if (msQaNameInput) msQaNameInput.value = activeMsDraft.qaEngineerName || "";
+      if (msSubjectPrompt) msSubjectPrompt.value = activeMsDraft.promptInput || "";
+      if (msExtraNotes) msExtraNotes.value = activeMsDraft.extraNotes || "";
+      if (msIncludeSigInput) msIncludeSigInput.checked = activeMsDraft.includeSignature !== false;
+      if (msIncludeStampInput) msIncludeStampInput.checked = Boolean(activeMsDraft.includeStamp);
+      renderMsSectionsEditor();
+    }
+
+    function renderMsSectionsEditor() {
+      if (!msSectionsEditor || !activeMsDraft) return;
+      const secs = Array.isArray(activeMsDraft.sections) ? activeMsDraft.sections : [];
+      if (msRefineBar) {
+        if (secs.length > 0) msRefineBar.classList.remove("hidden");
+        else msRefineBar.classList.add("hidden");
+      }
+
+      if (secs.length === 0) {
+        msSectionsEditor.innerHTML = `
+          <div class="rounded border border-dashed border-white/15 bg-[#0f1115]/60 p-6 text-center text-xs text-white/55">
+            No sections drafted yet. Enter your Job Subject above and click <strong class="text-amber-300">✨ Generate Draft with Gemini</strong> (or click <strong class="text-white/80">Load Sample Template</strong> / <strong class="text-white/80">+ Add Section</strong>).
+          </div>
+        `;
+        return;
+      }
+
+      msSectionsEditor.innerHTML = secs.map((sec, sIdx) => {
+        const blocksHtml = (Array.isArray(sec.blocks) ? sec.blocks : []).map((blk, bIdx) => {
+          const typeLabels = {
+            paragraph: "Paragraph",
+            subheading: "Red Subheading (e.g. 2.1 ...)",
+            bullets: "Bullet List (1 line per bullet)",
+            numbered: "Numbered Steps (1 line per step)",
+            italic_note: "Italic Note",
+            table: "Table (Headers & Rows separated by |)"
+          };
+          let bodyControl = "";
+          if (blk.type === "paragraph" || blk.type === "italic_note" || blk.type === "subheading") {
+            const rows = blk.type === "subheading" ? 1 : 3;
+            bodyControl = `<textarea data-sec="${sIdx}" data-blk="${bIdx}" data-field="text" rows="${rows}" class="ms-blk-input mt-1.5 w-full border border-white/15 bg-[#0b0d11] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none">${escapeHtml(blk.text || "")}</textarea>`;
+          } else if (blk.type === "bullets" || blk.type === "numbered") {
+            const joined = (Array.isArray(blk.items) ? blk.items : []).join("\n");
+            bodyControl = `<textarea data-sec="${sIdx}" data-blk="${bIdx}" data-field="items" rows="4" placeholder="One item per line. Use **Lead Title:** detail..." class="ms-blk-input mt-1.5 w-full border border-white/15 bg-[#0b0d11] px-2.5 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none">${escapeHtml(joined)}</textarea>`;
+          } else if (blk.type === "table") {
+            const headersStr = (Array.isArray(blk.headers) ? blk.headers : []).join(" | ");
+            const rowsStr = (Array.isArray(blk.rows) ? blk.rows : []).map((r) => (Array.isArray(r) ? r.join(" | ") : "")).join("\n");
+            bodyControl = `
+              <div class="mt-1.5 space-y-1.5">
+                <input type="text" data-sec="${sIdx}" data-blk="${bIdx}" data-field="headers" value="${escapeHtml(headersStr)}" placeholder="Column 1 | Column 2 | Column 3" class="ms-blk-input w-full border border-white/15 bg-[#0b0d11] px-2.5 py-1 text-xs font-semibold text-amber-200 focus:border-amber-400 focus:outline-none" />
+                <textarea data-sec="${sIdx}" data-blk="${bIdx}" data-field="rows" rows="3" placeholder="Row 1 Col 1 | Row 1 Col 2 | Row 1 Col 3" class="ms-blk-input w-full border border-white/15 bg-[#0b0d11] px-2.5 py-1.5 font-mono text-[11px] text-white focus:border-amber-400 focus:outline-none">${escapeHtml(rowsStr)}</textarea>
+              </div>
+            `;
+          }
+          return `
+            <div class="rounded border border-white/10 bg-[#12151c] p-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-bold uppercase tracking-wider text-amber-300/90">${escapeHtml(typeLabels[blk.type] || blk.type)}</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-action="blk-up" data-sec="${sIdx}" data-blk="${bIdx}" class="ms-ed-btn rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-white/60 hover:bg-white/10" title="Move Up">↑</button>
+                  <button type="button" data-action="blk-down" data-sec="${sIdx}" data-blk="${bIdx}" class="ms-ed-btn rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-white/60 hover:bg-white/10" title="Move Down">↓</button>
+                  <button type="button" data-action="blk-del" data-sec="${sIdx}" data-blk="${bIdx}" class="ms-ed-btn rounded border border-rose-500/30 px-1.5 py-0.5 text-[10px] text-rose-300 hover:bg-rose-500/20" title="Delete Block">✕</button>
+                </div>
+              </div>
+              ${bodyControl}
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="rounded border border-white/15 bg-[#0f1115] p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-1 items-center gap-2 min-w-[240px]">
+                <span class="rounded bg-flare px-2 py-0.5 font-mono text-xs font-extrabold text-white">${sIdx + 1}</span>
+                <input type="text" data-sec="${sIdx}" data-field="sec-title" value="${escapeHtml(sec.title || "")}" class="ms-sec-title-input flex-1 border border-white/15 bg-[#161920] px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white focus:border-amber-400 focus:outline-none" />
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="sec-up" data-sec="${sIdx}" class="ms-ed-btn rounded border border-white/15 px-2 py-1 text-[11px] text-white/70 hover:bg-white/10">↑</button>
+                <button type="button" data-action="sec-down" data-sec="${sIdx}" class="ms-ed-btn rounded border border-white/15 px-2 py-1 text-[11px] text-white/70 hover:bg-white/10">↓</button>
+                <button type="button" data-action="sec-del" data-sec="${sIdx}" class="ms-ed-btn rounded border border-rose-500/35 px-2 py-1 text-[11px] text-rose-300 hover:bg-rose-500/20">Remove</button>
+              </div>
+            </div>
+            <div class="space-y-2">${blocksHtml}</div>
+            <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+              <span class="text-white/45 mr-1">+ Add:</span>
+              <button type="button" data-action="add-blk" data-type="paragraph" data-sec="${sIdx}" class="ms-ed-btn rounded border border-white/15 bg-white/5 px-2 py-0.5 text-white/80 hover:bg-white/15">Paragraph</button>
+              <button type="button" data-action="add-blk" data-type="subheading" data-sec="${sIdx}" class="ms-ed-btn rounded border border-white/15 bg-white/5 px-2 py-0.5 text-white/80 hover:bg-white/15">Subheading</button>
+              <button type="button" data-action="add-blk" data-type="bullets" data-sec="${sIdx}" class="ms-ed-btn rounded border border-white/15 bg-white/5 px-2 py-0.5 text-white/80 hover:bg-white/15">Bullets</button>
+              <button type="button" data-action="add-blk" data-type="numbered" data-sec="${sIdx}" class="ms-ed-btn rounded border border-white/15 bg-white/5 px-2 py-0.5 text-white/80 hover:bg-white/15">Numbered Steps</button>
+              <button type="button" data-action="add-blk" data-type="table" data-sec="${sIdx}" class="ms-ed-btn rounded border border-white/15 bg-white/5 px-2 py-0.5 text-white/80 hover:bg-white/15">Table</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchMsModalView(viewName) {
+      if (viewName === "editor") {
+        if (msRegisterView) msRegisterView.classList.add("hidden");
+        if (msEditorView) msEditorView.classList.remove("hidden");
+        if (msEditorFooter) {
+          msEditorFooter.classList.remove("hidden");
+          msEditorFooter.classList.add("flex");
+        }
+        if (msTabListBtn) msTabListBtn.classList.remove("ring-1", "ring-amber-400");
+        populateMsPrefillDropdowns();
+      } else {
+        if (msRegisterView) msRegisterView.classList.remove("hidden");
+        if (msEditorView) msEditorView.classList.add("hidden");
+        if (msEditorFooter) {
+          msEditorFooter.classList.add("hidden");
+          msEditorFooter.classList.remove("flex");
+        }
+        if (msTabListBtn) msTabListBtn.classList.add("ring-1", "ring-amber-400");
+        renderMsRegister();
+      }
+    }
+
+    function openMsModal(initialView = "list") {
+      if (!msModal) return;
+      msModal.classList.remove("hidden");
+      msModal.classList.add("flex");
+      hideMsGeminiStatus();
+      if (initialView === "new") {
+        activeMsDraft = createEmptyMsDoc();
+        populateEditorFromActiveMs();
+        switchMsModalView("editor");
+      } else {
+        switchMsModalView("list");
+      }
+      loadMethodStatements(false);
+    }
+
+    function closeMsModal() {
+      if (!msModal) return;
+      msModal.classList.add("hidden");
+      msModal.classList.remove("flex");
+    }
+
+    function renderMsRegister() {
+      if (!msRegisterList) return;
+      updateMsBadges();
+      const q = (msSearchInput?.value || "").trim().toLowerCase();
+      const list = (methodStatements || []).filter((item) => {
+        if (!q) return true;
+        return [item.docNo, item.docTitle, item.clientName, item.scopeSummary, item.quoteRef]
+          .some((v) => String(v || "").toLowerCase().includes(q));
+      });
+
+      if (list.length === 0) {
+        msRegisterList.innerHTML = `
+          <div class="rounded border border-dashed border-white/15 bg-[#0f1115] p-8 text-center">
+            <p class="text-sm font-semibold text-white/80">${methodStatements.length === 0 ? "No Method Statements saved yet." : "No Method Statements match your search."}</p>
+            <p class="mt-1 text-xs text-white/50">Click <strong class="text-amber-300">+ Generate New MS</strong> to create one using Gemini AI and export a branded NSTS PDF.</p>
+          </div>
+        `;
+        return;
+      }
+
+      msRegisterList.innerHTML = list.map((item) => `
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded border border-white/10 bg-[#0f1115] px-4 py-3 hover:border-amber-500/40 transition-colors">
+          <div class="min-w-[240px] flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">${escapeHtml(item.docNo || "NSTS-MS")}</span>
+              <span class="rounded bg-white/10 px-2 py-0.5 text-[10.5px] font-semibold text-white/80">${escapeHtml(item.revision || "Rev 00")}</span>
+              <span class="text-[11px] text-white/50">${escapeHtml(item.date || "")}</span>
+              ${item.quoteRef ? `<span class="font-mono text-[10.5px] text-cyan-300">Ref: ${escapeHtml(item.quoteRef)}</span>` : ""}
+            </div>
+            <div class="mt-1 text-sm font-bold text-white">${escapeHtml(item.docTitle || "Method Statement")}</div>
+            <div class="text-xs text-white/60">${escapeHtml([item.clientName, item.siteLocation, item.scopeSummary].filter(Boolean).join(" • ") || "North Star Technical Services LLC")}</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-ms-action="pdf" data-id="${escapeHtml(item.id)}" class="ms-reg-btn rounded bg-flare px-2.5 py-1 text-xs font-bold text-white hover:bg-red-700">View PDF</button>
+            <button type="button" data-ms-action="edit" data-id="${escapeHtml(item.id)}" class="ms-reg-btn rounded border border-white/20 bg-white/5 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/15">Edit</button>
+            <button type="button" data-ms-action="dup" data-id="${escapeHtml(item.id)}" class="ms-reg-btn rounded border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/25">New Rev</button>
+            <button type="button" data-ms-action="del" data-id="${escapeHtml(item.id)}" class="ms-reg-btn rounded border border-rose-500/35 bg-rose-500/10 px-2 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-500/25">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function upsertActiveMsAndSync() {
+      syncFormFieldsToActiveMs();
+      const idx = methodStatements.findIndex((m) => m.id === activeMsDraft.id);
+      const copy = JSON.parse(JSON.stringify(activeMsDraft));
+      if (idx >= 0) methodStatements[idx] = copy;
+      else methodStatements.unshift(copy);
+      await syncMsToCloud();
+      renderMsRegister();
+      return copy;
+    }
+
+    function buildMethodStatementPdfHtml(doc) {
+      const titleClean = String(doc.docTitle || "Method Statement").trim();
+      const shortBannerTitle = titleClean.replace(/^Method\s*Statement\s*[-–:]\s*/i, "").trim() || titleClean;
+      const runHeadText = `NORTH STAR TECHNICAL SERVICES LLC  |  METHOD STATEMENT: ${shortBannerTitle.toUpperCase()}`;
+      const runFootText = "North Star Technical Services LLC – Liwa Industrial Area, Liwa, Oman";
+      const secs = Array.isArray(doc.sections) ? doc.sections : [];
+
+      const sectionsHtml = secs.map((sec, sIdx) => {
+        const blocks = Array.isArray(sec.blocks) ? sec.blocks : [];
+        const blocksHtml = blocks.map((blk) => {
+          if (blk.type === "paragraph") {
+            return `<p class="mspdf-para">${formatMsInlineText(blk.text || "")}</p>`;
+          }
+          if (blk.type === "italic_note") {
+            return `<p class="mspdf-italic-note">${formatMsInlineText(blk.text || "")}</p>`;
+          }
+          if (blk.type === "subheading") {
+            return `<div class="mspdf-subhead">${formatMsInlineText(blk.text || "")}</div>`;
+          }
+          if (blk.type === "bullets") {
+            const items = (Array.isArray(blk.items) ? blk.items : []).filter((x) => String(x || "").trim());
+            if (!items.length) return "";
+            return `<ul class="mspdf-bullets">${items.map((it) => `<li>${formatMsInlineText(it)}</li>`).join("")}</ul>`;
+          }
+          if (blk.type === "numbered") {
+            const items = (Array.isArray(blk.items) ? blk.items : []).filter((x) => String(x || "").trim());
+            if (!items.length) return "";
+            return `<ol class="mspdf-numbered">${items.map((it, nIdx) => `<li><span class="mspdf-step-num">${nIdx + 1}.</span><span>${formatMsInlineText(it)}</span></li>`).join("")}</ol>`;
+          }
+          if (blk.type === "table") {
+            const headers = Array.isArray(blk.headers) ? blk.headers : [];
+            const rows = Array.isArray(blk.rows) ? blk.rows : [];
+            if (!headers.length && !rows.length) return "";
+            const isNeutralLead = String(headers[0] || "").toLowerCase().includes("inspection");
+            return `
+              <table class="mspdf-table ${isNeutralLead ? "neutral-lead" : ""}">
+                ${headers.length ? `<thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>` : ""}
+                <tbody>
+                  ${rows.map((r) => `<tr>${(Array.isArray(r) ? r : []).map((cell, cIdx) => `<td class="${cIdx === 0 ? "mspdf-col-lead" : ""}">${formatMsInlineText(cell || "")}</td>`).join("")}</tr>`).join("")}
+                </tbody>
+              </table>
+            `;
+          }
+          return "";
+        }).join("");
+
+        return `
+          <div class="mspdf-section">
+            <div class="mspdf-sec-head">
+              <span class="mspdf-sec-num">${sIdx + 1}.</span>
+              <span class="mspdf-sec-title">${escapeHtml(sec.title || `SECTION ${sIdx + 1}`)}</span>
+            </div>
+            ${blocksHtml}
+          </div>
+        `;
+      }).join("");
+
+      const clientInfoStr = [doc.clientName, doc.siteLocation].filter(Boolean).join(" — ");
+      const extraMetaRow = (clientInfoStr || doc.quoteRef) ? `
+        <tr>
+          <td class="mspdf-meta-label">Client / Site:</td>
+          <td class="mspdf-meta-val">${escapeHtml(clientInfoStr || "Client Facility")}</td>
+          <td class="mspdf-meta-label">Quote / PO Ref.:</td>
+          <td class="mspdf-meta-val">${escapeHtml(doc.quoteRef || "—")}</td>
+        </tr>
+      ` : "";
+
+      const sigMediaHtml = (doc.includeSignature !== false || doc.includeStamp) ? `
+        <div class="mspdf-sig-media">
+          ${doc.includeSignature !== false ? `<img class="ms-sig" src="/sig-althaf-quote.png" alt="Operations Manager Signature" />` : ""}
+          ${doc.includeStamp ? `<img class="ms-stamp" src="/stamp-nsts.png" alt="North Star Company Stamp" />` : ""}
+        </div>
+      ` : `<div class="mspdf-sig-media"></div>`;
+
+      const qaNameLine = doc.qaEngineerName ? `${escapeHtml(doc.qaEngineerName)} — ` : "";
+
+      return `
+        <div class="mspdf-doc-body">
+          <table class="mspdf-print-shell">
+            <thead>
+              <tr>
+                <td><div class="mspdf-repeat-head">${escapeHtml(runHeadText)}</div></td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="mspdf-header-frame">
+                    <div class="mspdf-header-top">
+                      <div class="mspdf-logo-cell">
+                        <img src="/logo.png" alt="North Star Technical Services LLC" />
+                      </div>
+                      <div class="mspdf-brand-cell">
+                        <div class="mspdf-company-name">NORTH STAR TECHNICAL SERVICES LLC</div>
+                        <div class="mspdf-company-tagline">Precision in Engineering. Excellence in Service.</div>
+                        <div class="mspdf-company-addr">Liwa Industrial Area, Liwa, Sultanate of Oman</div>
+                        <div class="mspdf-company-addr">Web: www.northstaroman.com</div>
+                      </div>
+                    </div>
+                    <div class="mspdf-banner">
+                      <div class="mspdf-banner-title">METHOD STATEMENT</div>
+                      <div class="mspdf-banner-sub">${escapeHtml(doc.subtitle || doc.docTitle || "")}</div>
+                    </div>
+                  </div>
+
+                  <table class="mspdf-meta-table">
+                    <tr>
+                      <td class="mspdf-meta-label">Document Title:</td>
+                      <td class="mspdf-meta-val">${escapeHtml(doc.docTitle || "Method Statement")}</td>
+                      <td class="mspdf-meta-label">Document No.:</td>
+                      <td class="mspdf-meta-val"><strong>${escapeHtml(doc.docNo || "NSTS-MS-001")}</strong></td>
+                    </tr>
+                    <tr>
+                      <td class="mspdf-meta-label">Contractor:</td>
+                      <td class="mspdf-meta-val">${escapeHtml(doc.contractor || "North Star Technical Services LLC")}</td>
+                      <td class="mspdf-meta-label">Revision:</td>
+                      <td class="mspdf-meta-val">${escapeHtml(doc.revision || "Rev 00")}</td>
+                    </tr>
+                    <tr>
+                      <td class="mspdf-meta-label">Workshop / Base:</td>
+                      <td class="mspdf-meta-val">${escapeHtml(doc.workshopBase || "Liwa Industrial Area, Liwa, Sultanate of Oman")}</td>
+                      <td class="mspdf-meta-label">Date:</td>
+                      <td class="mspdf-meta-val">${escapeHtml(doc.date || formatLongDate(new Date()))}</td>
+                    </tr>
+                    <tr>
+                      <td class="mspdf-meta-label">Scope Summary:</td>
+                      <td class="mspdf-meta-val">${escapeHtml(doc.scopeSummary || "As Detailed Below")}</td>
+                      <td class="mspdf-meta-label">Status:</td>
+                      <td class="mspdf-meta-val">${escapeHtml(doc.status || "Issued for Approval / Execution")}</td>
+                    </tr>
+                    ${extraMetaRow}
+                  </table>
+
+                  ${sectionsHtml}
+
+                  <table class="mspdf-sig-table">
+                    <thead>
+                      <tr>
+                        <th>Prepared By (Contractor)</th>
+                        <th>Reviewed By (QA/QC / HSE)</th>
+                        <th>Approved By (Client)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="mspdf-sig-role">
+                        <td>
+                          North Star Technical Services LLC<br/>
+                          Operations Manager — Althaf Nizam
+                        </td>
+                        <td>
+                          North Star Technical Services LLC<br/>
+                          ${qaNameLine}${escapeHtml(doc.qaEngineerRole || "QA/QC & HSE Engineer")}
+                        </td>
+                        <td>
+                          ${escapeHtml(doc.clientName || doc.clientRepName || "Client Representative")}<br/>
+                          ${escapeHtml(doc.clientRepDept || "Facility / Maintenance Dept.")}
+                        </td>
+                      </tr>
+                      <tr class="mspdf-sig-sign">
+                        <td>
+                          ${sigMediaHtml}
+                          <div>Signature &amp; Date: ${escapeHtml(doc.includeSignature !== false ? (doc.date || "") : "_____________")}</div>
+                        </td>
+                        <td>
+                          <div class="mspdf-sig-media"></div>
+                          <div>Signature &amp; Date: _____________</div>
+                        </td>
+                        <td>
+                          <div class="mspdf-sig-media"></div>
+                          <div>Signature &amp; Date: _____________</div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="mspdf-screen-chrome bottom">
+            <span>${escapeHtml(runFootText)}</span>
+            <span>Formatted for A4 Multi-Page Print (Page numbers appear automatically on PDF)</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function openMsPdfModal(doc) {
+      if (!msPdfModal || !msPdfSheet || !doc) return;
+      activeMsPdfDoc = JSON.parse(JSON.stringify(doc));
+      if (msPdfBarBadge) msPdfBarBadge.textContent = `${activeMsPdfDoc.docNo || "NSTS-MS"} • ${activeMsPdfDoc.revision || "Rev 00"}`;
+      if (msPdfToggleSig) msPdfToggleSig.checked = activeMsPdfDoc.includeSignature !== false;
+      if (msPdfToggleStamp) msPdfToggleStamp.checked = Boolean(activeMsPdfDoc.includeStamp);
+      msPdfSheet.innerHTML = buildMethodStatementPdfHtml(activeMsPdfDoc);
+      msPdfModal.classList.remove("hidden");
+      msPdfModal.classList.add("flex");
+    }
+
+    function closeMsPdfModal() {
+      if (!msPdfModal) return;
+      msPdfModal.classList.add("hidden");
+      msPdfModal.classList.remove("flex");
+      document.body.classList.remove("printing-ms");
+    }
+
+    function buildMsShareText(doc) {
+      return [
+        "*NORTH STAR TECHNICAL SERVICES LLC*",
+        `*Method Statement:* ${doc.docNo || "NSTS-MS"} (${doc.revision || "Rev 00"})`,
+        `*Title:* ${doc.docTitle || "Method Statement"}`,
+        doc.clientName ? `*Client / Site:* ${[doc.clientName, doc.siteLocation].filter(Boolean).join(" — ")}` : "",
+        doc.quoteRef ? `*Quote / PO Ref:* ${doc.quoteRef}` : "",
+        `*Date:* ${doc.date || ""}`,
+        `*Status:* ${doc.status || "Issued for Approval / Execution"}`,
+        doc.subtitle ? `*Scope:* ${doc.subtitle}` : "",
+        `*Prepared By:* Operations Manager (Althaf Nizam) — Liwa Industrial Area, Liwa, Oman`
+      ].filter(Boolean).join("\n");
+    }
+
+    // Event Bindings
+    if (openMsModalBtn) openMsModalBtn.addEventListener("click", () => openMsModal("list"));
+    if (msModalCloseBtn) msModalCloseBtn.addEventListener("click", closeMsModal);
+    if (msTabListBtn) msTabListBtn.addEventListener("click", () => switchMsModalView("list"));
+    if (msTabNewBtn) {
+      msTabNewBtn.addEventListener("click", () => {
+        activeMsDraft = createEmptyMsDoc();
+        populateEditorFromActiveMs();
+        hideMsGeminiStatus();
+        switchMsModalView("editor");
+      });
+    }
+    if (msBackToRegisterBtn) msBackToRegisterBtn.addEventListener("click", () => switchMsModalView("list"));
+    if (msSearchInput) msSearchInput.addEventListener("input", renderMsRegister);
+    if (msRefreshCloudBtn) msRefreshCloudBtn.addEventListener("click", () => loadMethodStatements(false));
+
+    if (msPrefillQuote) {
+      msPrefillQuote.addEventListener("change", () => {
+        const rec = (records || []).find((r) => r.id === msPrefillQuote.value);
+        if (!rec) return;
+        const cli = typeof findSavedClient === "function" ? findSavedClient(rec.clientId || rec.client) : null;
+        if (msClientNameInput) msClientNameInput.value = cli?.companyName || rec.client || "";
+        if (msSiteLocationInput) msSiteLocationInput.value = cli?.address || "";
+        if (msQuoteRefInput) msQuoteRefInput.value = rec.poNumber || rec.quoteNumber || "";
+        if (msSubjectPrompt && !msSubjectPrompt.value.trim()) msSubjectPrompt.value = rec.scope || "";
+        if (msDocTitleInput && (!msDocTitleInput.value.trim() || msDocTitleInput.value.trim() === "Method Statement -")) {
+          msDocTitleInput.value = `Method Statement - ${String(rec.scope || "Execution Works").slice(0, 65)}`;
+        }
+      });
+    }
+
+    if (msPrefillClient) {
+      msPrefillClient.addEventListener("change", () => {
+        const cli = (savedClients || []).find((c) => c.id === msPrefillClient.value);
+        if (!cli) return;
+        if (msClientNameInput) msClientNameInput.value = cli.companyName || cli.shortName || "";
+        if (msSiteLocationInput) msSiteLocationInput.value = cli.address || "";
+      });
+    }
+
+    if (msLoadSampleBtn) {
+      msLoadSampleBtn.addEventListener("click", () => {
+        if (!activeMsDraft) activeMsDraft = createEmptyMsDoc();
+        const tpl = buildSampleMsTemplate();
+        activeMsDraft.docTitle = tpl.docTitle;
+        activeMsDraft.subtitle = tpl.subtitle;
+        activeMsDraft.scopeSummary = tpl.scopeSummary;
+        activeMsDraft.sections = JSON.parse(JSON.stringify(tpl.sections));
+        populateEditorFromActiveMs();
+        showMsGeminiStatus("Loaded sample NSTS Method Statement structure. Review or customize any section below, then click <strong>Finalize &amp; Generate PDF</strong>.", "info");
+      });
+    }
+
+    async function callGeminiMethodStatement(mode) {
+      if (!activeMsDraft) activeMsDraft = createEmptyMsDoc();
+      syncFormFieldsToActiveMs();
+      const subject = (msSubjectPrompt?.value || "").trim();
+      const refineInstruction = (msRefineInput?.value || "").trim();
+
+      if (mode === "generate" && !subject) {
+        showMsGeminiStatus("Please enter a <strong>Job Subject / Scope Description</strong> first so Gemini knows what Method Statement to write.", "warn");
+        msSubjectPrompt?.focus();
+        return;
+      }
+      if (mode === "refine" && !refineInstruction) {
+        showMsGeminiStatus("Please type what changes or additions you want Gemini to apply.", "warn");
+        msRefineInput?.focus();
+        return;
+      }
+
+      const activeBtn = mode === "refine" ? msGeminiRefineBtn : msGeminiGenerateBtn;
+      const origLabel = activeBtn ? activeBtn.textContent : "";
+      if (activeBtn) {
+        activeBtn.disabled = true;
+        activeBtn.textContent = mode === "refine" ? "Refining with Gemini..." : "Generating with Gemini...";
+      }
+      showMsGeminiStatus("Calling Gemini AI to structure your Method Statement in NSTS format...", "warn");
+
+      try {
+        const res = await fetch(MS_GENERATE_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode,
+            subject,
+            clientName: activeMsDraft.clientName,
+            siteLocation: activeMsDraft.siteLocation,
+            quoteRef: activeMsDraft.quoteRef,
+            docTitle: activeMsDraft.docTitle,
+            notes: activeMsDraft.extraNotes,
+            refineInstruction,
+            currentDraft: mode === "refine" ? {
+              docTitle: activeMsDraft.docTitle,
+              subtitle: activeMsDraft.subtitle,
+              scopeSummary: activeMsDraft.scopeSummary,
+              sections: activeMsDraft.sections
+            } : null
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data?.success || !data?.draft) {
+          if (data?.code === "MISSING_API_KEY") {
+            showMsGeminiStatus(
+              "<strong>Gemini API Key not added to Cloudflare yet.</strong> To activate live Gemini generation, add <code>GEMINI_API_KEY</code> in Cloudflare Dashboard → Workers → <code>north-star-website</code> → Settings → Variables &amp; Secrets. Meanwhile, you can click <strong>Load Sample Template</strong> to preview &amp; test the PDF.",
+              "warn"
+            );
+          } else {
+            showMsGeminiStatus(`Gemini generation error: ${escapeHtml(data?.error || `HTTP ${res.status}`)}`, "error");
+          }
+          return;
+        }
+
+        const d = data.draft;
+        activeMsDraft.docTitle = d.docTitle || activeMsDraft.docTitle;
+        activeMsDraft.subtitle = d.subtitle || activeMsDraft.subtitle;
+        activeMsDraft.scopeSummary = d.scopeSummary || activeMsDraft.scopeSummary;
+        if (Array.isArray(d.sections) && d.sections.length > 0) {
+          activeMsDraft.sections = d.sections;
+        }
+        if (mode === "refine" && msRefineInput) msRefineInput.value = "";
+        populateEditorFromActiveMs();
+        showMsGeminiStatus(`✔ Draft ${mode === "refine" ? "refined" : "generated"} with <strong>${escapeHtml(data.model || "Gemini")}</strong>! Review or edit the sections below, then click <strong>Finalize &amp; Generate PDF</strong>.`, "success");
+      } catch (err) {
+        showMsGeminiStatus(`Could not reach Gemini generator API (${escapeHtml(err.message)}).`, "error");
+      } finally {
+        if (activeBtn) {
+          activeBtn.disabled = false;
+          activeBtn.textContent = origLabel;
+        }
+      }
+    }
+
+    if (msGeminiGenerateBtn) msGeminiGenerateBtn.addEventListener("click", () => callGeminiMethodStatement("generate"));
+    if (msGeminiRefineBtn) msGeminiRefineBtn.addEventListener("click", () => callGeminiMethodStatement("refine"));
+
+    if (msAddSectionBtn) {
+      msAddSectionBtn.addEventListener("click", () => {
+        if (!activeMsDraft) activeMsDraft = createEmptyMsDoc();
+        activeMsDraft.sections = Array.isArray(activeMsDraft.sections) ? activeMsDraft.sections : [];
+        activeMsDraft.sections.push({
+          title: "NEW SECTION",
+          blocks: [{ type: "paragraph", text: "" }]
+        });
+        renderMsSectionsEditor();
+      });
+    }
+
+    if (msSectionsEditor) {
+      msSectionsEditor.addEventListener("input", (e) => {
+        if (!activeMsDraft || !Array.isArray(activeMsDraft.sections)) return;
+        const t = e.target;
+        const sIdx = Number(t.dataset.sec);
+        if (Number.isNaN(sIdx) || !activeMsDraft.sections[sIdx]) return;
+        if (t.dataset.field === "sec-title") {
+          activeMsDraft.sections[sIdx].title = t.value;
+          return;
+        }
+        const bIdx = Number(t.dataset.blk);
+        const blk = activeMsDraft.sections[sIdx].blocks?.[bIdx];
+        if (!blk) return;
+        if (t.dataset.field === "text") {
+          blk.text = t.value;
+        } else if (t.dataset.field === "items") {
+          blk.items = t.value.split(/\r?\n/);
+        } else if (t.dataset.field === "headers") {
+          blk.headers = t.value.split("|").map((c) => c.trim());
+        } else if (t.dataset.field === "rows") {
+          blk.rows = t.value.split(/\r?\n/).filter((line) => line.trim() !== "").map((line) => line.split("|").map((c) => c.trim()));
+        }
+      });
+
+      msSectionsEditor.addEventListener("click", (e) => {
+        const btn = e.target.closest(".ms-ed-btn");
+        if (!btn || !activeMsDraft || !Array.isArray(activeMsDraft.sections)) return;
+        const action = btn.dataset.action;
+        const sIdx = Number(btn.dataset.sec);
+        const bIdx = Number(btn.dataset.blk);
+        const secs = activeMsDraft.sections;
+
+        if (action === "sec-del") {
+          secs.splice(sIdx, 1);
+        } else if (action === "sec-up" && sIdx > 0) {
+          [secs[sIdx - 1], secs[sIdx]] = [secs[sIdx], secs[sIdx - 1]];
+        } else if (action === "sec-down" && sIdx < secs.length - 1) {
+          [secs[sIdx + 1], secs[sIdx]] = [secs[sIdx], secs[sIdx + 1]];
+        } else if (action === "add-blk" && secs[sIdx]) {
+          const type = btn.dataset.type || "paragraph";
+          secs[sIdx].blocks = secs[sIdx].blocks || [];
+          if (type === "bullets" || type === "numbered") {
+            secs[sIdx].blocks.push({ type, items: [""] });
+          } else if (type === "table") {
+            secs[sIdx].blocks.push({ type: "table", headers: ["Item", "Specification", "Verification"], rows: [["", "", ""]] });
+          } else {
+            secs[sIdx].blocks.push({ type, text: "" });
+          }
+        } else if (secs[sIdx] && Array.isArray(secs[sIdx].blocks)) {
+          const blks = secs[sIdx].blocks;
+          if (action === "blk-del") blks.splice(bIdx, 1);
+          else if (action === "blk-up" && bIdx > 0) [blks[bIdx - 1], blks[bIdx]] = [blks[bIdx], blks[bIdx - 1]];
+          else if (action === "blk-down" && bIdx < blks.length - 1) [blks[bIdx + 1], blks[bIdx]] = [blks[bIdx], blks[bIdx + 1]];
+        }
+        renderMsSectionsEditor();
+      });
+    }
+
+    if (msRegisterList) {
+      msRegisterList.addEventListener("click", async (e) => {
+        const btn = e.target.closest(".ms-reg-btn");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.msAction;
+        const doc = methodStatements.find((m) => m.id === id);
+        if (!doc) return;
+
+        if (action === "pdf") {
+          openMsPdfModal(doc);
+        } else if (action === "edit") {
+          activeMsDraft = JSON.parse(JSON.stringify(doc));
+          populateEditorFromActiveMs();
+          hideMsGeminiStatus();
+          switchMsModalView("editor");
+        } else if (action === "dup") {
+          const clone = JSON.parse(JSON.stringify(doc));
+          clone.id = `ms_${Date.now()}`;
+          const revMatch = String(clone.revision || "Rev 00").match(/(\d+)/);
+          const nextRev = revMatch ? String(parseInt(revMatch[1], 10) + 1).padStart(2, "0") : "01";
+          clone.revision = `Rev ${nextRev}`;
+          clone.date = formatLongDate(new Date());
+          activeMsDraft = clone;
+          populateEditorFromActiveMs();
+          showMsGeminiStatus(`Created new revision (${clone.revision}) from ${escapeHtml(doc.docNo)}. Review and save when ready.`, "info");
+          switchMsModalView("editor");
+        } else if (action === "del") {
+          if (!confirm(`Delete Method Statement "${doc.docNo} — ${doc.docTitle}"?`)) return;
+          methodStatements = methodStatements.filter((m) => m.id !== id);
+          await syncMsToCloud();
+          renderMsRegister();
+        }
+      });
+    }
+
+    if (msSaveCloudBtn) {
+      msSaveCloudBtn.addEventListener("click", async () => {
+        await upsertActiveMsAndSync();
+        const orig = msSaveCloudBtn.textContent;
+        msSaveCloudBtn.textContent = "Saved to Cloud ✔";
+        setTimeout(() => { msSaveCloudBtn.textContent = orig; }, 1800);
+      });
+    }
+
+    if (msFinalizePdfBtn) {
+      msFinalizePdfBtn.addEventListener("click", async () => {
+        const savedDoc = await upsertActiveMsAndSync();
+        openMsPdfModal(savedDoc);
+      });
+    }
+
+    if (msPdfCloseBtn) msPdfCloseBtn.addEventListener("click", closeMsPdfModal);
+    if (msPdfEditBtn) {
+      msPdfEditBtn.addEventListener("click", () => {
+        closeMsPdfModal();
+        if (activeMsPdfDoc) {
+          activeMsDraft = JSON.parse(JSON.stringify(activeMsPdfDoc));
+          populateEditorFromActiveMs();
+          if (msModal) {
+            msModal.classList.remove("hidden");
+            msModal.classList.add("flex");
+            switchMsModalView("editor");
+          }
+        }
+      });
+    }
+    if (msPdfToggleSig) {
+      msPdfToggleSig.addEventListener("change", () => {
+        if (!activeMsPdfDoc) return;
+        activeMsPdfDoc.includeSignature = Boolean(msPdfToggleSig.checked);
+        if (msPdfSheet) msPdfSheet.innerHTML = buildMethodStatementPdfHtml(activeMsPdfDoc);
+      });
+    }
+    if (msPdfToggleStamp) {
+      msPdfToggleStamp.addEventListener("change", () => {
+        if (!activeMsPdfDoc) return;
+        activeMsPdfDoc.includeStamp = Boolean(msPdfToggleStamp.checked);
+        if (msPdfSheet) msPdfSheet.innerHTML = buildMethodStatementPdfHtml(activeMsPdfDoc);
+      });
+    }
+    if (msPdfPrintBtn) {
+      msPdfPrintBtn.addEventListener("click", () => {
+        if (!activeMsPdfDoc) return;
+        const origTitle = document.title;
+        const safeNo = String(activeMsPdfDoc.docNo || "Method_Statement").replace(/[^\w.-]+/g, "_");
+        const safeTitle = String(activeMsPdfDoc.docTitle || "").replace(/^Method\s*Statement\s*[-–:]\s*/i, "").replace(/[^\w.-]+/g, "_").slice(0, 36);
+        document.title = safeTitle ? `${safeNo}_${safeTitle}` : safeNo;
+        document.body.classList.add("printing-ms");
+        const cleanupPrint = () => {
+          document.body.classList.remove("printing-ms");
+          document.title = origTitle;
+          window.removeEventListener("afterprint", cleanupPrint);
+        };
+        window.addEventListener("afterprint", cleanupPrint);
+        window.print();
+        setTimeout(cleanupPrint, 3000);
+      });
+    }
+    if (msPdfShareBtn) {
+      msPdfShareBtn.addEventListener("click", async () => {
+        if (!activeMsPdfDoc) return;
+        const text = buildMsShareText(activeMsPdfDoc);
+        const title = `${activeMsPdfDoc.docNo || "Method Statement"} - North Star Technical Services LLC`;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, text });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = msPdfShareBtn.textContent;
+          msPdfShareBtn.textContent = "Copied Summary ✔";
+          setTimeout(() => { msPdfShareBtn.textContent = orig; }, 1800);
+        } catch (_) {
+          alert(text);
+        }
+      });
+    }
+    if (msPdfWaBtn) {
+      msPdfWaBtn.addEventListener("click", () => {
+        if (!activeMsPdfDoc) return;
+        const text = buildMsShareText(activeMsPdfDoc);
+        const cli = typeof findSavedClient === "function" ? findSavedClient(activeMsPdfDoc.clientName) : null;
         const digits = (cli?.phone || "").replace(/[^\d]/g, "");
         const targetPhone = digits.length >= 8 ? (digits.startsWith("968") || digits.length > 8 ? digits : `968${digits}`) : "";
         const waUrl = targetPhone
