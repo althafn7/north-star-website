@@ -1,0 +1,942 @@
+---
+import "../styles/global.css";
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Petty Cash Tracker | North Star Technical Services LLC</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+      }
+      html, body {
+        background: #ffffff !important;
+        color: #18181B !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #pettycash-app,
+      #pc-entry-modal,
+      #pc-print-toolbar,
+      .no-print {
+        display: none !important;
+      }
+      #pc-print-modal:not(.hidden) {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #pc-print-scroll {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+      #pc-print-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen !bg-[#0f1115] font-sans text-white antialiased">
+
+  <!-- MAIN PETTY CASH WORKSPACE (DIRECT OPEN, NO LOGIN, STANDALONE) -->
+  <div id="pettycash-app" class="flex min-h-screen flex-col bg-[#0f1115]">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 border-b border-white/10 bg-[#161920]/95 backdrop-blur-md">
+      <div class="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-sm bg-white p-1 shadow">
+            <img src="/logo.png" alt="North Star logo" class="h-full w-auto object-contain" />
+          </div>
+          <div>
+            <span class="block font-display text-lg font-extrabold leading-none tracking-wide text-white">NORTH STAR</span>
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Petty Cash Register</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="pc-sync-btn"
+            type="button"
+            title="Refresh live cloud petty cash data"
+            class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
+          >
+            <span id="pc-sync-dot" class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span id="pc-sync-text">Live Synced</span>
+            <svg id="pc-sync-icon" class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          </button>
+
+          <button
+            id="pc-export-csv-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-sm border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+          >
+            <svg class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="hidden sm:inline">Export CSV</span>
+          </button>
+
+          <button
+            id="pc-print-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-sm border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 transition-colors hover:bg-cyan-500 hover:text-black"
+          >
+            <span>Statement PDF</span>
+          </button>
+
+          <button
+            id="pc-add-in-btn"
+            type="button"
+            class="inline-flex items-center gap-1 rounded-sm bg-emerald-500 px-3 py-1.5 text-xs font-bold text-black shadow transition-colors hover:bg-emerald-400"
+          >
+            <span>+ Cash Received</span>
+          </button>
+
+          <button
+            id="pc-add-out-btn"
+            type="button"
+            class="inline-flex items-center gap-1 rounded-sm bg-flare px-3 py-1.5 text-xs font-bold text-white shadow transition-colors hover:bg-red-700"
+          >
+            <span>- Add Expense</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-[1360px] flex-1 space-y-5 px-3 py-5 sm:px-6">
+      <!-- Two Custodian Cards: Althaf & Bavaneeth -->
+      <section aria-label="Custodian Petty Cash Wallets" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <!-- ALTHAF CARD -->
+        <button
+          type="button"
+          id="custodian-card-althaf"
+          data-person="althaf"
+          class="custodian-card group relative flex flex-col justify-between rounded-sm border border-emerald-400/70 bg-[#161920] p-5 text-left shadow-lg ring-1 ring-emerald-400/40 transition-all hover:bg-[#1a1e28]"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-display text-2xl font-extrabold tracking-wide text-white">ALTHAF</span>
+                <span id="badge-active-althaf" class="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-400/40">Active View</span>
+              </div>
+              <span class="mt-0.5 block text-xs text-white/55">Petty Cash Custodian</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-white/50">Cash In Hand</span>
+              <div class="mt-0.5 flex items-baseline justify-end gap-1">
+                <span class="text-xs font-semibold text-emerald-400">OMR</span>
+                <span id="althaf-balance" class="font-mono text-2xl font-extrabold text-emerald-400 sm:text-3xl">0.000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-xs">
+            <div>
+              <span class="block text-[10px] uppercase text-white/45">Total Received</span>
+              <span id="althaf-in" class="font-mono font-bold text-emerald-300">0.000</span>
+            </div>
+            <div>
+              <span class="block text-[10px] uppercase text-white/45">Total Spent</span>
+              <span id="althaf-out" class="font-mono font-bold text-rose-300">0.000</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[10px] uppercase text-white/45">Entries</span>
+              <span id="althaf-count" class="font-mono font-bold text-white/80">0</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- BAVANEETH CARD -->
+        <button
+          type="button"
+          id="custodian-card-bavaneeth"
+          data-person="bavaneeth"
+          class="custodian-card group relative flex flex-col justify-between rounded-sm border border-white/10 bg-[#161920] p-5 text-left shadow-lg transition-all hover:border-white/30 hover:bg-[#1a1e28]"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-display text-2xl font-extrabold tracking-wide text-white">BAVANEETH</span>
+                <span id="badge-active-bavaneeth" class="hidden rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-400/40">Active View</span>
+              </div>
+              <span class="mt-0.5 block text-xs text-white/55">Petty Cash Custodian</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-white/50">Cash In Hand</span>
+              <div class="mt-0.5 flex items-baseline justify-end gap-1">
+                <span class="text-xs font-semibold text-emerald-400">OMR</span>
+                <span id="bavaneeth-balance" class="font-mono text-2xl font-extrabold text-emerald-400 sm:text-3xl">0.000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-xs">
+            <div>
+              <span class="block text-[10px] uppercase text-white/45">Total Received</span>
+              <span id="bavaneeth-in" class="font-mono font-bold text-emerald-300">0.000</span>
+            </div>
+            <div>
+              <span class="block text-[10px] uppercase text-white/45">Total Spent</span>
+              <span id="bavaneeth-out" class="font-mono font-bold text-rose-300">0.000</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[10px] uppercase text-white/45">Entries</span>
+              <span id="bavaneeth-count" class="font-mono font-bold text-white/80">0</span>
+            </div>
+          </div>
+        </button>
+      </section>
+
+      <!-- Active Custodian Ledger Toolbar & Filters -->
+      <section class="rounded-sm border border-white/10 bg-[#161920] p-4 shadow-md space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div>
+            <span class="text-[10.5px] font-bold uppercase tracking-widest text-emerald-400">Active Petty Cash Ledger</span>
+            <h1 id="active-ledger-heading" class="font-display text-2xl font-extrabold tracking-wide text-white">ALTHAF — CASH REGISTER</h1>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="rounded border border-white/10 bg-[#0f1115] px-3 py-1.5 text-white/75">
+              Cash in Hand: <strong id="toolbar-balance" class="ml-1 font-mono text-sm text-emerald-400">OMR 0.000</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+          <input
+            type="text"
+            id="pc-search-input"
+            placeholder="Search description, category, ref..."
+            class="border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/35 focus:border-emerald-400 focus:outline-none lg:col-span-2"
+          />
+          <select id="pc-type-filter" class="border border-white/15 bg-[#0f1115] px-2.5 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none">
+            <option value="all">All Transactions</option>
+            <option value="in">Cash Received (+) Only</option>
+            <option value="out">Expenses (-) Only</option>
+          </select>
+          <input type="date" id="pc-from-date" title="From Date" class="border border-white/15 bg-[#0f1115] px-2.5 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+          <div class="flex items-center gap-1.5">
+            <input type="date" id="pc-to-date" title="To Date" class="flex-1 border border-white/15 bg-[#0f1115] px-2.5 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+            <button type="button" id="pc-clear-filters-btn" class="rounded border border-white/15 bg-white/5 px-2.5 py-2 text-[11px] font-semibold text-white/70 hover:bg-white/15" title="Clear Filters">Reset</button>
+          </div>
+        </div>
+
+        <!-- Running Ledger Table -->
+        <div class="overflow-x-auto border border-white/10">
+          <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-white/10 bg-[#0f1115] text-[10.5px] font-bold uppercase tracking-wider text-white/60">
+                <th class="px-3 py-2.5">Date</th>
+                <th class="px-3 py-2.5">Type</th>
+                <th class="px-3 py-2.5">Description / Particulars</th>
+                <th class="px-3 py-2.5">Category / Ref</th>
+                <th class="px-3 py-2.5 text-right text-emerald-300">Cash In (+)</th>
+                <th class="px-3 py-2.5 text-right text-rose-300">Expense (-)</th>
+                <th class="px-3 py-2.5 text-right text-white">Balance (OMR)</th>
+                <th class="px-3 py-2.5 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pc-table-body" class="divide-y divide-white/10"></tbody>
+          </table>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/50">
+          <span id="pc-showing-count">Showing 0 entries</span>
+          <span>Running balance calculates chronologically across all entries for the selected custodian.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ADD / EDIT ENTRY MODAL -->
+  <div id="pc-entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="relative w-full max-w-lg border border-white/15 border-t-4 border-t-emerald-400 bg-[#161920] p-6 shadow-2xl">
+      <button type="button" id="pc-modal-close-btn" class="absolute right-4 top-4 text-white/50 hover:text-white" title="Close">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <span id="pc-modal-eyebrow" class="text-[11px] font-bold uppercase tracking-widest text-emerald-400">Petty Cash Entry</span>
+      <h2 id="pc-modal-title" class="mt-0.5 font-display text-2xl font-extrabold text-white">Add Cash Received</h2>
+
+      <form id="pc-entry-form" class="mt-4 space-y-3.5">
+        <input type="hidden" id="pc-edit-id" value="" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pc-form-person" class="block text-[10.5px] font-bold uppercase tracking-wider text-white/70">Custodian</label>
+            <select id="pc-form-person" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none">
+              <option value="althaf">Althaf</option>
+              <option value="bavaneeth">Bavaneeth</option>
+            </select>
+          </div>
+          <div>
+            <label for="pc-form-type" class="block text-[10.5px] font-bold uppercase tracking-wider text-white/70">Transaction Type</label>
+            <select id="pc-form-type" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs font-semibold text-white focus:border-emerald-400 focus:outline-none">
+              <option value="in">Cash Received (+ Add to Hand)</option>
+              <option value="out">Expense Spent (- Deduct from Hand)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pc-form-date" class="block text-[10.5px] font-bold uppercase tracking-wider text-white/70">Date *</label>
+            <input type="date" id="pc-form-date" required class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+          <div>
+            <label for="pc-form-amount" class="block text-[10.5px] font-bold uppercase tracking-wider text-white/70">Amount (OMR) *</label>
+            <input type="number" id="pc-form-amount" step="0.001" min="0.001" required placeholder="0.000" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 font-mono text-sm font-bold text-white focus:border-emerald-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label for="pc-form-desc" class="block text-[10.5px] font-bold uppercase tracking-wider text-white/70">Description / Particulars *</label>
+          <input type="text" id="pc-form-desc" required placeholder="e.g. Received from Company / Fuel / Site Consumables" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/35 focus:border-emerald-400 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pc-form-category" class="block text-[10.5px] font-bold uppercase tracking-wider text-white/70">Category (Optional)</label>
+            <input type="text" id="pc-form-category" list="pc-cat-suggestions" placeholder="e.g. Fuel, Materials, Top-Up" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white placeholder-white/35 focus:border-emerald-400 focus:outline-none" />
+            <datalist id="pc-cat-suggestions">
+              <option value="Petty Cash Top-Up"></option>
+              <option value="Fuel &amp; Transport"></option>
+              <option value="Site Materials"></option>
+              <option value="Tools &amp; Hardware"></option>
+              <option value="Food &amp; Refreshments"></option>
+              <option value="Labour / Temporary"></option>
+              <option value="Workshop Misc"></option>
+            </datalist>
+          </div>
+          <div>
+            <label for="pc-form-ref" class="block text-[10.5px] font-bold uppercase tracking-wider text-white/70">Bill / Ref No. (Optional)</label>
+            <input type="text" id="pc-form-ref" placeholder="e.g. INV-102 / Cash" class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 font-mono text-xs text-white placeholder-white/35 focus:border-emerald-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
+          <button type="button" id="pc-modal-cancel-btn" class="rounded border border-white/15 px-3.5 py-2 text-xs font-semibold text-white/75 hover:bg-white/10">Cancel</button>
+          <button type="submit" id="pc-modal-save-btn" class="rounded bg-emerald-500 px-4 py-2 text-xs font-bold uppercase tracking-wider text-black hover:bg-emerald-400">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRINTABLE A4 PETTY CASH STATEMENT MODAL -->
+  <div id="pc-print-modal" class="fixed inset-0 z-50 hidden flex-col bg-[#0b0d11]/95 backdrop-blur-sm">
+    <div id="pc-print-toolbar" class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-white/15 bg-[#12151c] px-4 py-2.5 sm:px-6">
+      <span id="pc-print-badge" class="rounded bg-emerald-500/20 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/40">PETTY CASH STATEMENT</span>
+      <div class="flex items-center gap-2">
+        <button type="button" id="pc-do-print-btn" class="rounded bg-flare px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700">🖨️ Print / Save PDF</button>
+        <button type="button" id="pc-print-close-btn" class="rounded border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/15">✕ Close</button>
+      </div>
+    </div>
+    <div id="pc-print-scroll" class="flex-1 overflow-auto p-3 sm:p-6">
+      <div id="pc-print-sheet" class="mx-auto w-[210mm] max-w-full bg-white p-6 text-slate-900 shadow-2xl"></div>
+    </div>
+  </div>
+
+  <script is:inline>
+    const PC_STORAGE_KEY = "nsts_pettycash_entries_v1";
+    const PC_SYNC_ENDPOINT = "/api/pettycash-sync";
+    const PC_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/pettycash_records.json";
+
+    const CUSTODIAN_LABELS = {
+      althaf: "Althaf",
+      bavaneeth: "Bavaneeth"
+    };
+
+    let entries = [];
+    let activePerson = "althaf";
+    let isCloudLoaded = false;
+
+    const el = {
+      syncBtn: document.getElementById("pc-sync-btn"),
+      syncDot: document.getElementById("pc-sync-dot"),
+      syncText: document.getElementById("pc-sync-text"),
+      exportCsvBtn: document.getElementById("pc-export-csv-btn"),
+      printBtn: document.getElementById("pc-print-btn"),
+      addInBtn: document.getElementById("pc-add-in-btn"),
+      addOutBtn: document.getElementById("pc-add-out-btn"),
+
+      cardAlthaf: document.getElementById("custodian-card-althaf"),
+      cardBavaneeth: document.getElementById("custodian-card-bavaneeth"),
+      badgeAlthaf: document.getElementById("badge-active-althaf"),
+      badgeBavaneeth: document.getElementById("badge-active-bavaneeth"),
+      althafBalance: document.getElementById("althaf-balance"),
+      althafIn: document.getElementById("althaf-in"),
+      althafOut: document.getElementById("althaf-out"),
+      althafCount: document.getElementById("althaf-count"),
+      bavBalance: document.getElementById("bavaneeth-balance"),
+      bavIn: document.getElementById("bavaneeth-in"),
+      bavOut: document.getElementById("bavaneeth-out"),
+      bavCount: document.getElementById("bavaneeth-count"),
+
+      ledgerHeading: document.getElementById("active-ledger-heading"),
+      toolbarBalance: document.getElementById("toolbar-balance"),
+      searchInput: document.getElementById("pc-search-input"),
+      typeFilter: document.getElementById("pc-type-filter"),
+      fromDate: document.getElementById("pc-from-date"),
+      toDate: document.getElementById("pc-to-date"),
+      clearFiltersBtn: document.getElementById("pc-clear-filters-btn"),
+      tableBody: document.getElementById("pc-table-body"),
+      showingCount: document.getElementById("pc-showing-count"),
+
+      modal: document.getElementById("pc-entry-modal"),
+      modalCloseBtn: document.getElementById("pc-modal-close-btn"),
+      modalCancelBtn: document.getElementById("pc-modal-cancel-btn"),
+      modalEyebrow: document.getElementById("pc-modal-eyebrow"),
+      modalTitle: document.getElementById("pc-modal-title"),
+      modalSaveBtn: document.getElementById("pc-modal-save-btn"),
+      form: document.getElementById("pc-entry-form"),
+      editId: document.getElementById("pc-edit-id"),
+      formPerson: document.getElementById("pc-form-person"),
+      formType: document.getElementById("pc-form-type"),
+      formDate: document.getElementById("pc-form-date"),
+      formAmount: document.getElementById("pc-form-amount"),
+      formDesc: document.getElementById("pc-form-desc"),
+      formCategory: document.getElementById("pc-form-category"),
+      formRef: document.getElementById("pc-form-ref"),
+
+      printModal: document.getElementById("pc-print-modal"),
+      printBadge: document.getElementById("pc-print-badge"),
+      printSheet: document.getElementById("pc-print-sheet"),
+      doPrintBtn: document.getElementById("pc-do-print-btn"),
+      printCloseBtn: document.getElementById("pc-print-close-btn")
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtOmr(val) {
+      const n = Number(val) || 0;
+      return n.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    }
+
+    function todayIso() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function setSyncStatus(state, label) {
+      if (!el.syncText || !el.syncDot) return;
+      el.syncText.textContent = label;
+      el.syncDot.className = "inline-block h-2 w-2 rounded-full " + (
+        state === "syncing" ? "bg-amber-400 animate-pulse" :
+        state === "error" ? "bg-rose-400" : "bg-emerald-400"
+      );
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(PC_STORAGE_KEY, JSON.stringify(entries));
+      } catch (err) {
+        console.warn("Petty cash local storage save warning:", err);
+      }
+    }
+
+    async function syncToCloud() {
+      saveLocal();
+      setSyncStatus("syncing", "Syncing...");
+      try {
+        const res = await fetch(PC_SYNC_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ entries })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        isCloudLoaded = true;
+        setSyncStatus("ok", "Live Synced");
+      } catch (err) {
+        setSyncStatus("error", "Offline / Retry");
+      }
+    }
+
+    async function loadFromCloud() {
+      try {
+        const cached = localStorage.getItem(PC_STORAGE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (Array.isArray(parsed)) entries = parsed;
+        }
+      } catch (_) {}
+      renderAll();
+
+      setSyncStatus("syncing", "Syncing...");
+      try {
+        const res = await fetch(`${PC_SYNC_ENDPOINT}?t=${Date.now()}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.entries)) {
+            if (data.entries.length > 0 || entries.length === 0 || data.initialized !== false) {
+              entries = data.entries;
+              saveLocal();
+            } else if (entries.length > 0 && data.initialized === false) {
+              await syncToCloud();
+            }
+            isCloudLoaded = true;
+            setSyncStatus("ok", "Live Synced");
+            renderAll();
+            return;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const rawRes = await fetch(`${PC_RAW_GIST_ENDPOINT}?t=${Date.now()}`);
+        if (rawRes.ok) {
+          const rawArr = await rawRes.json();
+          if (Array.isArray(rawArr)) {
+            entries = rawArr;
+            saveLocal();
+            isCloudLoaded = true;
+            setSyncStatus("ok", "Live Synced");
+            renderAll();
+            return;
+          }
+        }
+      } catch (_) {}
+
+      setSyncStatus(entries.length > 0 ? "error" : "ok", entries.length > 0 ? "Offline Cache" : "Ready");
+    }
+
+    function computePersonLedger(personKey) {
+      const list = (entries || [])
+        .filter((item) => String(item?.person || "").toLowerCase() === personKey)
+        .slice()
+        .sort((a, b) => {
+          const da = String(a.date || "");
+          const db = String(b.date || "");
+          if (da !== db) return da.localeCompare(db);
+          return Number(a.createdAt || 0) - Number(b.createdAt || 0);
+        });
+
+      let totalIn = 0;
+      let totalOut = 0;
+      let running = 0;
+
+      const withBalance = list.map((item) => {
+        const amt = Math.max(0, Number(item.amount) || 0);
+        const isCashIn = item.type === "in";
+        if (isCashIn) {
+          totalIn += amt;
+          running += amt;
+        } else {
+          totalOut += amt;
+          running -= amt;
+        }
+        return {
+          ...item,
+          amountNum: amt,
+          runningBalance: Math.round(running * 1000) / 1000
+        };
+      });
+
+      return {
+        chronological: withBalance,
+        newestFirst: withBalance.slice().reverse(),
+        totalIn: Math.round(totalIn * 1000) / 1000,
+        totalOut: Math.round(totalOut * 1000) / 1000,
+        balance: Math.round(running * 1000) / 1000
+      };
+    }
+
+    function updateCustodianCards() {
+      const alt = computePersonLedger("althaf");
+      const bav = computePersonLedger("bavaneeth");
+
+      if (el.althafBalance) {
+        el.althafBalance.textContent = fmtOmr(alt.balance);
+        el.althafBalance.className = `font-mono text-2xl font-extrabold sm:text-3xl ${alt.balance < 0 ? "text-rose-400" : "text-emerald-400"}`;
+      }
+      if (el.althafIn) el.althafIn.textContent = fmtOmr(alt.totalIn);
+      if (el.althafOut) el.althafOut.textContent = fmtOmr(alt.totalOut);
+      if (el.althafCount) el.althafCount.textContent = String(alt.chronological.length);
+
+      if (el.bavBalance) {
+        el.bavBalance.textContent = fmtOmr(bav.balance);
+        el.bavBalance.className = `font-mono text-2xl font-extrabold sm:text-3xl ${bav.balance < 0 ? "text-rose-400" : "text-emerald-400"}`;
+      }
+      if (el.bavIn) el.bavIn.textContent = fmtOmr(bav.totalIn);
+      if (el.bavOut) el.bavOut.textContent = fmtOmr(bav.totalOut);
+      if (el.bavCount) el.bavCount.textContent = String(bav.chronological.length);
+
+      const isAlthaf = activePerson === "althaf";
+      if (el.cardAlthaf) {
+        el.cardAlthaf.className = isAlthaf
+          ? "custodian-card group relative flex flex-col justify-between rounded-sm border border-emerald-400/70 bg-[#161920] p-5 text-left shadow-lg ring-1 ring-emerald-400/40 transition-all hover:bg-[#1a1e28]"
+          : "custodian-card group relative flex flex-col justify-between rounded-sm border border-white/10 bg-[#161920] p-5 text-left shadow-lg transition-all hover:border-white/30 hover:bg-[#1a1e28]";
+      }
+      if (el.cardBavaneeth) {
+        el.cardBavaneeth.className = !isAlthaf
+          ? "custodian-card group relative flex flex-col justify-between rounded-sm border border-emerald-400/70 bg-[#161920] p-5 text-left shadow-lg ring-1 ring-emerald-400/40 transition-all hover:bg-[#1a1e28]"
+          : "custodian-card group relative flex flex-col justify-between rounded-sm border border-white/10 bg-[#161920] p-5 text-left shadow-lg transition-all hover:border-white/30 hover:bg-[#1a1e28]";
+      }
+      if (el.badgeAlthaf) el.badgeAlthaf.classList.toggle("hidden", !isAlthaf);
+      if (el.badgeBavaneeth) el.badgeBavaneeth.classList.toggle("hidden", isAlthaf);
+    }
+
+    function getFilteredRowsForActive() {
+      const ledger = computePersonLedger(activePerson);
+      const q = (el.searchInput?.value || "").trim().toLowerCase();
+      const typeF = el.typeFilter?.value || "all";
+      const fromD = el.fromDate?.value || "";
+      const toD = el.toDate?.value || "";
+
+      return ledger.newestFirst.filter((row) => {
+        if (typeF !== "all" && row.type !== typeF) return false;
+        if (fromD && String(row.date || "") < fromD) return false;
+        if (toD && String(row.date || "") > toD) return false;
+        if (q) {
+          const hay = [row.description, row.category, row.ref, row.date].map((x) => String(x || "").toLowerCase()).join(" ");
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderLedgerTable() {
+      const ledger = computePersonLedger(activePerson);
+      const rows = getFilteredRowsForActive();
+      const personTitle = CUSTODIAN_LABELS[activePerson].toUpperCase();
+
+      if (el.ledgerHeading) el.ledgerHeading.textContent = `${personTitle} — CASH REGISTER`;
+      if (el.toolbarBalance) {
+        el.toolbarBalance.textContent = `OMR ${fmtOmr(ledger.balance)}`;
+        el.toolbarBalance.className = `ml-1 font-mono text-sm ${ledger.balance < 0 ? "text-rose-400" : "text-emerald-400"}`;
+      }
+      if (el.showingCount) {
+        el.showingCount.textContent = `Showing ${rows.length} of ${ledger.chronological.length} entries for ${CUSTODIAN_LABELS[activePerson]}`;
+      }
+
+      if (!el.tableBody) return;
+      if (rows.length === 0) {
+        el.tableBody.innerHTML = `
+          <tr>
+            <td colspan="8" class="px-4 py-8 text-center text-xs text-white/50">
+              No petty cash entries found for <strong class="text-white">${escapeHtml(CUSTODIAN_LABELS[activePerson])}</strong>. Click <strong class="text-emerald-300">+ Cash Received</strong> or <strong class="text-rose-300">- Add Expense</strong> above to record an entry.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      el.tableBody.innerHTML = rows.map((row) => {
+        const isIn = row.type === "in";
+        const typeBadge = isIn
+          ? '<span class="inline-flex items-center rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-300 ring-1 ring-emerald-500/35">+ Cash In</span>'
+          : '<span class="inline-flex items-center rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-300 ring-1 ring-rose-500/35">- Expense</span>';
+        const catRef = [row.category, row.ref].filter(Boolean).join(" • ") || "—";
+        const balCls = row.runningBalance < 0 ? "text-rose-300" : "text-emerald-300";
+
+        return `
+          <tr class="hover:bg-white/[0.03] transition-colors">
+            <td class="whitespace-nowrap px-3 py-2.5 font-mono text-white/80">${escapeHtml(row.date || "")}</td>
+            <td class="whitespace-nowrap px-3 py-2.5">${typeBadge}</td>
+            <td class="px-3 py-2.5 font-medium text-white">${escapeHtml(row.description || "")}</td>
+            <td class="px-3 py-2.5 text-white/60">${escapeHtml(catRef)}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono font-bold text-emerald-400">${isIn ? `+${fmtOmr(row.amountNum)}` : "—"}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono font-bold text-rose-400">${!isIn ? `-${fmtOmr(row.amountNum)}` : "—"}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 text-right font-mono font-extrabold ${balCls}">${fmtOmr(row.runningBalance)}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 text-center">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" data-action="edit" data-id="${escapeHtml(row.id)}" class="pc-row-btn rounded border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-white/80 hover:bg-white/15">Edit</button>
+                <button type="button" data-action="del" data-id="${escapeHtml(row.id)}" class="pc-row-btn rounded border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/25">Del</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderAll() {
+      updateCustodianCards();
+      renderLedgerTable();
+    }
+
+    function updateModalVisualAccent() {
+      const isIn = (el.formType?.value || "in") === "in";
+      const isEdit = Boolean((el.editId?.value || "").trim());
+      if (el.modalEyebrow) {
+        el.modalEyebrow.textContent = isIn ? "Cash Received (+ Top-Up)" : "Expense Entry (- Deduction)";
+        el.modalEyebrow.className = `text-[11px] font-bold uppercase tracking-widest ${isIn ? "text-emerald-400" : "text-rose-400"}`;
+      }
+      if (el.modalTitle) {
+        el.modalTitle.textContent = isEdit
+          ? (isIn ? "Edit Cash Received Entry" : "Edit Expense Entry")
+          : (isIn ? "Record Cash Received" : "Record Expense Spent");
+      }
+      if (el.modalSaveBtn) {
+        el.modalSaveBtn.className = isIn
+          ? "rounded bg-emerald-500 px-4 py-2 text-xs font-bold uppercase tracking-wider text-black hover:bg-emerald-400"
+          : "rounded bg-flare px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700";
+      }
+    }
+
+    function openEntryModal(defaultType = "out", existingId = null) {
+      if (!el.modal) return;
+      const existing = existingId ? entries.find((e) => e.id === existingId) : null;
+      if (el.editId) el.editId.value = existing ? existing.id : "";
+      if (el.formPerson) el.formPerson.value = existing ? existing.person : activePerson;
+      if (el.formType) el.formType.value = existing ? existing.type : defaultType;
+      if (el.formDate) el.formDate.value = existing ? existing.date : todayIso();
+      if (el.formAmount) el.formAmount.value = existing ? Number(existing.amount || 0).toFixed(3) : "";
+      if (el.formDesc) el.formDesc.value = existing ? (existing.description || "") : "";
+      if (el.formCategory) el.formCategory.value = existing ? (existing.category || "") : (defaultType === "in" && !existing ? "Petty Cash Top-Up" : "");
+      if (el.formRef) el.formRef.value = existing ? (existing.ref || "") : "";
+      updateModalVisualAccent();
+      el.modal.classList.remove("hidden");
+      el.modal.classList.add("flex");
+      setTimeout(() => { el.formAmount?.focus(); }, 40);
+    }
+
+    function closeEntryModal() {
+      if (!el.modal) return;
+      el.modal.classList.add("hidden");
+      el.modal.classList.remove("flex");
+    }
+
+    function openPrintStatement() {
+      if (!el.printModal || !el.printSheet) return;
+      const personName = CUSTODIAN_LABELS[activePerson];
+      const ledger = computePersonLedger(activePerson);
+      const rows = getFilteredRowsForActive().slice().reverse(); // Chronological order for printed passbook
+
+      const rowsHtml = rows.length === 0
+        ? `<tr><td colspan="7" style="padding:18px;text-align:center;color:#64748B;">No entries match the current view.</td></tr>`
+        : rows.map((r, i) => {
+            const isIn = r.type === "in";
+            return `
+              <tr style="background:${i % 2 === 1 ? "#FEF2F2" : "#FFFFFF"};">
+                <td style="padding:6px 8px;border:1px solid #CBD5E1;white-space:nowrap;">${escapeHtml(r.date)}</td>
+                <td style="padding:6px 8px;border:1px solid #CBD5E1;font-weight:700;color:${isIn ? "#166534" : "#B91C1C"};">${isIn ? "CASH IN" : "EXPENSE"}</td>
+                <td style="padding:6px 8px;border:1px solid #CBD5E1;">${escapeHtml(r.description)}</td>
+                <td style="padding:6px 8px;border:1px solid #CBD5E1;color:#475569;">${escapeHtml([r.category, r.ref].filter(Boolean).join(" • ") || "—")}</td>
+                <td style="padding:6px 8px;border:1px solid #CBD5E1;text-align:right;font-family:monospace;font-weight:700;color:#166534;">${isIn ? fmtOmr(r.amountNum) : "—"}</td>
+                <td style="padding:6px 8px;border:1px solid #CBD5E1;text-align:right;font-family:monospace;font-weight:700;color:#B91C1C;">${!isIn ? fmtOmr(r.amountNum) : "—"}</td>
+                <td style="padding:6px 8px;border:1px solid #CBD5E1;text-align:right;font-family:monospace;font-weight:800;color:#0F172A;">${fmtOmr(r.runningBalance)}</td>
+              </tr>
+            `;
+          }).join("");
+
+      if (el.printBadge) el.printBadge.textContent = `PETTY CASH • ${personName.toUpperCase()}`;
+      el.printSheet.innerHTML = `
+        <div style="font-family:Calibri,Segoe UI,Arial,sans-serif;color:#1E293B;font-size:10pt;">
+          <div style="display:flex;align-items:center;justify-content:space-between;border:1.5px solid #18181B;margin-bottom:10px;">
+            <div style="padding:8px 14px;background:#FFFFFF;border-right:1.5px solid #18181B;">
+              <img src="/logo.png" alt="North Star" style="height:56px;width:auto;display:block;" />
+            </div>
+            <div style="flex:1;background:#18181B;color:#FFFFFF;padding:10px 16px;">
+              <div style="font-size:15pt;font-weight:800;letter-spacing:0.3px;">NORTH STAR TECHNICAL SERVICES LLC</div>
+              <div style="font-size:9pt;color:#F87171;font-weight:600;">Precision in Engineering. Excellence in Service.</div>
+              <div style="font-size:8.2pt;color:#D4D4D8;">Liwa Industrial Area, Liwa, Sultanate of Oman • www.northstaroman.com</div>
+            </div>
+          </div>
+
+          <div style="background:#B91C1C;color:#FFFFFF;padding:7px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <strong style="font-size:12pt;letter-spacing:0.5px;">PETTY CASH STATEMENT — ${escapeHtml(personName.toUpperCase())}</strong>
+            <span style="font-size:9pt;">Printed: ${escapeHtml(todayIso())}</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;">
+            <div style="border:1px solid #CBD5E1;background:#F0FDF4;padding:8px 10px;">
+              <div style="font-size:8pt;text-transform:uppercase;color:#166534;font-weight:700;">Total Cash Received (+)</div>
+              <div style="font-size:13pt;font-weight:800;color:#166534;">OMR ${fmtOmr(ledger.totalIn)}</div>
+            </div>
+            <div style="border:1px solid #CBD5E1;background:#FEF2F2;padding:8px 10px;">
+              <div style="font-size:8pt;text-transform:uppercase;color:#B91C1C;font-weight:700;">Total Expenses (-)</div>
+              <div style="font-size:13pt;font-weight:800;color:#B91C1C;">OMR ${fmtOmr(ledger.totalOut)}</div>
+            </div>
+            <div style="border:1.5px solid #18181B;background:#F8FAFC;padding:8px 10px;">
+              <div style="font-size:8pt;text-transform:uppercase;color:#18181B;font-weight:700;">Current Cash In Hand</div>
+              <div style="font-size:13pt;font-weight:800;color:#18181B;">OMR ${fmtOmr(ledger.balance)}</div>
+            </div>
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:9pt;">
+            <thead>
+              <tr style="background:#18181B;color:#FFFFFF;">
+                <th style="padding:6px 8px;border:1px solid #334155;text-align:left;">Date</th>
+                <th style="padding:6px 8px;border:1px solid #334155;text-align:left;">Type</th>
+                <th style="padding:6px 8px;border:1px solid #334155;text-align:left;">Description</th>
+                <th style="padding:6px 8px;border:1px solid #334155;text-align:left;">Category / Ref</th>
+                <th style="padding:6px 8px;border:1px solid #334155;text-align:right;">Cash In</th>
+                <th style="padding:6px 8px;border:1px solid #334155;text-align:right;">Expense</th>
+                <th style="padding:6px 8px;border:1px solid #334155;text-align:right;">Balance (OMR)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      el.printModal.classList.remove("hidden");
+      el.printModal.classList.add("flex");
+    }
+
+    function closePrintStatement() {
+      if (!el.printModal) return;
+      el.printModal.classList.add("hidden");
+      el.printModal.classList.remove("flex");
+    }
+
+    function exportActiveCsv() {
+      const personName = CUSTODIAN_LABELS[activePerson];
+      const rows = getFilteredRowsForActive().slice().reverse();
+      const headers = ["Custodian", "Date", "Type", "Description", "Category", "Ref", "Cash In (OMR)", "Expense (OMR)", "Balance (OMR)"];
+      const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const lines = [headers.map(csvCell).join(",")];
+      rows.forEach((r) => {
+        const isIn = r.type === "in";
+        lines.push([
+          personName,
+          r.date || "",
+          isIn ? "Cash Received" : "Expense",
+          r.description || "",
+          r.category || "",
+          r.ref || "",
+          isIn ? r.amountNum.toFixed(3) : "",
+          !isIn ? r.amountNum.toFixed(3) : "",
+          r.runningBalance.toFixed(3)
+        ].map(csvCell).join(","));
+      });
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `NorthStar_PettyCash_${personName}_${todayIso()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    }
+
+    // Event Listeners
+    if (el.cardAlthaf) el.cardAlthaf.addEventListener("click", () => { activePerson = "althaf"; renderAll(); });
+    if (el.cardBavaneeth) el.cardBavaneeth.addEventListener("click", () => { activePerson = "bavaneeth"; renderAll(); });
+
+    if (el.addInBtn) el.addInBtn.addEventListener("click", () => openEntryModal("in"));
+    if (el.addOutBtn) el.addOutBtn.addEventListener("click", () => openEntryModal("out"));
+    if (el.modalCloseBtn) el.modalCloseBtn.addEventListener("click", closeEntryModal);
+    if (el.modalCancelBtn) el.modalCancelBtn.addEventListener("click", closeEntryModal);
+    if (el.formType) el.formType.addEventListener("change", updateModalVisualAccent);
+
+    if (el.syncBtn) el.syncBtn.addEventListener("click", () => loadFromCloud());
+    if (el.exportCsvBtn) el.exportCsvBtn.addEventListener("click", exportActiveCsv);
+    if (el.printBtn) el.printBtn.addEventListener("click", openPrintStatement);
+    if (el.printCloseBtn) el.printCloseBtn.addEventListener("click", closePrintStatement);
+    if (el.doPrintBtn) el.doPrintBtn.addEventListener("click", () => window.print());
+
+    if (el.searchInput) el.searchInput.addEventListener("input", renderLedgerTable);
+    if (el.typeFilter) el.typeFilter.addEventListener("change", renderLedgerTable);
+    if (el.fromDate) el.fromDate.addEventListener("change", renderLedgerTable);
+    if (el.toDate) el.toDate.addEventListener("change", renderLedgerTable);
+    if (el.clearFiltersBtn) {
+      el.clearFiltersBtn.addEventListener("click", () => {
+        if (el.searchInput) el.searchInput.value = "";
+        if (el.typeFilter) el.typeFilter.value = "all";
+        if (el.fromDate) el.fromDate.value = "";
+        if (el.toDate) el.toDate.value = "";
+        renderLedgerTable();
+      });
+    }
+
+    if (el.form) {
+      el.form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const id = (el.editId?.value || "").trim();
+        const person = el.formPerson?.value === "bavaneeth" ? "bavaneeth" : "althaf";
+        const type = el.formType?.value === "in" ? "in" : "out";
+        const date = el.formDate?.value || todayIso();
+        const amount = Math.round((parseFloat(el.formAmount?.value || "0") || 0) * 1000) / 1000;
+        const description = (el.formDesc?.value || "").trim();
+        const category = (el.formCategory?.value || "").trim();
+        const ref = (el.formRef?.value || "").trim();
+
+        if (!amount || amount <= 0 || !description) return;
+
+        if (id) {
+          const idx = entries.findIndex((e) => e.id === id);
+          if (idx >= 0) {
+            entries[idx] = { ...entries[idx], person, type, date, amount, description, category, ref, updatedAt: Date.now() };
+          }
+        } else {
+          entries.push({
+            id: `pc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            person,
+            type,
+            date,
+            amount,
+            description,
+            category,
+            ref,
+            createdAt: Date.now()
+          });
+        }
+
+        activePerson = person;
+        closeEntryModal();
+        renderAll();
+        await syncToCloud();
+      });
+    }
+
+    if (el.tableBody) {
+      el.tableBody.addEventListener("click", async (ev) => {
+        const btn = ev.target.closest(".pc-row-btn");
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const item = entries.find((e) => e.id === id);
+        if (!item) return;
+
+        if (action === "edit") {
+          openEntryModal(item.type, item.id);
+        } else if (action === "del") {
+          if (!confirm(`Delete entry "${item.description}" (OMR ${fmtOmr(item.amount)})?`)) return;
+          entries = entries.filter((e) => e.id !== id);
+          renderAll();
+          await syncToCloud();
+        }
+      });
+    }
+
+    // Boot directly without login
+    loadFromCloud();
+  </script>
+</body>
+</html>

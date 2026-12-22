@@ -816,6 +816,141 @@ export default {
       }
     }
 
+    // Live Petty Cash Cloud Sync API (completely isolated from Accounts/Workflow/Attendance)
+    if (url.pathname.startsWith("/api/pettycash-sync")) {
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+
+      const token = getGithubToken(env);
+      const PC_GIST_FILE = "pettycash_records.json";
+
+      if (request.method === "GET") {
+        try {
+          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            headers: {
+              "User-Agent": "NorthStar-PettyCashSync",
+              "Authorization": `Bearer ${token}`,
+              "Accept": "application/vnd.github+json"
+            }
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            const fileObj = data.files && data.files[PC_GIST_FILE];
+            if (fileObj) {
+              let entries = [];
+              if (fileObj.truncated || !fileObj.content) {
+                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${PC_GIST_FILE}?t=${Date.now()}`;
+                const rawRes = await fetch(rawUrl);
+                if (rawRes.ok) entries = await rawRes.json();
+              } else {
+                try {
+                  entries = JSON.parse(fileObj.content);
+                } catch (pe) {
+                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${PC_GIST_FILE}?t=${Date.now()}`;
+                  const rawRes = await fetch(rawUrl);
+                  if (rawRes.ok) entries = await rawRes.json();
+                }
+              }
+
+              return new Response(JSON.stringify({
+                success: true,
+                entries: Array.isArray(entries) ? entries : [],
+                updatedAt: data.updated_at,
+                count: Array.isArray(entries) ? entries.length : 0,
+                source: "gist-api"
+              }), {
+                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+              });
+            }
+
+            return new Response(JSON.stringify({
+              success: true,
+              entries: [],
+              initialized: false,
+              source: "empty"
+            }), {
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${PC_GIST_FILE}?t=${Date.now()}`);
+          if (rawRes.ok) {
+            const rawData = await rawRes.json();
+            return new Response(JSON.stringify({
+              success: true,
+              entries: Array.isArray(rawData) ? rawData : [],
+              count: Array.isArray(rawData) ? rawData.length : 0,
+              source: "gist-raw"
+            }), {
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          return new Response(JSON.stringify({ success: false, error: "Petty cash records unavailable" }), {
+            status: 502,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        } catch (e) {
+          return new Response(JSON.stringify({ success: false, error: e.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+      }
+
+      if (request.method === "POST") {
+        try {
+          const body = await request.json();
+          if (!body || !Array.isArray(body.entries)) {
+            return new Response(JSON.stringify({ success: false, error: "'entries' must be an array" }), {
+              status: 400,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+            method: "PATCH",
+            headers: {
+              "User-Agent": "NorthStar-PettyCashSync",
+              "Authorization": `Bearer ${token}`,
+              "Content-Type": "application/json",
+              "Accept": "application/vnd.github+json"
+            },
+            body: JSON.stringify({
+              description: `North Star Petty Cash Live Sync (Entries: ${body.entries.length})`,
+              files: {
+                [PC_GIST_FILE]: { content: JSON.stringify(body.entries, null, 2) }
+              }
+            })
+          });
+
+          if (!patchRes.ok) {
+            const errText = await patchRes.text();
+            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
+              status: patchRes.status,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+            });
+          }
+
+          const updated = await patchRes.json();
+          return new Response(JSON.stringify({
+            success: true,
+            updatedAt: updated.updated_at,
+            count: body.entries.length
+          }), {
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        } catch (e) {
+          return new Response(JSON.stringify({ success: false, error: e.message }), {
+            status: 500,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
+          });
+        }
+      }
+    }
+
     // Live Method Statements Cloud Sync API (compact JSON only, zero binary PDF/DOCX storage)
     if (url.pathname.startsWith("/api/ms-sync")) {
       if (request.method === "OPTIONS") {
