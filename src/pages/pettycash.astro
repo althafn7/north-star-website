@@ -24,6 +24,97 @@ import "../styles/global.css";
       appearance: textfield;
     }
 
+    @keyframes pc-shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pc-shake {
+      animation: pc-shake 0.35s ease;
+    }
+    .pc-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.32);
+      background: transparent;
+      transition: all 0.14s ease;
+    }
+    .pc-dot.filled {
+      border-color: #34d399;
+      background: #34d399;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
+      transform: scale(1.06);
+    }
+    .pc-dot.error {
+      border-color: #f43f5e;
+      background: #f43f5e;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.45);
+    }
+    .pc-key-btn {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+      font-weight: 600;
+      line-height: 1;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+    .pc-key-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .pc-key-btn:active,
+    .pc-key-btn.pressed {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #34d399;
+      transform: scale(0.95);
+    }
+    .pc-key-sub {
+      font-size: 8.5px;
+      letter-spacing: 1.2px;
+      color: rgba(255, 255, 255, 0.42);
+      margin-top: 3px;
+      font-weight: 600;
+    }
+    .pc-key-util {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.12s ease, color 0.12s ease, transform 0.08s ease;
+    }
+    .pc-key-util:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+    }
+    .pc-key-util:active {
+      transform: scale(0.95);
+    }
+
     @media print {
       @page {
         size: A4 portrait;
@@ -35,6 +126,7 @@ import "../styles/global.css";
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
+      #pc-lock-screen,
       #pettycash-app,
       #pc-entry-modal,
       #pc-print-toolbar,
@@ -68,8 +160,56 @@ import "../styles/global.css";
 </head>
 <body class="min-h-screen !bg-[#0f1115] font-sans text-white antialiased">
 
-  <!-- MAIN PETTY CASH WORKSPACE (DIRECT OPEN, NO LOGIN, STANDALONE) -->
-  <div id="pettycash-app" class="flex min-h-screen flex-col bg-[#0f1115]">
+  <!-- MOBILE-STYLE 6-DIGIT PIN LOCK SCREEN -->
+  <div
+    id="pc-lock-screen"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    style="background: radial-gradient(circle at top center, #1b2432 0%, #0f1115 58%, #090b0e 100%);"
+  >
+    <div
+      id="pc-lock-card"
+      class="w-full max-w-[370px] rounded-[18px] border border-white/15 border-t-[3px] border-t-emerald-500 bg-[#161920]/95 px-6 py-7 text-center shadow-[0_28px_65px_rgba(0,0,0,0.65)]"
+    >
+      <div class="mx-auto mb-3 flex h-[60px] w-[60px] items-center justify-center rounded-full bg-white p-2 shadow-lg">
+        <img src="/logo.png" alt="North Star" class="h-full w-full object-contain" />
+      </div>
+      <div class="text-[10.5px] font-bold uppercase tracking-[2.2px] text-emerald-400">North Star Technical Services</div>
+      <h1 class="mt-1 text-2xl font-extrabold tracking-wide text-white">Petty Cash Lock</h1>
+      <p class="mt-1 text-xs text-white/60">Enter 6-digit PIN to view Althaf &amp; Bavaneeth balances</p>
+
+      <div id="pc-pin-dots" class="mt-5 mb-2 flex justify-center gap-3.5" aria-label="PIN progress">
+        <span class="pc-dot"></span>
+        <span class="pc-dot"></span>
+        <span class="pc-dot"></span>
+        <span class="pc-dot"></span>
+        <span class="pc-dot"></span>
+        <span class="pc-dot"></span>
+      </div>
+      <div id="pc-pin-hint" class="mb-4 h-4 text-[11px] font-medium text-white/45">Tap keypad or type on keyboard</div>
+
+      <div id="pc-keypad" class="mx-auto grid max-w-[258px] grid-cols-3 gap-3">
+        <button type="button" class="pc-key-btn" data-digit="1">1<span class="pc-key-sub">&nbsp;</span></button>
+        <button type="button" class="pc-key-btn" data-digit="2">2<span class="pc-key-sub">ABC</span></button>
+        <button type="button" class="pc-key-btn" data-digit="3">3<span class="pc-key-sub">DEF</span></button>
+        <button type="button" class="pc-key-btn" data-digit="4">4<span class="pc-key-sub">GHI</span></button>
+        <button type="button" class="pc-key-btn" data-digit="5">5<span class="pc-key-sub">JKL</span></button>
+        <button type="button" class="pc-key-btn" data-digit="6">6<span class="pc-key-sub">MNO</span></button>
+        <button type="button" class="pc-key-btn" data-digit="7">7<span class="pc-key-sub">PQRS</span></button>
+        <button type="button" class="pc-key-btn" data-digit="8">8<span class="pc-key-sub">TUV</span></button>
+        <button type="button" class="pc-key-btn" data-digit="9">9<span class="pc-key-sub">WXYZ</span></button>
+        <button type="button" id="pc-key-clear" class="pc-key-util">CLEAR</button>
+        <button type="button" class="pc-key-btn" data-digit="0">0<span class="pc-key-sub">+</span></button>
+        <button type="button" id="pc-key-back" class="pc-key-util text-lg" aria-label="Backspace">&#9003;</button>
+      </div>
+
+      <div class="mt-4 border-t border-white/10 pt-3 text-[10.5px] text-white/40">
+        Unlocks automatically on 6th digit &bull; Auto-protected
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN PETTY CASH WORKSPACE (UNLOCKED BY 6-DIGIT PIN) -->
+  <div id="pettycash-app" class="hidden min-h-screen flex-col bg-[#0f1115]">
     <!-- Top Header -->
     <header class="sticky top-0 z-40 border-b border-white/10 bg-[#161920]/95 backdrop-blur-md">
       <div class="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -126,6 +266,16 @@ import "../styles/global.css";
             class="inline-flex items-center gap-1 rounded-sm bg-flare px-3 py-1.5 text-xs font-bold text-white shadow transition-colors hover:bg-red-700"
           >
             <span>- Add Expense</span>
+          </button>
+
+          <button
+            id="pc-lock-btn"
+            type="button"
+            title="Lock Petty Cash screen"
+            class="inline-flex items-center gap-1 rounded-sm border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:border-amber-400/50 hover:bg-amber-500/15 hover:text-amber-300"
+          >
+            <svg class="h-3.5 w-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span class="hidden sm:inline">Lock</span>
           </button>
         </div>
       </div>
@@ -364,6 +514,8 @@ import "../styles/global.css";
 
   <script is:inline>
     const PC_STORAGE_KEY = "nsts_pettycash_entries_v1";
+    const PC_SESSION_KEY = "nsts_pettycash_unlocked_v1";
+    const PC_PIN_HASH = "8bfa807e7cb4624015917869995a58b0f49f34c3dae2937c117f1746bdfca979";
     const PC_SYNC_ENDPOINT = "/api/pettycash-sync";
     const PC_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/pettycash_records.json";
 
@@ -375,8 +527,21 @@ import "../styles/global.css";
     let entries = [];
     let activePerson = "althaf";
     let isCloudLoaded = false;
+    let isUnlocked = false;
+    let pinBuffer = "";
+    let pinBusy = false;
 
     const el = {
+      lockScreen: document.getElementById("pc-lock-screen"),
+      lockCard: document.getElementById("pc-lock-card"),
+      pinDots: Array.from(document.querySelectorAll("#pc-pin-dots .pc-dot")),
+      pinHint: document.getElementById("pc-pin-hint"),
+      keypad: document.getElementById("pc-keypad"),
+      keyClear: document.getElementById("pc-key-clear"),
+      keyBack: document.getElementById("pc-key-back"),
+      lockBtn: document.getElementById("pc-lock-btn"),
+      appShell: document.getElementById("pettycash-app"),
+
       syncBtn: document.getElementById("pc-sync-btn"),
       syncDot: document.getElementById("pc-sync-dot"),
       syncText: document.getElementById("pc-sync-text"),
@@ -935,8 +1100,164 @@ import "../styles/global.css";
       });
     }
 
-    // Boot directly without login
-    loadFromCloud();
+    // Lock Screen & PIN Verification Logic
+    async function sha256Hex(text) {
+      const bytes = new TextEncoder().encode(String(text || ""));
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function renderPinDots(isError = false) {
+      el.pinDots.forEach((dot, idx) => {
+        dot.classList.remove("filled", "error");
+        if (isError) {
+          dot.classList.add("error");
+        } else if (idx < pinBuffer.length) {
+          dot.classList.add("filled");
+        }
+      });
+    }
+
+    function setLockScreenVisible(locked) {
+      if (el.lockScreen) {
+        el.lockScreen.classList.toggle("hidden", !locked);
+        el.lockScreen.classList.toggle("flex", locked);
+      }
+      if (el.appShell) {
+        el.appShell.classList.toggle("hidden", locked);
+        el.appShell.classList.toggle("flex", !locked);
+      }
+      if (locked) {
+        pinBuffer = "";
+        pinBusy = false;
+        renderPinDots(false);
+        if (el.pinHint) {
+          el.pinHint.textContent = "Tap keypad or type on keyboard";
+          el.pinHint.className = "mb-4 h-4 text-[11px] font-medium text-white/45";
+        }
+      }
+    }
+
+    function unlockPortal() {
+      isUnlocked = true;
+      pinBusy = false;
+      try { sessionStorage.setItem(PC_SESSION_KEY, "true"); } catch (_) {}
+      setLockScreenVisible(false);
+      if (!isCloudLoaded) {
+        loadFromCloud();
+      } else {
+        renderAll();
+      }
+    }
+
+    function lockPortal() {
+      isUnlocked = false;
+      try { sessionStorage.removeItem(PC_SESSION_KEY); } catch (_) {}
+      closeEntryModal();
+      closePrintStatement();
+      setLockScreenVisible(true);
+    }
+
+    async function verifyEnteredPin(pin) {
+      pinBusy = true;
+      try {
+        const hash = await sha256Hex(pin);
+        if (hash === PC_PIN_HASH) {
+          setTimeout(() => unlockPortal(), 110);
+          return;
+        }
+      } catch (_) {}
+
+      renderPinDots(true);
+      if (el.pinHint) {
+        el.pinHint.textContent = "Incorrect PIN. Try again.";
+        el.pinHint.className = "mb-4 h-4 text-[11px] font-semibold text-rose-400";
+      }
+      if (el.lockCard) {
+        el.lockCard.classList.remove("pc-shake");
+        void el.lockCard.offsetWidth;
+        el.lockCard.classList.add("pc-shake");
+      }
+      setTimeout(() => {
+        pinBuffer = "";
+        pinBusy = false;
+        renderPinDots(false);
+        if (el.pinHint) {
+          el.pinHint.textContent = "Tap keypad or type on keyboard";
+          el.pinHint.className = "mb-4 h-4 text-[11px] font-medium text-white/45";
+        }
+      }, 650);
+    }
+
+    function appendPinDigit(digit) {
+      if (isUnlocked || pinBusy || pinBuffer.length >= 6) return;
+      pinBuffer += String(digit);
+      renderPinDots(false);
+      const btn = el.keypad?.querySelector(`[data-digit="${digit}"]`);
+      if (btn) {
+        btn.classList.add("pressed");
+        setTimeout(() => btn.classList.remove("pressed"), 140);
+      }
+      if (pinBuffer.length === 6) {
+        verifyEnteredPin(pinBuffer);
+      }
+    }
+
+    function backspacePin() {
+      if (isUnlocked || pinBusy || pinBuffer.length === 0) return;
+      pinBuffer = pinBuffer.slice(0, -1);
+      renderPinDots(false);
+    }
+
+    function clearPin() {
+      if (isUnlocked || pinBusy) return;
+      pinBuffer = "";
+      renderPinDots(false);
+    }
+
+    if (el.keypad) {
+      el.keypad.addEventListener("click", (ev) => {
+        const digitBtn = ev.target.closest("[data-digit]");
+        if (digitBtn) {
+          appendPinDigit(digitBtn.dataset.digit);
+          return;
+        }
+        if (ev.target.closest("#pc-key-clear")) {
+          clearPin();
+          return;
+        }
+        if (ev.target.closest("#pc-key-back")) {
+          backspacePin();
+        }
+      });
+    }
+
+    if (el.lockBtn) el.lockBtn.addEventListener("click", lockPortal);
+
+    document.addEventListener("keydown", (ev) => {
+      if (isUnlocked) return;
+      if (/^[0-9]$/.test(ev.key)) {
+        ev.preventDefault();
+        appendPinDigit(ev.key);
+      } else if (ev.key === "Backspace") {
+        ev.preventDefault();
+        backspacePin();
+      } else if (ev.key === "Escape" || ev.key === "Delete") {
+        ev.preventDefault();
+        clearPin();
+      }
+    });
+
+    // Boot with PIN Lock Screen unless active tab session is already unlocked
+    let hasSessionUnlock = false;
+    try { hasSessionUnlock = sessionStorage.getItem(PC_SESSION_KEY) === "true"; } catch (_) {}
+    if (hasSessionUnlock) {
+      unlockPortal();
+    } else {
+      setLockScreenVisible(true);
+    }
   </script>
 </body>
 </html>
