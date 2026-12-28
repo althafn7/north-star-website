@@ -2,6 +2,7 @@
 // North Star Technical Services LLC - Staff Attendance & Payroll Portal
 // Dedicated web portal for monthly attendance, automated Oman Labor Law overtime, and official printable pay slips.
 import "../styles/global.css";
+import MiniCalendar from "../components/MiniCalendar.astro";
 ---
 
 <!doctype html>
@@ -1294,15 +1295,19 @@ import "../styles/global.css";
             <div class="flex flex-wrap items-center gap-2">
               <label for="combined-ts-from" class="text-[11px] font-semibold uppercase tracking-wider text-white/60">From:</label>
               <input
-                type="date"
+                type="text"
                 id="combined-ts-from"
-                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none"
+                data-mini-cal="iso"
+                placeholder="YYYY-MM-DD"
+                class="w-[132px] border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none"
               />
               <label for="combined-ts-to" class="text-[11px] font-semibold uppercase tracking-wider text-white/60 ml-1">To:</label>
               <input
-                type="date"
+                type="text"
                 id="combined-ts-to"
-                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none"
+                data-mini-cal="iso"
+                placeholder="YYYY-MM-DD"
+                class="w-[132px] border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-emerald-400 focus:outline-none"
               />
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
@@ -1384,15 +1389,19 @@ import "../styles/global.css";
             <div class="flex flex-wrap items-center gap-2">
               <label for="cbt-from" class="text-[11px] font-semibold uppercase tracking-wider text-white/60">From:</label>
               <input
-                type="date"
+                type="text"
                 id="cbt-from"
-                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
+                data-mini-cal="iso"
+                placeholder="YYYY-MM-DD"
+                class="w-[132px] border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
               />
               <label for="cbt-to" class="text-[11px] font-semibold uppercase tracking-wider text-white/60 ml-1">To:</label>
               <input
-                type="date"
+                type="text"
                 id="cbt-to"
-                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
+                data-mini-cal="iso"
+                placeholder="YYYY-MM-DD"
+                class="w-[132px] border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
               />
               <input
                 type="text"
@@ -1493,15 +1502,19 @@ import "../styles/global.css";
             <div class="flex flex-wrap items-center gap-2">
               <label for="tr-from" class="text-[11px] font-semibold uppercase tracking-wider text-white/60">From:</label>
               <input
-                type="date"
+                type="text"
                 id="tr-from"
-                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
+                data-mini-cal="iso"
+                placeholder="YYYY-MM-DD"
+                class="w-[132px] border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
               />
               <label for="tr-to" class="text-[11px] font-semibold uppercase tracking-wider text-white/60 ml-1">To:</label>
               <input
-                type="date"
+                type="text"
                 id="tr-to"
-                class="border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
+                data-mini-cal="iso"
+                placeholder="YYYY-MM-DD"
+                class="w-[132px] border border-white/20 bg-[#161920] px-2 py-1 text-xs font-mono text-white focus:border-sky-400 focus:outline-none"
               />
               <input
                 type="text"
@@ -5564,5 +5577,6 @@ import "../styles/global.css";
         if (document.visibilityState === "visible") triggerAttFocusRefresh();
       });
     </script>
+    <MiniCalendar />
   </body>
 </html>

@@ -1,0 +1,528 @@
+<!-- Shared NSTS Mini Calendar Popover for all Date Inputs (dmy: DD.MM.YYYY | iso: YYYY-MM-DD) -->
+<style is:global>
+  input[data-mini-cal] {
+    padding-right: 1.95rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2' ry='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.55rem center;
+    background-size: 14px 14px;
+    cursor: pointer;
+  }
+
+  #nsts-mini-cal {
+    position: fixed;
+    z-index: 9999;
+    width: 268px;
+    background: #10141b;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 8px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    padding: 11px;
+    color: #ffffff;
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    user-select: none;
+  }
+
+  #nsts-mini-cal.hidden {
+    display: none;
+  }
+
+  #nsts-mini-cal .mc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  #nsts-mini-cal .mc-nav-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #191e28;
+    color: rgba(255, 255, 255, 0.9);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  #nsts-mini-cal .mc-nav-btn:hover {
+    border-color: rgba(245, 158, 11, 0.65);
+    background: #232a38;
+    color: #fbbf24;
+  }
+
+  #nsts-mini-cal .mc-selects {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+  }
+
+  #nsts-mini-cal .mc-select {
+    background: #191e28;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    border-radius: 5px;
+    padding: 4px 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+  }
+
+  #nsts-mini-cal .mc-select:focus {
+    border-color: #f59e0b;
+  }
+
+  #nsts-mini-cal .mc-select.mc-month {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #nsts-mini-cal .mc-select.mc-year {
+    width: 64px;
+    color: #fbbf24;
+  }
+
+  #nsts-mini-cal .mc-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.45);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+
+  #nsts-mini-cal .mc-weekdays .mc-fri {
+    color: #38bdf8;
+  }
+
+  #nsts-mini-cal .mc-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+
+  #nsts-mini-cal .mc-day {
+    height: 29px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+
+  #nsts-mini-cal .mc-day:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  #nsts-mini-cal .mc-day.mc-other {
+    color: rgba(255, 255, 255, 0.24);
+  }
+
+  #nsts-mini-cal .mc-day.mc-fri {
+    color: #38bdf8;
+  }
+
+  #nsts-mini-cal .mc-day.mc-other.mc-fri {
+    color: rgba(56, 189, 248, 0.35);
+  }
+
+  #nsts-mini-cal .mc-day.mc-today {
+    border-color: rgba(245, 158, 11, 0.5);
+  }
+
+  #nsts-mini-cal .mc-day.mc-selected {
+    background: #f59e0b !important;
+    border-color: #f59e0b !important;
+    color: #090b0f !important;
+    font-weight: 800;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+  }
+
+  #nsts-mini-cal .mc-foot {
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  #nsts-mini-cal .mc-foot-btn {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: opacity 0.15s, background 0.15s;
+  }
+
+  #nsts-mini-cal .mc-today-btn {
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+  }
+
+  #nsts-mini-cal .mc-today-btn:hover {
+    background: rgba(245, 158, 11, 0.28);
+  }
+
+  #nsts-mini-cal .mc-clear-btn {
+    background: rgba(244, 63, 94, 0.12);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    color: #fda4af;
+  }
+
+  #nsts-mini-cal .mc-clear-btn:hover {
+    background: rgba(244, 63, 94, 0.22);
+  }
+
+  #nsts-mini-cal .mc-close-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  #nsts-mini-cal .mc-close-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+</style>
+
+<div id="nsts-mini-cal" class="hidden no-print" role="dialog" aria-label="Date Picker">
+  <div class="mc-head">
+    <button type="button" id="mc-prev-btn" class="mc-nav-btn" title="Previous Month">&lsaquo;</button>
+    <div class="mc-selects">
+      <select id="mc-month-select" class="mc-select mc-month" aria-label="Select Month"></select>
+      <select id="mc-year-select" class="mc-select mc-year" aria-label="Select Year"></select>
+    </div>
+    <button type="button" id="mc-next-btn" class="mc-nav-btn" title="Next Month">&rsaquo;</button>
+  </div>
+  <div class="mc-weekdays">
+    <div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div class="mc-fri">Fr</div><div>Sa</div>
+  </div>
+  <div id="mc-days-grid" class="mc-days"></div>
+  <div class="mc-foot">
+    <button type="button" id="mc-today-btn" class="mc-foot-btn mc-today-btn">Today</button>
+    <div style="display:flex;gap:5px;">
+      <button type="button" id="mc-clear-btn" class="mc-foot-btn mc-clear-btn">Clear</button>
+      <button type="button" id="mc-close-btn" class="mc-foot-btn mc-close-btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    if (window.__nstsMiniCalInitialized) return;
+    window.__nstsMiniCalInitialized = true;
+
+    const cal = document.getElementById("nsts-mini-cal");
+    const monthSel = document.getElementById("mc-month-select");
+    const yearSel = document.getElementById("mc-year-select");
+    const prevBtn = document.getElementById("mc-prev-btn");
+    const nextBtn = document.getElementById("mc-next-btn");
+    const daysGrid = document.getElementById("mc-days-grid");
+    const todayBtn = document.getElementById("mc-today-btn");
+    const clearBtn = document.getElementById("mc-clear-btn");
+    const closeBtn = document.getElementById("mc-close-btn");
+
+    if (!cal || !monthSel || !yearSel || !daysGrid) return;
+
+    const MONTHS = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    MONTHS.forEach((m, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = m;
+      monthSel.appendChild(opt);
+    });
+
+    const nowInit = new Date();
+    const minYear = 2017;
+    const maxYear = Math.max(2035, nowInit.getFullYear() + 5);
+    for (let y = minYear; y <= maxYear; y++) {
+      const opt = document.createElement("option");
+      opt.value = String(y);
+      opt.textContent = String(y);
+      yearSel.appendChild(opt);
+    }
+
+    let activeInput = null;
+    let viewYear = nowInit.getFullYear();
+    let viewMonth = nowInit.getMonth();
+    let selectedDate = null; // { y, m, d }
+
+    function parseInputDate(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return null;
+      // Match YYYY-MM-DD or YYYY/MM/DD
+      let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      if (m) {
+        const y = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10) - 1;
+        const d = parseInt(m[3], 10);
+        if (mo >= 0 && mo <= 11 && d >= 1 && d <= 31) return { y, m: mo, d };
+      }
+      // Match DD.MM.YYYY or DD/MM/YYYY or DD-MM-YYYY
+      m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+      if (m) {
+        const d = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10) - 1;
+        const y = parseInt(m[3], 10);
+        if (mo >= 0 && mo <= 11 && d >= 1 && d <= 31) return { y, m: mo, d };
+      }
+      return null;
+    }
+
+    function formatForInput(y, m, d, formatMode) {
+      const dd = String(d).padStart(2, "0");
+      const mm = String(m + 1).padStart(2, "0");
+      const yyyy = String(y);
+      return formatMode === "dmy" ? `${dd}.${mm}.${yyyy}` : `${yyyy}-${mm}-${dd}`;
+    }
+
+    function renderGrid() {
+      if (viewYear < minYear) viewYear = minYear;
+      if (viewYear > maxYear) viewYear = maxYear;
+      monthSel.value = String(viewMonth);
+      yearSel.value = String(viewYear);
+
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+      const todayObj = new Date();
+      const ty = todayObj.getFullYear();
+      const tm = todayObj.getMonth();
+      const td = todayObj.getDate();
+
+      if (todayBtn) {
+        const fmt = activeInput?.getAttribute("data-mini-cal") === "dmy"
+          ? `${String(td).padStart(2, "0")}.${String(tm + 1).padStart(2, "0")}.${ty}`
+          : `${ty}-${String(tm + 1).padStart(2, "0")}-${String(td).padStart(2, "0")}`;
+        todayBtn.textContent = `Today (${fmt})`;
+      }
+
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      daysGrid.innerHTML = "";
+
+      for (let i = 0; i < totalCells; i++) {
+        let cy = viewYear;
+        let cm = viewMonth;
+        let cd;
+        let isOther = false;
+
+        if (i < firstDay) {
+          cd = prevMonthDays - firstDay + 1 + i;
+          cm -= 1;
+          if (cm < 0) { cm = 11; cy -= 1; }
+          isOther = true;
+        } else if (i >= firstDay + daysInMonth) {
+          cd = i - (firstDay + daysInMonth) + 1;
+          cm += 1;
+          if (cm > 11) { cm = 0; cy += 1; }
+          isOther = true;
+        } else {
+          cd = i - firstDay + 1;
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = String(cd);
+
+        const dow = i % 7;
+        let cls = "mc-day";
+        if (isOther) cls += " mc-other";
+        if (dow === 5) cls += " mc-fri";
+        if (cy === ty && cm === tm && cd === td) cls += " mc-today";
+        if (selectedDate && selectedDate.y === cy && selectedDate.m === cm && selectedDate.d === cd) {
+          cls += " mc-selected";
+        }
+        btn.className = cls;
+
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          commitDate(cy, cm, cd);
+        });
+
+        daysGrid.appendChild(btn);
+      }
+    }
+
+    function positionCal(input) {
+      if (!input) return;
+      const rect = input.getBoundingClientRect();
+      const calW = cal.offsetWidth || 268;
+      const calH = cal.offsetHeight || 296;
+
+      let left = rect.left;
+      if (left + calW > window.innerWidth - 10) {
+        left = Math.max(10, window.innerWidth - calW - 10);
+      }
+      if (left < 10) left = 10;
+
+      let top = rect.bottom + 6;
+      if (top + calH > window.innerHeight - 10 && rect.top - calH - 6 > 10) {
+        top = rect.top - calH - 6;
+      } else if (top + calH > window.innerHeight - 10) {
+        top = Math.max(10, window.innerHeight - calH - 10);
+      }
+
+      cal.style.left = `${Math.round(left)}px`;
+      cal.style.top = `${Math.round(top)}px`;
+    }
+
+    function openCalFor(input) {
+      if (!input || input.disabled || input.readOnly) return;
+      activeInput = input;
+      const parsed = parseInputDate(input.value);
+      if (parsed) {
+        selectedDate = parsed;
+        viewYear = parsed.y;
+        viewMonth = parsed.m;
+      } else {
+        const now = new Date();
+        selectedDate = null;
+        viewYear = now.getFullYear();
+        viewMonth = now.getMonth();
+      }
+      renderGrid();
+      cal.classList.remove("hidden");
+      positionCal(input);
+    }
+
+    function closeCal() {
+      cal.classList.add("hidden");
+      activeInput = null;
+    }
+
+    function commitDate(y, m, d) {
+      if (!activeInput) return;
+      const mode = activeInput.getAttribute("data-mini-cal") || "iso";
+      const val = formatForInput(y, m, d, mode);
+      activeInput.value = val;
+      activeInput.dispatchEvent(new Event("input", { bubbles: true }));
+      activeInput.dispatchEvent(new Event("change", { bubbles: true }));
+      closeCal();
+    }
+
+    prevBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      viewMonth -= 1;
+      if (viewMonth < 0) { viewMonth = 11; viewYear -= 1; }
+      renderGrid();
+    });
+
+    nextBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      viewMonth += 1;
+      if (viewMonth > 11) { viewMonth = 0; viewYear += 1; }
+      renderGrid();
+    });
+
+    monthSel.addEventListener("change", () => {
+      viewMonth = parseInt(monthSel.value, 10) || 0;
+      renderGrid();
+    });
+
+    yearSel.addEventListener("change", () => {
+      viewYear = parseInt(yearSel.value, 10) || new Date().getFullYear();
+      renderGrid();
+    });
+
+    todayBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const now = new Date();
+      commitDate(now.getFullYear(), now.getMonth(), now.getDate());
+    });
+
+    clearBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!activeInput) return;
+      activeInput.value = "";
+      activeInput.dispatchEvent(new Event("input", { bubbles: true }));
+      activeInput.dispatchEvent(new Event("change", { bubbles: true }));
+      closeCal();
+    });
+
+    closeBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeCal();
+    });
+
+    // Event delegation for static and dynamically created date inputs
+    document.addEventListener("click", (e) => {
+      const target = e.target;
+      if (target instanceof HTMLInputElement && target.hasAttribute("data-mini-cal")) {
+        openCalFor(target);
+        return;
+      }
+      if (!cal.classList.contains("hidden") && !cal.contains(target)) {
+        closeCal();
+      }
+    });
+
+    document.addEventListener("focusin", (e) => {
+      const target = e.target;
+      if (target instanceof HTMLInputElement && target.hasAttribute("data-mini-cal")) {
+        openCalFor(target);
+      }
+    });
+
+    document.addEventListener("input", (e) => {
+      const target = e.target;
+      if (target === activeInput && !cal.classList.contains("hidden")) {
+        const parsed = parseInputDate(target.value);
+        if (parsed) {
+          selectedDate = parsed;
+          viewYear = parsed.y;
+          viewMonth = parsed.m;
+          renderGrid();
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !cal.classList.contains("hidden")) {
+        closeCal();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (activeInput && !cal.classList.contains("hidden")) {
+        positionCal(activeInput);
+      }
+    });
+
+    window.addEventListener("scroll", () => {
+      if (activeInput && !cal.classList.contains("hidden")) {
+        positionCal(activeInput);
+      }
+    }, true);
+  })();
+</script>

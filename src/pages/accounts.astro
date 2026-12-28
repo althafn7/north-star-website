@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import MiniCalendar from "../components/MiniCalendar.astro";
 ---
 <!doctype html>
 <html lang="en">
@@ -785,6 +786,7 @@ import "../styles/global.css";
             <input
               type="text"
               id="form-txn-date"
+              data-mini-cal="dmy"
               required
               placeholder="DD.MM.YYYY"
               class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
@@ -1294,6 +1296,7 @@ import "../styles/global.css";
             <input
               type="text"
               id="rv-form-date"
+              data-mini-cal="dmy"
               required
               placeholder="DD.MM.YYYY"
               class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
@@ -1368,6 +1371,7 @@ import "../styles/global.css";
             <input
               type="text"
               id="rv-form-chequedate"
+              data-mini-cal="dmy"
               placeholder="DD.MM.YYYY"
               class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-emerald-400 focus:outline-none"
             />
@@ -4821,5 +4825,6 @@ import "../styles/global.css";
       });
     });
   </script>
+  <MiniCalendar />
 </body>
 </html>
