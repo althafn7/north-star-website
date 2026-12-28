@@ -402,25 +402,25 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     <main class="mx-auto w-full max-w-[1440px] flex-1 px-2.5 py-4 sm:px-4 lg:px-6">
 
       <!-- Accounts Module Switcher: Payment Vouchers (Expenses) vs Receipt Vouchers (Cash In) -->
-      <section class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <section class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-black/15 pb-3">
         <div class="inline-flex flex-wrap items-center gap-2">
           <button
             type="button"
             id="tab-btn-pv"
-            class="inline-flex items-center gap-2 rounded-sm border border-amber-500/60 bg-amber-500/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-amber-300 shadow-xs transition-colors"
+            class="inline-flex items-center gap-2 rounded-sm border-2 border-amber-500 bg-[#1c1710] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-md transition-colors"
           >
             <span>Payment Vouchers (Expenses)</span>
           </button>
           <button
             type="button"
             id="tab-btn-rv"
-            class="inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+            class="inline-flex items-center gap-2 rounded-sm border border-black/20 bg-[#dcd6c8] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#1f2430] transition-colors hover:bg-[#cfc8b6] hover:text-black"
           >
             <span>Receipt Vouchers (Cash Received)</span>
-            <span id="rv-tab-count" class="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">0</span>
+            <span id="rv-tab-count" class="rounded bg-emerald-700 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">0</span>
           </button>
         </div>
-        <span class="text-[11px] text-white/45">Issue official Payment Vouchers for payouts or Receipt Vouchers for incoming cash/cheques</span>
+        <span class="text-[11px] font-medium text-[#4a5160]">Issue official Payment Vouchers for payouts or Receipt Vouchers for incoming cash/cheques</span>
       </section>
 
       <div id="pv-register-view">
@@ -463,7 +463,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       </section>
 
       <!-- Pending Approval Notification Banner -->
-      <section id="pending-approval-banner" class="hidden mt-4 items-center justify-between rounded-sm border border-amber-500/50 bg-amber-500/10 p-3 shadow-md sm:flex">
+      <section id="pending-approval-banner" class="hidden mt-4 items-center justify-between rounded-sm border border-amber-500/60 border-l-4 border-l-amber-500 bg-[#161920] p-3 shadow-md sm:flex">
         <div class="flex items-center gap-2.5">
           <span class="relative flex h-3 w-3 shrink-0">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
@@ -471,7 +471,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           </span>
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Action Required:</span>
-            <span id="pending-approval-msg" class="text-xs text-white/90 font-medium ml-1">Vouchers submitted by Suresh are waiting for management approval.</span>
+            <span id="pending-approval-msg" class="text-xs text-white font-medium ml-1">Vouchers submitted by Suresh are waiting for management approval.</span>
           </div>
         </div>
         <div class="mt-2 sm:mt-0 flex items-center gap-2">
@@ -516,7 +516,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           <button
             id="open-cat-manager-btn"
             type="button"
-            class="hidden inline-flex items-center gap-1 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2.5 py-2 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black"
+            class="hidden inline-flex items-center gap-1 rounded-sm border border-amber-500/50 bg-[#161920] px-2.5 py-2 text-xs font-semibold text-amber-300 shadow-sm transition-colors hover:bg-amber-500 hover:text-black"
             title="Edit or Merge Categories (Admin only)"
           >
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -632,12 +632,12 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       </section>
 
       <!-- Bottom Status Bar -->
-      <section class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-white/50">
-        <div>
-          Official Cash Book Registers (2017 – 2026) • <span id="footer-sync-status" class="font-semibold text-emerald-400">Live Cloud Active</span>
+      <section class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-black/15 bg-[#e6e1d3] px-3.5 py-2 text-xs text-[#2c313c]">
+        <div class="font-medium">
+          Official Cash Book Registers (2017 – 2026) &bull; <span id="footer-sync-status" class="font-bold text-emerald-700">Live Cloud Active</span>
         </div>
         <div class="flex items-center gap-3">
-          <button id="backup-json-btn" type="button" class="font-medium text-amber-400 underline hover:text-amber-300">Download Full JSON Backup</button>
+          <button id="backup-json-btn" type="button" class="rounded-sm bg-[#161920] px-2.5 py-1 text-[11px] font-semibold text-amber-300 shadow-xs transition-colors hover:bg-black hover:text-amber-200">Download Full JSON Backup</button>
         </div>
       </section>
       </div> <!-- /#pv-register-view -->
@@ -712,7 +712,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             <button
               type="button"
               id="export-rv-csv-btn"
-              class="inline-flex items-center gap-1.5 rounded-sm border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/15"
+              class="inline-flex items-center gap-1.5 rounded-sm border border-white/15 bg-[#161920] px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
             >
               <span>Export Receipts CSV</span>
             </button>
@@ -4419,14 +4419,14 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         if (activeAccountsTab === "rv") {
           if (pvView) pvView.classList.add("hidden");
           if (rvView) rvView.classList.remove("hidden");
-          if (btnPv) btnPv.className = "inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-amber-400/50 hover:text-amber-300";
-          if (btnRv) btnRv.className = "inline-flex items-center gap-2 rounded-sm border border-emerald-500/60 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-emerald-300 shadow-xs transition-colors";
+          if (btnPv) btnPv.className = "inline-flex items-center gap-2 rounded-sm border border-black/20 bg-[#dcd6c8] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#1f2430] transition-colors hover:bg-[#cfc8b6] hover:text-black";
+          if (btnRv) btnRv.className = "inline-flex items-center gap-2 rounded-sm border-2 border-emerald-500 bg-[#0d1f18] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-emerald-300 shadow-md transition-colors";
           renderReceiptVouchers();
         } else {
           if (rvView) rvView.classList.add("hidden");
           if (pvView) pvView.classList.remove("hidden");
-          if (btnPv) btnPv.className = "inline-flex items-center gap-2 rounded-sm border border-amber-500/60 bg-amber-500/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-amber-300 shadow-xs transition-colors";
-          if (btnRv) btnRv.className = "inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-emerald-400/50 hover:text-emerald-300";
+          if (btnPv) btnPv.className = "inline-flex items-center gap-2 rounded-sm border-2 border-amber-500 bg-[#1c1710] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-md transition-colors";
+          if (btnRv) btnRv.className = "inline-flex items-center gap-2 rounded-sm border border-black/20 bg-[#dcd6c8] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#1f2430] transition-colors hover:bg-[#cfc8b6] hover:text-black";
         }
       }
 
