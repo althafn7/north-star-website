@@ -19,6 +19,11 @@ import "../styles/global.css";
       rel="stylesheet"
     />
     <style is:global>
+      #ts-days-tbody select option,
+      #ts-days-tbody select optgroup {
+        background-color: #161920;
+        color: #f8fafc;
+      }
       /* Helper classes shared with offscreen print-size measurer */
       .cts-print-measure {
         position: fixed !important;
@@ -774,7 +779,7 @@ import "../styles/global.css";
 
     <!-- ================= DAILY TIMESHEET & OVERTIME MODAL ================= -->
     <div id="timesheet-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xs">
-      <div class="relative max-h-[92vh] w-full max-w-2xl flex flex-col border border-white/20 border-t-4 border-t-amber-400 bg-[#161920] shadow-2xl">
+      <div class="relative max-h-[92vh] w-full max-w-4xl flex flex-col border border-white/20 border-t-4 border-t-amber-400 bg-[#161920] shadow-2xl">
         
         <!-- Modal Header -->
         <div class="flex items-start justify-between border-b border-white/10 p-5 sm:p-6 pb-4">
@@ -825,14 +830,15 @@ import "../styles/global.css";
         </div>
 
         <!-- Scrollable Daily Grid -->
-        <div class="flex-1 overflow-y-auto p-4 sm:p-6 max-h-[55vh]">
-          <table class="w-full text-left text-xs border-collapse">
+        <div class="flex-1 overflow-y-auto overflow-x-auto p-4 sm:p-6 max-h-[55vh]">
+          <table class="w-full min-w-[660px] text-left text-xs border-collapse">
             <thead class="sticky top-0 z-10 border-b border-white/15 bg-[#1a1e27] text-[10.5px] font-bold uppercase tracking-wider text-white/70 shadow-sm">
               <tr>
-                <th class="py-2 px-3 w-36">DATE</th>
-                <th class="py-2 px-3 w-36 text-center">NORMAL HRS</th>
-                <th class="py-2 px-3 w-36 text-center">OT HRS</th>
-                <th class="py-2 px-3 text-right">DAY TOTAL</th>
+                <th class="py-2 px-3 w-32">DATE</th>
+                <th class="py-2 px-2 w-24 text-center">NORMAL HRS</th>
+                <th class="py-2 px-2 w-24 text-center">OT HRS</th>
+                <th class="py-2 px-3 min-w-[260px] text-emerald-400">PROJECT / JOB <span class="font-normal text-[9.5px] text-white/45 normal-case">(Workflow Quotes • Latest First)</span></th>
+                <th class="py-2 px-3 w-24 whitespace-nowrap text-right">DAY TOTAL</th>
               </tr>
             </thead>
             <tbody id="ts-days-tbody" class="divide-y divide-white/5 font-mono">
@@ -1557,12 +1563,144 @@ import "../styles/global.css";
       // monthlyData: map of { "YYYY-MM": { "empId": { otHours: 17 } } }
       const CLIENT_RATES_STORAGE_KEY = "nsts_client_billing_rates_v1";
       const TRADE_RATES_STORAGE_KEY = "nsts_client_trade_billing_rates_v1";
+      const WORKFLOW_SYNC_ENDPOINT = "/api/sync";
+      const WORKFLOW_RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/user_backup_clean.json";
+      const WORKSHOP_INTERNAL_PROJECT = "General Workshop / Internal Support";
       let employees = [];
       let monthlyData = {};
       let cbtRatesMap = {};
       let cbtTradeRatesMap = {};
       let cbtRatesSyncTimer = null;
       let selectedPeriod = "";
+      let workflowProjectOptions = [];
+      let workflowProjectsLoaded = false;
+
+      function normalizeWorkflowProjectOptions(records) {
+        if (!Array.isArray(records)) return [];
+        const indexed = records
+          .map((r, idx) => ({ r, idx }))
+          .filter(({ r }) => {
+            if (!r || typeof r !== "object") return false;
+            const st = String(r.status || "").trim().toLowerCase();
+            if (st === "lost" || st === "cancelled") return false;
+            const subj = String((r.quoteDoc && r.quoteDoc.subject) || r.scope || "").trim();
+            const ref = String(r.ref || "").trim();
+            return Boolean(subj || ref);
+          });
+
+        // Sort newest quotation first (latest quoteDate first; smaller original array index breaks ties since new quotes are unshifted)
+        indexed.sort((a, b) => {
+          const da = String(a.r.quoteDate || "");
+          const db = String(b.r.quoteDate || "");
+          if (da !== db) return db.localeCompare(da);
+          return a.idx - b.idx;
+        });
+
+        const seen = new Set();
+        const opts = [];
+        indexed.forEach(({ r }) => {
+          const subj = String((r.quoteDoc && r.quoteDoc.subject) || r.scope || "").trim().replace(/\s+/g, " ");
+          const client = String(r.client || "").trim();
+          const ref = String(r.ref || "").trim();
+          const labelCore = subj || ref;
+          const fullLabel = `${labelCore}${client ? ` — ${client}` : ""}${ref && subj ? ` (${ref})` : ""}`;
+          if (!fullLabel || seen.has(fullLabel)) return;
+          seen.add(fullLabel);
+          opts.push({
+            value: fullLabel,
+            label: fullLabel,
+            status: String(r.status || "Pending").trim(),
+            quoteDate: String(r.quoteDate || "")
+          });
+        });
+        return opts;
+      }
+
+      async function loadWorkflowProjects(forceRefresh = false) {
+        if (workflowProjectsLoaded && !forceRefresh && workflowProjectOptions.length > 0) {
+          return workflowProjectOptions;
+        }
+        try {
+          const localWf = localStorage.getItem("nsts_workflow_records_2026_v1");
+          if (localWf && workflowProjectOptions.length === 0) {
+            const parsed = JSON.parse(localWf);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              workflowProjectOptions = normalizeWorkflowProjectOptions(parsed);
+            }
+          }
+        } catch (_) {}
+
+        let records = null;
+        try {
+          const res = await fetch(`${WORKFLOW_SYNC_ENDPOINT}?t=${Date.now()}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.records)) {
+              records = data.records;
+            }
+          }
+        } catch (_) {}
+
+        if (!records) {
+          try {
+            const rawRes = await fetch(`${WORKFLOW_RAW_GIST_ENDPOINT}?t=${Date.now()}`);
+            if (rawRes.ok) {
+              const rawArr = await rawRes.json();
+              if (Array.isArray(rawArr)) records = rawArr;
+            }
+          } catch (_) {}
+        }
+
+        if (Array.isArray(records)) {
+          workflowProjectOptions = normalizeWorkflowProjectOptions(records);
+          workflowProjectsLoaded = true;
+        }
+        return workflowProjectOptions;
+      }
+
+      function buildDayProjectOptionsHtml(selectedVal) {
+        const cur = String(selectedVal || "").trim();
+        let html = `<option value="">— Select Project / Job —</option>`;
+
+        if (workflowProjectOptions.length > 0) {
+          html += `<optgroup label="Workflow Quotations (Latest First)">`;
+          workflowProjectOptions.forEach((opt) => {
+            const sel = cur === opt.value ? " selected" : "";
+            html += `<option value="${escapeAttHtml(opt.value)}"${sel}>${escapeAttHtml(opt.label)}</option>`;
+          });
+          html += `</optgroup>`;
+        }
+
+        html += `<optgroup label="Workshop / Internal">`;
+        html += `<option value="${escapeAttHtml(WORKSHOP_INTERNAL_PROJECT)}"${cur === WORKSHOP_INTERNAL_PROJECT ? " selected" : ""}>${escapeAttHtml(WORKSHOP_INTERNAL_PROJECT)}</option>`;
+        html += `</optgroup>`;
+
+        const existsInKnown = !cur || cur === WORKSHOP_INTERNAL_PROJECT || workflowProjectOptions.some((o) => o.value === cur);
+        if (!existsInKnown) {
+          html += `<optgroup label="Saved Entry">`;
+          html += `<option value="${escapeAttHtml(cur)}" selected>${escapeAttHtml(cur)}</option>`;
+          html += `</optgroup>`;
+        }
+        return html;
+      }
+
+      function styleProjectSelect(selEl) {
+        if (!selEl) return;
+        const hasVal = Boolean((selEl.value || "").trim());
+        selEl.className = hasVal
+          ? "ts-input-project w-full rounded border border-emerald-500/50 bg-emerald-500/10 px-2.5 py-1.5 font-sans text-xs font-medium text-emerald-100 focus:border-amber-400 focus:outline-none"
+          : "ts-input-project w-full rounded border border-white/20 bg-[#0f1115] px-2.5 py-1.5 font-sans text-xs text-white/60 focus:border-amber-400 focus:outline-none";
+      }
+
+      function refreshOpenTimesheetProjectSelects() {
+        if (!tsDaysTbody || !timesheetModal || timesheetModal.classList.contains("hidden")) return;
+        tsDaysTbody.querySelectorAll(".ts-input-project").forEach((sel) => {
+          const prev = sel.value;
+          sel.innerHTML = buildDayProjectOptionsHtml(prev);
+          sel.value = prev;
+          styleProjectSelect(sel);
+        });
+      }
 
       // Days in Month Calculator
       function getDaysInMonth(year, month) {
@@ -2093,6 +2231,7 @@ import "../styles/global.css";
           initPeriod();
           render();
           pullFromCloud();
+          loadWorkflowProjects();
         } else {
           loginGate.classList.remove("hidden");
           adminApp.classList.add("hidden");
@@ -2831,10 +2970,12 @@ import "../styles/global.css";
 
           let normVal = isTemp ? 0 : 8;
           let otVal = 0;
+          let projVal = "";
 
           if (savedDays[d] !== undefined) {
             normVal = Number(savedDays[d].normal) >= 0 ? Number(savedDays[d].normal) : (isTemp ? 0 : 8);
             otVal = Number(savedDays[d].ot) >= 0 ? Number(savedDays[d].ot) : 0;
+            projVal = typeof savedDays[d].project === "string" ? savedDays[d].project.trim() : "";
           } else if (isTemp && empMonth.totalHours && d === 1 && Object.keys(savedDays).length === 0) {
             // Backward compat: if there was previous lump-sum hours entered
             normVal = Number(empMonth.totalHours);
@@ -2844,15 +2985,18 @@ import "../styles/global.css";
           }
 
           const daySum = normVal + otVal;
+          const projSelCls = projVal
+            ? "ts-input-project w-full rounded border border-emerald-500/50 bg-emerald-500/10 px-2.5 py-1.5 font-sans text-xs font-medium text-emerald-100 focus:border-amber-400 focus:outline-none"
+            : "ts-input-project w-full rounded border border-white/20 bg-[#0f1115] px-2.5 py-1.5 font-sans text-xs text-white/60 focus:border-amber-400 focus:outline-none";
 
           rowsHtml += `
             <tr class="hover:bg-white/[0.04] transition-colors ${isFriday ? 'bg-white/[0.02]' : ''}" data-day="${d}">
-              <td class="py-2 px-3 font-medium text-white">
+              <td class="py-2 px-3 font-medium text-white whitespace-nowrap">
                 <span class="font-bold text-white text-xs">${d} ${monthShort}</span>
                 <span class="text-white/40 text-[10px] ml-1.5 uppercase tracking-wide">(${dow})</span>
                 ${isFriday ? '<span class="ml-1 rounded bg-blue-500/10 px-1 py-0.2 text-[9px] text-blue-300 font-sans">Fri</span>' : ''}
               </td>
-              <td class="py-1.5 px-3 text-center">
+              <td class="py-1.5 px-2 text-center">
                 <input
                   type="number"
                   min="0"
@@ -2864,7 +3008,7 @@ import "../styles/global.css";
                   class="ts-input-normal w-20 rounded border border-white/20 bg-[#0f1115] px-2 py-1 text-center font-mono text-xs font-bold text-white focus:border-amber-400 focus:outline-none"
                 />
               </td>
-              <td class="py-1.5 px-3 text-center">
+              <td class="py-1.5 px-2 text-center">
                 <input
                   type="number"
                   min="0"
@@ -2876,7 +3020,14 @@ import "../styles/global.css";
                   class="ts-input-ot w-20 rounded border border-amber-500/30 bg-[#0f1115] px-2 py-1 text-center font-mono text-xs font-bold text-amber-300 focus:border-amber-400 focus:outline-none"
                 />
               </td>
-              <td class="py-2 px-3 text-right font-mono font-bold text-white/90">
+              <td class="py-1.5 px-3">
+                <select
+                  data-day="${d}"
+                  data-type="project"
+                  class="${projSelCls}"
+                >${buildDayProjectOptionsHtml(projVal)}</select>
+              </td>
+              <td class="py-2 px-3 text-right font-mono font-bold text-white/90 whitespace-nowrap">
                 <span class="ts-day-total text-xs">${daySum}</span><span class="text-white/30 text-[10px] ml-0.5">h</span>
               </td>
             </tr>
@@ -2890,12 +3041,21 @@ import "../styles/global.css";
           timesheetModal.classList.remove("hidden");
           timesheetModal.classList.add("flex");
         }
+
+        loadWorkflowProjects(true).then(() => {
+          refreshOpenTimesheetProjectSelects();
+        });
       };
 
       if (tsDaysTbody) {
         tsDaysTbody.addEventListener("input", (e) => {
           if (e.target.classList.contains("ts-input-normal") || e.target.classList.contains("ts-input-ot")) {
             updateTsLiveTotals();
+          }
+        });
+        tsDaysTbody.addEventListener("change", (e) => {
+          if (e.target.classList.contains("ts-input-project")) {
+            styleProjectSelect(e.target);
           }
         });
       }
@@ -2942,10 +3102,12 @@ import "../styles/global.css";
               const d = row.getAttribute("data-day");
               const normInp = row.querySelector(".ts-input-normal");
               const otInp = row.querySelector(".ts-input-ot");
+              const projSel = row.querySelector(".ts-input-project");
               const normVal = Math.max(0, parseFloat(normInp ? normInp.value : 0) || 0);
               const otVal = Math.max(0, parseFloat(otInp ? otInp.value : 0) || 0);
+              const projVal = String(projSel ? projSel.value : "").trim();
               if (d) {
-                daysObj[d] = { normal: normVal, ot: otVal };
+                daysObj[d] = { normal: normVal, ot: otVal, ...(projVal ? { project: projVal } : {}) };
                 totalNorm += normVal;
                 totalOt += otVal;
               }
