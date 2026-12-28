@@ -1,5 +1,5 @@
 // Cloudflare Worker for North Star Operations Portal
-// Handles dynamic /api/sync endpoint and passes static requests to ./dist assets
+// Primary persistence powered by Cloudflare D1 SQLite (northstar-db) with zero-loss auto-seeding from GitHub Gist and background Gist mirror
 
 const GIST_ID = "96e888d176e236fa12728ddf0d5066e2";
 const GIST_FILE = "user_backup_clean.json";
@@ -18,1072 +18,882 @@ const CORS_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
 };
 
+const LIST_STORES = {
+  "/api/sync": {
+    storeKey: "workflow",
+    gistFile: "user_backup_clean.json",
+    payloadKey: "records",
+    userAgent: "NorthStar-CloudSync",
+    gistDescription: (n) => `North Star Workflow Live Cloud Sync (Records: ${n})`,
+    prettyGist: true,
+    requireNonEmpty: true,
+    unavailableError: "Gist records unavailable",
+  },
+  "/api/accounts-sync": {
+    storeKey: "accounts",
+    gistFile: "accounts_records.json",
+    payloadKey: "records",
+    userAgent: "NorthStar-AccountsSync",
+    gistDescription: (n) => `North Star Accounts Live Sync (Records: ${n})`,
+    prettyGist: false,
+    requireNonEmpty: true,
+    unavailableError: "Accounts records unavailable",
+  },
+  "/api/clients-sync": {
+    storeKey: "clients",
+    gistFile: "clients_directory.json",
+    payloadKey: "clients",
+    userAgent: "NorthStar-ClientsSync",
+    gistDescription: (n) => `North Star Clients Directory Sync (Clients: ${n})`,
+    prettyGist: true,
+    requireNonEmpty: false,
+    unavailableError: "Clients directory unavailable",
+  },
+  "/api/receipt-vouchers-sync": {
+    storeKey: "receipt_vouchers",
+    gistFile: "receipt_vouchers.json",
+    payloadKey: "vouchers",
+    userAgent: "NorthStar-ReceiptVouchersSync",
+    gistDescription: (n) => `North Star Receipt Vouchers Live Sync (Count: ${n})`,
+    prettyGist: true,
+    requireNonEmpty: false,
+    unavailableError: "Receipt vouchers unavailable",
+  },
+  "/api/pettycash-sync": {
+    storeKey: "pettycash",
+    gistFile: "pettycash_records.json",
+    payloadKey: "entries",
+    userAgent: "NorthStar-PettyCashSync",
+    gistDescription: (n) => `North Star Petty Cash Live Sync (Entries: ${n})`,
+    prettyGist: true,
+    requireNonEmpty: false,
+    unavailableError: "Petty cash records unavailable",
+  },
+  "/api/ms-sync": {
+    storeKey: "method_statements",
+    gistFile: "method_statements.json",
+    payloadKey: "methodStatements",
+    userAgent: "NorthStar-MethodStatementsSync",
+    gistDescription: (n) => `North Star Method Statements Live Sync (Count: ${n})`,
+    prettyGist: true,
+    requireNonEmpty: false,
+    unavailableError: "Method statements unavailable",
+  },
+};
+
+const ATTENDANCE_STORE = {
+  storeKey: "attendance",
+  gistFile: "attendance_records.json",
+  userAgent: "NorthStar-AttendanceSync",
+  gistDescription: "North Star Attendance & Payroll Live Sync",
+};
+
+const BANK_STORE = {
+  storeKey: "bank",
+  docKey: "company_bank_details",
+  gistFile: "company_bank_details.json",
+  userAgent: "NorthStar-BankSettingsSync",
+  gistDescription: "North Star Company Bank Details Sync",
+};
+
+const D1_BATCH_CHUNK = 75;
+let schemaReadyPromise = null;
+
+function jsonResponse(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+  });
+}
+
+async function ensureD1Schema(db) {
+  if (!db) return false;
+  if (!schemaReadyPromise) {
+    schemaReadyPromise = db
+      .batch([
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS nsts_meta (
+            store_key TEXT PRIMARY KEY,
+            initialized INTEGER NOT NULL DEFAULT 1,
+            updated_at TEXT NOT NULL,
+            item_count INTEGER NOT NULL DEFAULT 0,
+            source TEXT NOT NULL DEFAULT 'd1'
+          )`
+        ),
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS nsts_list_items (
+            store_key TEXT NOT NULL,
+            sort_idx INTEGER NOT NULL,
+            item_id TEXT NOT NULL,
+            item_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (store_key, sort_idx)
+          )`
+        ),
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS nsts_attendance_parts (
+            part_key TEXT PRIMARY KEY,
+            part_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          )`
+        ),
+        db.prepare(
+          `CREATE TABLE IF NOT EXISTS nsts_kv_docs (
+            doc_key TEXT PRIMARY KEY,
+            doc_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          )`
+        ),
+      ])
+      .catch((err) => {
+        schemaReadyPromise = null;
+        throw err;
+      });
+  }
+  await schemaReadyPromise;
+  return true;
+}
+
+async function readGistFile(env, fileName, userAgent = "NorthStar-CloudSync") {
+  const token = getGithubToken(env);
+  try {
+    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      headers: {
+        "User-Agent": userAgent,
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+      },
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const fileObj = data.files && data.files[fileName];
+      if (!fileObj) {
+        return { ok: true, exists: false, data: null, updatedAt: data.updated_at, source: "gist-empty" };
+      }
+
+      let parsed = null;
+      if (fileObj.truncated || !fileObj.content) {
+        const rawUrl =
+          fileObj.raw_url ||
+          `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${fileName}?t=${Date.now()}`;
+        const rawRes = await fetch(rawUrl);
+        if (rawRes.ok) parsed = await rawRes.json();
+      } else {
+        try {
+          parsed = JSON.parse(fileObj.content);
+        } catch (_) {
+          const rawUrl =
+            fileObj.raw_url ||
+            `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${fileName}?t=${Date.now()}`;
+          const rawRes = await fetch(rawUrl);
+          if (rawRes.ok) parsed = await rawRes.json();
+        }
+      }
+
+      return {
+        ok: parsed !== null,
+        exists: true,
+        data: parsed,
+        updatedAt: data.updated_at || new Date().toISOString(),
+        source: fileObj.truncated ? "gist-raw-url" : "gist-api",
+      };
+    }
+  } catch (_) {}
+
+  try {
+    const rawRes = await fetch(
+      `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${fileName}?t=${Date.now()}`
+    );
+    if (rawRes.ok) {
+      const rawData = await rawRes.json();
+      return {
+        ok: true,
+        exists: true,
+        data: rawData,
+        updatedAt: new Date().toISOString(),
+        source: "gist-raw",
+      };
+    }
+    if (rawRes.status === 404) {
+      return { ok: true, exists: false, data: null, updatedAt: null, source: "gist-empty" };
+    }
+  } catch (_) {}
+
+  return { ok: false, exists: false, data: null, updatedAt: null, source: "gist-error" };
+}
+
+async function writeGistFile(env, fileName, contentObj, description, userAgent, pretty = true) {
+  const token = getGithubToken(env);
+  const contentStr = pretty ? JSON.stringify(contentObj, null, 2) : JSON.stringify(contentObj);
+  const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+    method: "PATCH",
+    headers: {
+      "User-Agent": userAgent,
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "Accept": "application/vnd.github+json",
+    },
+    body: JSON.stringify({
+      description,
+      files: {
+        [fileName]: { content: contentStr },
+      },
+    }),
+  });
+
+  if (!patchRes.ok) {
+    const errText = await patchRes.text().catch(() => "");
+    return { ok: false, status: patchRes.status, details: errText };
+  }
+  const updated = await patchRes.json();
+  return { ok: true, updatedAt: updated.updated_at || new Date().toISOString() };
+}
+
+function scheduleGistMirror(ctx, env, fileName, contentObj, description, userAgent, pretty) {
+  const task = writeGistFile(env, fileName, contentObj, description, userAgent, pretty).catch((err) => {
+    console.warn(`Background Gist backup warning (${fileName}):`, err?.message || err);
+  });
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(task);
+  }
+}
+
+async function runBatchChunks(db, statements) {
+  for (let i = 0; i < statements.length; i += D1_BATCH_CHUNK) {
+    await db.batch(statements.slice(i, i + D1_BATCH_CHUNK));
+  }
+}
+
+async function getStoreMeta(db, storeKey) {
+  return db
+    .prepare("SELECT store_key, initialized, updated_at, item_count, source FROM nsts_meta WHERE store_key = ?")
+    .bind(storeKey)
+    .first();
+}
+
+async function readListFromD1(db, storeKey) {
+  const meta = await getStoreMeta(db, storeKey);
+  if (!meta) return { found: false, items: [], updatedAt: null };
+  const res = await db
+    .prepare("SELECT item_json FROM nsts_list_items WHERE store_key = ? ORDER BY sort_idx ASC")
+    .bind(storeKey)
+    .all();
+  const rows = Array.isArray(res?.results) ? res.results : [];
+  const items = [];
+  for (const row of rows) {
+    try {
+      items.push(JSON.parse(row.item_json));
+    } catch (_) {}
+  }
+  return { found: true, items, updatedAt: meta.updated_at };
+}
+
+async function writeListToD1(db, storeKey, items, updatedAt, source = "d1") {
+  const nowIso = updatedAt || new Date().toISOString();
+  const stmts = [
+    db.prepare("DELETE FROM nsts_list_items WHERE store_key = ?").bind(storeKey),
+  ];
+
+  items.forEach((item, idx) => {
+    const itemId =
+      item && typeof item === "object" && item.id !== undefined && item.id !== null
+        ? String(item.id)
+        : String(idx);
+    stmts.push(
+      db
+        .prepare(
+          "INSERT INTO nsts_list_items (store_key, sort_idx, item_id, item_json, updated_at) VALUES (?, ?, ?, ?, ?)"
+        )
+        .bind(storeKey, idx, itemId, JSON.stringify(item), nowIso)
+    );
+  });
+
+  stmts.push(
+    db
+      .prepare(
+        `INSERT INTO nsts_meta (store_key, initialized, updated_at, item_count, source)
+         VALUES (?, 1, ?, ?, ?)
+         ON CONFLICT(store_key) DO UPDATE SET
+           initialized = excluded.initialized,
+           updated_at = excluded.updated_at,
+           item_count = excluded.item_count,
+           source = excluded.source`
+      )
+      .bind(storeKey, nowIso, items.length, source)
+  );
+
+  await runBatchChunks(db, stmts);
+  return { updatedAt: nowIso, count: items.length };
+}
+
+async function readAttendanceFromD1(db) {
+  const meta = await getStoreMeta(db, ATTENDANCE_STORE.storeKey);
+  if (!meta) return { found: false, data: null, updatedAt: null };
+
+  const res = await db
+    .prepare("SELECT part_key, part_json FROM nsts_attendance_parts")
+    .all();
+  const rows = Array.isArray(res?.results) ? res.results : [];
+
+  let baseMeta = { employees: [], clientRates: {}, tradeRates: {} };
+  const monthlyData = {};
+
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.part_json);
+      if (row.part_key === "meta" && parsed && typeof parsed === "object") {
+        baseMeta = { ...baseMeta, ...parsed };
+      } else if (String(row.part_key || "").startsWith("month:")) {
+        const periodKey = String(row.part_key).slice("month:".length);
+        if (parsed && typeof parsed === "object") {
+          monthlyData[periodKey] = parsed;
+        }
+      }
+    } catch (_) {}
+  }
+
+  return {
+    found: true,
+    data: {
+      employees: Array.isArray(baseMeta.employees) ? baseMeta.employees : [],
+      monthlyData,
+      clientRates: baseMeta.clientRates && typeof baseMeta.clientRates === "object" ? baseMeta.clientRates : {},
+      tradeRates: baseMeta.tradeRates && typeof baseMeta.tradeRates === "object" ? baseMeta.tradeRates : {},
+    },
+    updatedAt: meta.updated_at,
+  };
+}
+
+async function writeAttendanceToD1(db, attData, updatedAt, source = "d1") {
+  const nowIso = updatedAt || new Date().toISOString();
+  const employees = Array.isArray(attData?.employees) ? attData.employees : [];
+  const monthlyData =
+    attData?.monthlyData && typeof attData.monthlyData === "object" && !Array.isArray(attData.monthlyData)
+      ? attData.monthlyData
+      : {};
+  const clientRates =
+    attData?.clientRates && typeof attData.clientRates === "object" ? attData.clientRates : {};
+  const tradeRates =
+    attData?.tradeRates && typeof attData.tradeRates === "object" ? attData.tradeRates : {};
+
+  const monthKeys = Object.keys(monthlyData);
+  const stmts = [
+    db.prepare("DELETE FROM nsts_attendance_parts"),
+    db
+      .prepare("INSERT INTO nsts_attendance_parts (part_key, part_json, updated_at) VALUES (?, ?, ?)")
+      .bind("meta", JSON.stringify({ employees, clientRates, tradeRates }), nowIso),
+  ];
+
+  for (const periodKey of monthKeys) {
+    stmts.push(
+      db
+        .prepare("INSERT INTO nsts_attendance_parts (part_key, part_json, updated_at) VALUES (?, ?, ?)")
+        .bind(`month:${periodKey}`, JSON.stringify(monthlyData[periodKey] || {}), nowIso)
+    );
+  }
+
+  stmts.push(
+    db
+      .prepare(
+        `INSERT INTO nsts_meta (store_key, initialized, updated_at, item_count, source)
+         VALUES (?, 1, ?, ?, ?)
+         ON CONFLICT(store_key) DO UPDATE SET
+           initialized = excluded.initialized,
+           updated_at = excluded.updated_at,
+           item_count = excluded.item_count,
+           source = excluded.source`
+      )
+      .bind(ATTENDANCE_STORE.storeKey, nowIso, employees.length, source)
+  );
+
+  await runBatchChunks(db, stmts);
+  return { updatedAt: nowIso, count: employees.length };
+}
+
+async function readBankFromD1(db) {
+  const meta = await getStoreMeta(db, BANK_STORE.storeKey);
+  if (!meta) return { found: false, bank: null, updatedAt: null };
+  const row = await db
+    .prepare("SELECT doc_json, updated_at FROM nsts_kv_docs WHERE doc_key = ?")
+    .bind(BANK_STORE.docKey)
+    .first();
+  if (!row) return { found: false, bank: null, updatedAt: null };
+  try {
+    const bank = JSON.parse(row.doc_json);
+    return {
+      found: true,
+      bank: bank && typeof bank === "object" && !Array.isArray(bank) ? bank : null,
+      updatedAt: row.updated_at || meta.updated_at,
+    };
+  } catch (_) {
+    return { found: false, bank: null, updatedAt: null };
+  }
+}
+
+async function writeBankToD1(db, bankObj, updatedAt, source = "d1") {
+  const nowIso = updatedAt || new Date().toISOString();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO nsts_kv_docs (doc_key, doc_json, updated_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(doc_key) DO UPDATE SET
+           doc_json = excluded.doc_json,
+           updated_at = excluded.updated_at`
+      )
+      .bind(BANK_STORE.docKey, JSON.stringify(bankObj), nowIso),
+    db
+      .prepare(
+        `INSERT INTO nsts_meta (store_key, initialized, updated_at, item_count, source)
+         VALUES (?, 1, ?, 1, ?)
+         ON CONFLICT(store_key) DO UPDATE SET
+           initialized = excluded.initialized,
+           updated_at = excluded.updated_at,
+           item_count = excluded.item_count,
+           source = excluded.source`
+      )
+      .bind(BANK_STORE.storeKey, nowIso, source),
+  ]);
+  return { updatedAt: nowIso };
+}
+
+async function handleListStoreRequest(request, env, ctx, cfg) {
+  const db = env?.DB || null;
+
+  if (request.method === "GET") {
+    try {
+      if (db) {
+        await ensureD1Schema(db);
+        const cached = await readListFromD1(db, cfg.storeKey);
+        if (cached.found) {
+          if (cfg.requireNonEmpty && cached.items.length === 0) {
+            const gistSeed = await readGistFile(env, cfg.gistFile, cfg.userAgent);
+            if (gistSeed.ok && Array.isArray(gistSeed.data) && gistSeed.data.length > 0) {
+              const saved = await writeListToD1(db, cfg.storeKey, gistSeed.data, gistSeed.updatedAt, "d1-seeded-gist");
+              return jsonResponse({
+                success: true,
+                [cfg.payloadKey]: gistSeed.data,
+                updatedAt: saved.updatedAt,
+                count: gistSeed.data.length,
+                source: "d1-seeded-gist",
+              });
+            }
+          }
+          return jsonResponse({
+            success: true,
+            [cfg.payloadKey]: cached.items,
+            updatedAt: cached.updatedAt,
+            count: cached.items.length,
+            source: "d1",
+          });
+        }
+      }
+
+      const gistRes = await readGistFile(env, cfg.gistFile, cfg.userAgent);
+      if (gistRes.ok) {
+        if (!gistRes.exists) {
+          if (cfg.requireNonEmpty) {
+            return jsonResponse({ success: false, error: cfg.unavailableError }, 502);
+          }
+          return jsonResponse({
+            success: true,
+            [cfg.payloadKey]: [],
+            initialized: false,
+            source: "empty",
+          });
+        }
+
+        const arr = Array.isArray(gistRes.data) ? gistRes.data : [];
+        if (cfg.requireNonEmpty && arr.length === 0) {
+          return jsonResponse({ success: false, error: cfg.unavailableError }, 502);
+        }
+
+        if (db) {
+          try {
+            await writeListToD1(db, cfg.storeKey, arr, gistRes.updatedAt, "d1-seeded-gist");
+          } catch (seedErr) {
+            console.warn(`D1 seed warning (${cfg.storeKey}):`, seedErr?.message || seedErr);
+          }
+        }
+
+        return jsonResponse({
+          success: true,
+          [cfg.payloadKey]: arr,
+          updatedAt: gistRes.updatedAt,
+          count: arr.length,
+          source: db ? "d1-seeded-gist" : gistRes.source,
+        });
+      }
+
+      return jsonResponse({ success: false, error: cfg.unavailableError }, 502);
+    } catch (e) {
+      return jsonResponse({ success: false, error: e.message }, 500);
+    }
+  }
+
+  if (request.method === "POST") {
+    try {
+      const body = await request.json();
+      if (!body || !Array.isArray(body[cfg.payloadKey])) {
+        return jsonResponse({ success: false, error: `'${cfg.payloadKey}' must be an array` }, 400);
+      }
+
+      const items = body[cfg.payloadKey];
+      const nowIso = new Date().toISOString();
+
+      if (db) {
+        await ensureD1Schema(db);
+        await writeListToD1(db, cfg.storeKey, items, nowIso, "d1");
+        scheduleGistMirror(
+          ctx,
+          env,
+          cfg.gistFile,
+          items,
+          cfg.gistDescription(items.length),
+          cfg.userAgent,
+          cfg.prettyGist
+        );
+        return jsonResponse({
+          success: true,
+          updatedAt: nowIso,
+          count: items.length,
+          source: "d1",
+        });
+      }
+
+      const patch = await writeGistFile(
+        env,
+        cfg.gistFile,
+        items,
+        cfg.gistDescription(items.length),
+        cfg.userAgent,
+        cfg.prettyGist
+      );
+      if (!patch.ok) {
+        return jsonResponse({ success: false, error: "Gist update failed", details: patch.details }, patch.status);
+      }
+      return jsonResponse({
+        success: true,
+        updatedAt: patch.updatedAt,
+        count: items.length,
+        source: "gist",
+      });
+    } catch (e) {
+      return jsonResponse({ success: false, error: e.message }, 500);
+    }
+  }
+
+  return jsonResponse({ success: false, error: "Method not allowed" }, 405);
+}
+
+async function handleAttendanceRequest(request, env, ctx) {
+  const db = env?.DB || null;
+
+  if (request.method === "GET") {
+    try {
+      if (db) {
+        await ensureD1Schema(db);
+        const cached = await readAttendanceFromD1(db);
+        if (cached.found && cached.data) {
+          return jsonResponse({
+            success: true,
+            data: cached.data,
+            updatedAt: cached.updatedAt,
+            source: "d1",
+          });
+        }
+      }
+
+      const gistRes = await readGistFile(env, ATTENDANCE_STORE.gistFile, ATTENDANCE_STORE.userAgent);
+      if (
+        gistRes.ok &&
+        gistRes.data &&
+        (Array.isArray(gistRes.data.employees) || typeof gistRes.data.monthlyData === "object")
+      ) {
+        if (db) {
+          try {
+            await writeAttendanceToD1(db, gistRes.data, gistRes.updatedAt, "d1-seeded-gist");
+          } catch (seedErr) {
+            console.warn("D1 seed warning (attendance):", seedErr?.message || seedErr);
+          }
+        }
+        return jsonResponse({
+          success: true,
+          data: gistRes.data,
+          updatedAt: gistRes.updatedAt,
+          source: db ? "d1-seeded-gist" : gistRes.source,
+        });
+      }
+
+      return jsonResponse({ success: true, data: null, message: "No data yet" });
+    } catch (e) {
+      return jsonResponse({ success: false, error: e.message }, 500);
+    }
+  }
+
+  if (request.method === "POST") {
+    try {
+      const body = await request.json();
+      if (!body || !body.data) {
+        return jsonResponse({ success: false, error: "'data' is required" }, 400);
+      }
+
+      const nowIso = new Date().toISOString();
+      if (db) {
+        await ensureD1Schema(db);
+        await writeAttendanceToD1(db, body.data, nowIso, "d1");
+        scheduleGistMirror(
+          ctx,
+          env,
+          ATTENDANCE_STORE.gistFile,
+          body.data,
+          ATTENDANCE_STORE.gistDescription,
+          ATTENDANCE_STORE.userAgent,
+          true
+        );
+        return jsonResponse({
+          success: true,
+          updatedAt: nowIso,
+          source: "d1",
+        });
+      }
+
+      const patch = await writeGistFile(
+        env,
+        ATTENDANCE_STORE.gistFile,
+        body.data,
+        ATTENDANCE_STORE.gistDescription,
+        ATTENDANCE_STORE.userAgent,
+        true
+      );
+      if (!patch.ok) {
+        return jsonResponse({ success: false, error: "Gist update failed", details: patch.details }, patch.status);
+      }
+      return jsonResponse({
+        success: true,
+        updatedAt: patch.updatedAt,
+        source: "gist",
+      });
+    } catch (e) {
+      return jsonResponse({ success: false, error: e.message }, 500);
+    }
+  }
+
+  return jsonResponse({ success: false, error: "Method not allowed" }, 405);
+}
+
+async function handleBankRequest(request, env, ctx) {
+  const db = env?.DB || null;
+
+  if (request.method === "GET") {
+    try {
+      if (db) {
+        await ensureD1Schema(db);
+        const cached = await readBankFromD1(db);
+        if (cached.found && cached.bank) {
+          return jsonResponse({
+            success: true,
+            bank: cached.bank,
+            initialized: true,
+            updatedAt: cached.updatedAt,
+            source: "d1",
+          });
+        }
+      }
+
+      const gistRes = await readGistFile(env, BANK_STORE.gistFile, BANK_STORE.userAgent);
+      if (gistRes.ok) {
+        if (!gistRes.exists || !gistRes.data || typeof gistRes.data !== "object" || Array.isArray(gistRes.data)) {
+          return jsonResponse({
+            success: true,
+            bank: null,
+            initialized: false,
+            source: "empty",
+          });
+        }
+
+        if (db) {
+          try {
+            await writeBankToD1(db, gistRes.data, gistRes.updatedAt, "d1-seeded-gist");
+          } catch (seedErr) {
+            console.warn("D1 seed warning (bank):", seedErr?.message || seedErr);
+          }
+        }
+
+        return jsonResponse({
+          success: true,
+          bank: gistRes.data,
+          initialized: true,
+          updatedAt: gistRes.updatedAt,
+          source: db ? "d1-seeded-gist" : gistRes.source,
+        });
+      }
+
+      return jsonResponse({ success: false, error: "Bank settings unavailable" }, 502);
+    } catch (e) {
+      return jsonResponse({ success: false, error: e.message }, 500);
+    }
+  }
+
+  if (request.method === "POST") {
+    try {
+      const body = await request.json();
+      if (!body || !body.bank || typeof body.bank !== "object" || Array.isArray(body.bank)) {
+        return jsonResponse({ success: false, error: "'bank' must be an object" }, 400);
+      }
+
+      const nowIso = new Date().toISOString();
+      if (db) {
+        await ensureD1Schema(db);
+        await writeBankToD1(db, body.bank, nowIso, "d1");
+        scheduleGistMirror(
+          ctx,
+          env,
+          BANK_STORE.gistFile,
+          body.bank,
+          BANK_STORE.gistDescription,
+          BANK_STORE.userAgent,
+          true
+        );
+        return jsonResponse({
+          success: true,
+          updatedAt: nowIso,
+          bank: body.bank,
+          source: "d1",
+        });
+      }
+
+      const patch = await writeGistFile(
+        env,
+        BANK_STORE.gistFile,
+        body.bank,
+        BANK_STORE.gistDescription,
+        BANK_STORE.userAgent,
+        true
+      );
+      if (!patch.ok) {
+        return jsonResponse({ success: false, error: "Gist update failed", details: patch.details }, patch.status);
+      }
+      return jsonResponse({
+        success: true,
+        updatedAt: patch.updatedAt,
+        bank: body.bank,
+        source: "gist",
+      });
+    } catch (e) {
+      return jsonResponse({ success: false, error: e.message }, 500);
+    }
+  }
+
+  return jsonResponse({ success: false, error: "Method not allowed" }, 405);
+}
+
+async function handleDbStatusRequest(request, env) {
+  const url = new URL(request.url);
+  const db = env?.DB || null;
+  if (!db) {
+    return jsonResponse({ success: true, d1Bound: false, stores: {} });
+  }
+
+  try {
+    await ensureD1Schema(db);
+    const shouldSeed = url.searchParams.get("seed") === "1";
+    const seedReport = {};
+
+    if (shouldSeed) {
+      for (const cfg of Object.values(LIST_STORES)) {
+        const existing = await getStoreMeta(db, cfg.storeKey);
+        if (existing) {
+          seedReport[cfg.storeKey] = `already-in-d1 (${existing.item_count})`;
+          continue;
+        }
+        const gistRes = await readGistFile(env, cfg.gistFile, cfg.userAgent);
+        if (gistRes.ok && Array.isArray(gistRes.data) && (!cfg.requireNonEmpty || gistRes.data.length > 0)) {
+          const saved = await writeListToD1(db, cfg.storeKey, gistRes.data, gistRes.updatedAt, "d1-seeded-gist");
+          seedReport[cfg.storeKey] = `migrated (${saved.count})`;
+        } else {
+          seedReport[cfg.storeKey] = gistRes.exists ? "empty" : "not-in-gist";
+        }
+      }
+
+      const attExisting = await getStoreMeta(db, ATTENDANCE_STORE.storeKey);
+      if (attExisting) {
+        seedReport.attendance = `already-in-d1 (${attExisting.item_count} employees)`;
+      } else {
+        const attGist = await readGistFile(env, ATTENDANCE_STORE.gistFile, ATTENDANCE_STORE.userAgent);
+        if (attGist.ok && attGist.data && (Array.isArray(attGist.data.employees) || typeof attGist.data.monthlyData === "object")) {
+          const saved = await writeAttendanceToD1(db, attGist.data, attGist.updatedAt, "d1-seeded-gist");
+          seedReport.attendance = `migrated (${saved.count} employees)`;
+        } else {
+          seedReport.attendance = "empty";
+        }
+      }
+
+      const bankExisting = await getStoreMeta(db, BANK_STORE.storeKey);
+      if (bankExisting) {
+        seedReport.bank = "already-in-d1";
+      } else {
+        const bankGist = await readGistFile(env, BANK_STORE.gistFile, BANK_STORE.userAgent);
+        if (bankGist.ok && bankGist.data && typeof bankGist.data === "object" && !Array.isArray(bankGist.data)) {
+          await writeBankToD1(db, bankGist.data, bankGist.updatedAt, "d1-seeded-gist");
+          seedReport.bank = "migrated";
+        } else {
+          seedReport.bank = "empty";
+        }
+      }
+    }
+
+    const metaRes = await db
+      .prepare("SELECT store_key, initialized, updated_at, item_count, source FROM nsts_meta ORDER BY store_key ASC")
+      .all();
+    const stores = {};
+    for (const row of metaRes?.results || []) {
+      stores[row.store_key] = {
+        initialized: Boolean(row.initialized),
+        count: row.item_count,
+        updatedAt: row.updated_at,
+        source: row.source,
+      };
+    }
+
+    return jsonResponse({
+      success: true,
+      d1Bound: true,
+      databaseName: "northstar-db",
+      stores,
+      ...(shouldSeed ? { seedReport } : {}),
+    });
+  } catch (e) {
+    return jsonResponse({ success: false, d1Bound: true, error: e.message }, 500);
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // Live Cloud Sync API
-    if (url.pathname.startsWith("/api/sync")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
-      }
+    // Handle preflight CORS uniformly across all API endpoints
+    if (request.method === "OPTIONS" && url.pathname.startsWith("/api/")) {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
 
-      const token = getGithubToken(env);
+    if (url.pathname === "/api/db-status") {
+      return handleDbStatusRequest(request, env);
+    }
 
-      // GET /api/sync: retrieve latest live records
-      if (request.method === "GET") {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            headers: {
-              "User-Agent": "NorthStar-CloudSync",
-              "Authorization": `Bearer ${token}`,
-              "Accept": "application/vnd.github+json"
-            }
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const fileObj = data.files && data.files[GIST_FILE];
-            if (fileObj && fileObj.content) {
-              const records = JSON.parse(fileObj.content);
-              return new Response(JSON.stringify({
-                success: true,
-                records,
-                updatedAt: data.updated_at,
-                count: records.length
-              }), {
-                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-              });
-            }
-          }
-
-          // Fallback to raw gist URL
-          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${GIST_FILE}?t=${Date.now()}`);
-          if (rawRes.ok) {
-            const rawRecords = await rawRes.json();
-            return new Response(JSON.stringify({ success: true, records: rawRecords, source: "raw" }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          return new Response(JSON.stringify({ success: false, error: "Gist records unavailable" }), {
-            status: 502,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-
-      // POST /api/sync: persist updated records across all devices
-      if (request.method === "POST") {
-        try {
-          const body = await request.json();
-          if (!body || !Array.isArray(body.records)) {
-            return new Response(JSON.stringify({ success: false, error: "'records' must be an array" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: "PATCH",
-            headers: {
-              "User-Agent": "NorthStar-CloudSync",
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/json",
-              "Accept": "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              description: `North Star Workflow Live Cloud Sync (Records: ${body.records.length})`,
-              files: {
-                [GIST_FILE]: { content: JSON.stringify(body.records, null, 2) }
-              }
-            })
-          });
-
-          if (!patchRes.ok) {
-            const errText = await patchRes.text();
-            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
-              status: patchRes.status,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const updated = await patchRes.json();
-          return new Response(JSON.stringify({
-            success: true,
-            updatedAt: updated.updated_at,
-            count: body.records.length
-          }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
+    for (const [routePrefix, cfg] of Object.entries(LIST_STORES)) {
+      if (url.pathname.startsWith(routePrefix)) {
+        return handleListStoreRequest(request, env, ctx, cfg);
       }
     }
 
-    // Live Attendance & Payroll Cloud Sync API
     if (url.pathname.startsWith("/api/attendance-sync")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
-      }
-
-      const token = getGithubToken(env);
-      const ATTENDANCE_GIST_FILE = "attendance_records.json";
-
-      if (request.method === "GET") {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            headers: {
-              "User-Agent": "NorthStar-AttendanceSync",
-              "Authorization": `Bearer ${token}`,
-              "Accept": "application/vnd.github+json"
-            }
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const fileObj = data.files && data.files[ATTENDANCE_GIST_FILE];
-            if (fileObj) {
-              let attData = null;
-              if (fileObj.truncated || !fileObj.content) {
-                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ATTENDANCE_GIST_FILE}?t=${Date.now()}`;
-                const rawRes = await fetch(rawUrl);
-                if (rawRes.ok) {
-                  attData = await rawRes.json();
-                }
-              } else {
-                try {
-                  attData = JSON.parse(fileObj.content);
-                } catch (pe) {
-                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ATTENDANCE_GIST_FILE}?t=${Date.now()}`;
-                  const rawRes = await fetch(rawUrl);
-                  if (rawRes.ok) attData = await rawRes.json();
-                }
-              }
-
-              if (attData && (Array.isArray(attData.employees) || typeof attData.monthlyData === "object")) {
-                return new Response(JSON.stringify({
-                  success: true,
-                  data: attData,
-                  updatedAt: data.updated_at,
-                  source: "gist-api"
-                }), {
-                  headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-                });
-              }
-            }
-          }
-
-          // Fallback to direct raw gist URL
-          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ATTENDANCE_GIST_FILE}?t=${Date.now()}`);
-          if (rawRes.ok) {
-            const rawData = await rawRes.json();
-            if (rawData && (Array.isArray(rawData.employees) || typeof rawData.monthlyData === "object")) {
-              return new Response(JSON.stringify({
-                success: true,
-                data: rawData,
-                source: "gist-raw"
-              }), {
-                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-              });
-            }
-          }
-
-          return new Response(JSON.stringify({ success: true, data: null, message: "No data yet" }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          // Direct raw gist fallback on any error
-          try {
-            const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ATTENDANCE_GIST_FILE}?t=${Date.now()}`);
-            if (rawRes.ok) {
-              const rawData = await rawRes.json();
-              if (rawData) {
-                return new Response(JSON.stringify({
-                  success: true,
-                  data: rawData,
-                  source: "gist-raw-fallback"
-                }), {
-                  headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-                });
-              }
-            }
-          } catch (_) {}
-
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-
-      if (request.method === "POST") {
-        try {
-          const body = await request.json();
-          if (!body || !body.data) {
-            return new Response(JSON.stringify({ success: false, error: "'data' is required" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: "PATCH",
-            headers: {
-              "User-Agent": "NorthStar-AttendanceSync",
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/json",
-              "Accept": "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              description: "North Star Attendance & Payroll Live Sync",
-              files: {
-                [ATTENDANCE_GIST_FILE]: { content: JSON.stringify(body.data, null, 2) }
-              }
-            })
-          });
-
-          if (!patchRes.ok) {
-            const errText = await patchRes.text();
-            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
-              status: patchRes.status,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const updated = await patchRes.json();
-          return new Response(JSON.stringify({
-            success: true,
-            updatedAt: updated.updated_at
-          }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
+      return handleAttendanceRequest(request, env, ctx);
     }
 
-    // Live Accounts & Cash Book Cloud Sync API
-    if (url.pathname.startsWith("/api/accounts-sync")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
-      }
-
-      const token = getGithubToken(env);
-      const ACCOUNTS_GIST_FILE = "accounts_records.json";
-
-      if (request.method === "GET") {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            headers: {
-              "User-Agent": "NorthStar-AccountsSync",
-              "Authorization": `Bearer ${token}`,
-              "Accept": "application/vnd.github+json"
-            }
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const fileObj = data.files && data.files[ACCOUNTS_GIST_FILE];
-            if (fileObj) {
-              let records = null;
-              // Handle large files (> 1MB) where GitHub truncates API payload
-              if (fileObj.truncated || !fileObj.content) {
-                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ACCOUNTS_GIST_FILE}?t=${Date.now()}`;
-                const rawRes = await fetch(rawUrl);
-                if (rawRes.ok) {
-                  records = await rawRes.json();
-                }
-              } else {
-                try {
-                  records = JSON.parse(fileObj.content);
-                } catch (pe) {
-                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ACCOUNTS_GIST_FILE}?t=${Date.now()}`;
-                  const rawRes = await fetch(rawUrl);
-                  if (rawRes.ok) records = await rawRes.json();
-                }
-              }
-
-              if (Array.isArray(records) && records.length > 0) {
-                return new Response(JSON.stringify({
-                  success: true,
-                  records,
-                  updatedAt: data.updated_at,
-                  count: records.length,
-                  source: "gist-api"
-                }), {
-                  headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-                });
-              }
-            }
-          }
-
-          // Fallback to direct raw gist URL
-          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${ACCOUNTS_GIST_FILE}?t=${Date.now()}`);
-          if (rawRes.ok) {
-            const rawData = await rawRes.json();
-            if (Array.isArray(rawData) && rawData.length > 0) {
-              return new Response(JSON.stringify({
-                success: true,
-                records: rawData,
-                count: rawData.length,
-                source: "gist-raw"
-              }), {
-                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-              });
-            }
-          }
-
-          return new Response(JSON.stringify({ success: false, error: "Accounts records unavailable" }), {
-            status: 502,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-
-      if (request.method === "POST") {
-        try {
-          const body = await request.json();
-          if (!body || !Array.isArray(body.records)) {
-            return new Response(JSON.stringify({ success: false, error: "'records' must be an array" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: "PATCH",
-            headers: {
-              "User-Agent": "NorthStar-AccountsSync",
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/json",
-              "Accept": "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              description: `North Star Accounts Live Sync (Records: ${body.records.length})`,
-              files: {
-                [ACCOUNTS_GIST_FILE]: { content: JSON.stringify(body.records) }
-              }
-            })
-          });
-
-          if (!patchRes.ok) {
-            const errText = await patchRes.text();
-            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
-              status: patchRes.status,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const updated = await patchRes.json();
-          return new Response(JSON.stringify({
-            success: true,
-            updatedAt: updated.updated_at,
-            count: body.records.length
-          }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-    }
-
-    // Live Saved Regular Clients Directory Sync API
-    if (url.pathname.startsWith("/api/clients-sync")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
-      }
-
-      const token = getGithubToken(env);
-      const CLIENTS_GIST_FILE = "clients_directory.json";
-
-      if (request.method === "GET") {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            headers: {
-              "User-Agent": "NorthStar-ClientsSync",
-              "Authorization": `Bearer ${token}`,
-              "Accept": "application/vnd.github+json"
-            }
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const fileObj = data.files && data.files[CLIENTS_GIST_FILE];
-            if (fileObj) {
-              let clients = null;
-              if (fileObj.truncated || !fileObj.content) {
-                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${CLIENTS_GIST_FILE}?t=${Date.now()}`;
-                const rawRes = await fetch(rawUrl);
-                if (rawRes.ok) clients = await rawRes.json();
-              } else {
-                try {
-                  clients = JSON.parse(fileObj.content);
-                } catch (pe) {
-                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${CLIENTS_GIST_FILE}?t=${Date.now()}`;
-                  const rawRes = await fetch(rawUrl);
-                  if (rawRes.ok) clients = await rawRes.json();
-                }
-              }
-
-              return new Response(JSON.stringify({
-                success: true,
-                clients: Array.isArray(clients) ? clients : [],
-                updatedAt: data.updated_at,
-                count: Array.isArray(clients) ? clients.length : 0,
-                source: "gist-api"
-              }), {
-                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-              });
-            }
-
-            // Directory file not created in gist yet
-            return new Response(JSON.stringify({
-              success: true,
-              clients: [],
-              initialized: false,
-              source: "empty"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${CLIENTS_GIST_FILE}?t=${Date.now()}`);
-          if (rawRes.ok) {
-            const rawData = await rawRes.json();
-            return new Response(JSON.stringify({
-              success: true,
-              clients: Array.isArray(rawData) ? rawData : [],
-              count: Array.isArray(rawData) ? rawData.length : 0,
-              source: "gist-raw"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          return new Response(JSON.stringify({ success: false, error: "Clients directory unavailable" }), {
-            status: 502,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-
-      if (request.method === "POST") {
-        try {
-          const body = await request.json();
-          if (!body || !Array.isArray(body.clients)) {
-            return new Response(JSON.stringify({ success: false, error: "'clients' must be an array" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: "PATCH",
-            headers: {
-              "User-Agent": "NorthStar-ClientsSync",
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/json",
-              "Accept": "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              description: `North Star Clients Directory Sync (Clients: ${body.clients.length})`,
-              files: {
-                [CLIENTS_GIST_FILE]: { content: JSON.stringify(body.clients, null, 2) }
-              }
-            })
-          });
-
-          if (!patchRes.ok) {
-            const errText = await patchRes.text();
-            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
-              status: patchRes.status,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const updated = await patchRes.json();
-          return new Response(JSON.stringify({
-            success: true,
-            updatedAt: updated.updated_at,
-            count: body.clients.length
-          }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-    }
-
-    // Live Receipt Vouchers Cloud Sync API
-    if (url.pathname.startsWith("/api/receipt-vouchers-sync")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
-      }
-
-      const token = getGithubToken(env);
-      const RV_GIST_FILE = "receipt_vouchers.json";
-
-      if (request.method === "GET") {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            headers: {
-              "User-Agent": "NorthStar-ReceiptVouchersSync",
-              "Authorization": `Bearer ${token}`,
-              "Accept": "application/vnd.github+json"
-            }
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const fileObj = data.files && data.files[RV_GIST_FILE];
-            if (fileObj) {
-              let vouchers = null;
-              if (fileObj.truncated || !fileObj.content) {
-                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${RV_GIST_FILE}?t=${Date.now()}`;
-                const rawRes = await fetch(rawUrl);
-                if (rawRes.ok) vouchers = await rawRes.json();
-              } else {
-                try {
-                  vouchers = JSON.parse(fileObj.content);
-                } catch (pe) {
-                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${RV_GIST_FILE}?t=${Date.now()}`;
-                  const rawRes = await fetch(rawUrl);
-                  if (rawRes.ok) vouchers = await rawRes.json();
-                }
-              }
-
-              return new Response(JSON.stringify({
-                success: true,
-                vouchers: Array.isArray(vouchers) ? vouchers : [],
-                updatedAt: data.updated_at,
-                count: Array.isArray(vouchers) ? vouchers.length : 0,
-                source: "gist-api"
-              }), {
-                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-              });
-            }
-
-            return new Response(JSON.stringify({
-              success: true,
-              vouchers: [],
-              initialized: false,
-              source: "empty"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${RV_GIST_FILE}?t=${Date.now()}`);
-          if (rawRes.ok) {
-            const rawData = await rawRes.json();
-            return new Response(JSON.stringify({
-              success: true,
-              vouchers: Array.isArray(rawData) ? rawData : [],
-              count: Array.isArray(rawData) ? rawData.length : 0,
-              source: "gist-raw"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          return new Response(JSON.stringify({ success: false, error: "Receipt vouchers unavailable" }), {
-            status: 502,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-
-      if (request.method === "POST") {
-        try {
-          const body = await request.json();
-          if (!body || !Array.isArray(body.vouchers)) {
-            return new Response(JSON.stringify({ success: false, error: "'vouchers' must be an array" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: "PATCH",
-            headers: {
-              "User-Agent": "NorthStar-ReceiptVouchersSync",
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/json",
-              "Accept": "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              description: `North Star Receipt Vouchers Live Sync (Count: ${body.vouchers.length})`,
-              files: {
-                [RV_GIST_FILE]: { content: JSON.stringify(body.vouchers, null, 2) }
-              }
-            })
-          });
-
-          if (!patchRes.ok) {
-            const errText = await patchRes.text();
-            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
-              status: patchRes.status,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const updated = await patchRes.json();
-          return new Response(JSON.stringify({
-            success: true,
-            updatedAt: updated.updated_at,
-            count: body.vouchers.length
-          }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-    }
-
-    // Live Company Bank Details Cloud Sync API
     if (url.pathname.startsWith("/api/bank-settings-sync")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
-      }
-
-      const token = getGithubToken(env);
-      const BANK_GIST_FILE = "company_bank_details.json";
-
-      if (request.method === "GET") {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            headers: {
-              "User-Agent": "NorthStar-BankSettingsSync",
-              "Authorization": `Bearer ${token}`,
-              "Accept": "application/vnd.github+json"
-            }
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const fileObj = data.files && data.files[BANK_GIST_FILE];
-            if (fileObj) {
-              let bank = null;
-              if (fileObj.truncated || !fileObj.content) {
-                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${BANK_GIST_FILE}?t=${Date.now()}`;
-                const rawRes = await fetch(rawUrl);
-                if (rawRes.ok) bank = await rawRes.json();
-              } else {
-                try {
-                  bank = JSON.parse(fileObj.content);
-                } catch (pe) {
-                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${BANK_GIST_FILE}?t=${Date.now()}`;
-                  const rawRes = await fetch(rawUrl);
-                  if (rawRes.ok) bank = await rawRes.json();
-                }
-              }
-
-              return new Response(JSON.stringify({
-                success: true,
-                bank: bank && typeof bank === "object" && !Array.isArray(bank) ? bank : null,
-                initialized: Boolean(bank && typeof bank === "object"),
-                updatedAt: data.updated_at,
-                source: fileObj.truncated ? "gist-raw-url" : "gist-api"
-              }), {
-                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-              });
-            }
-
-            return new Response(JSON.stringify({
-              success: true,
-              bank: null,
-              initialized: false,
-              source: "empty"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${BANK_GIST_FILE}?t=${Date.now()}`);
-          if (rawRes.ok) {
-            const rawBank = await rawRes.json();
-            return new Response(JSON.stringify({
-              success: true,
-              bank: rawBank && typeof rawBank === "object" ? rawBank : null,
-              initialized: true,
-              source: "gist-raw"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          return new Response(JSON.stringify({ success: false, error: "Bank settings unavailable" }), {
-            status: 502,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-
-      if (request.method === "POST") {
-        try {
-          const body = await request.json();
-          if (!body || !body.bank || typeof body.bank !== "object" || Array.isArray(body.bank)) {
-            return new Response(JSON.stringify({ success: false, error: "'bank' must be an object" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: "PATCH",
-            headers: {
-              "User-Agent": "NorthStar-BankSettingsSync",
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/json",
-              "Accept": "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              description: "North Star Company Bank Details Sync",
-              files: {
-                [BANK_GIST_FILE]: { content: JSON.stringify(body.bank, null, 2) }
-              }
-            })
-          });
-
-          if (!patchRes.ok) {
-            const errText = await patchRes.text();
-            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
-              status: patchRes.status,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const updated = await patchRes.json();
-          return new Response(JSON.stringify({
-            success: true,
-            updatedAt: updated.updated_at,
-            bank: body.bank
-          }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-    }
-
-    // Live Petty Cash Cloud Sync API (completely isolated from Accounts/Workflow/Attendance)
-    if (url.pathname.startsWith("/api/pettycash-sync")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
-      }
-
-      const token = getGithubToken(env);
-      const PC_GIST_FILE = "pettycash_records.json";
-
-      if (request.method === "GET") {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            headers: {
-              "User-Agent": "NorthStar-PettyCashSync",
-              "Authorization": `Bearer ${token}`,
-              "Accept": "application/vnd.github+json"
-            }
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const fileObj = data.files && data.files[PC_GIST_FILE];
-            if (fileObj) {
-              let entries = [];
-              if (fileObj.truncated || !fileObj.content) {
-                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${PC_GIST_FILE}?t=${Date.now()}`;
-                const rawRes = await fetch(rawUrl);
-                if (rawRes.ok) entries = await rawRes.json();
-              } else {
-                try {
-                  entries = JSON.parse(fileObj.content);
-                } catch (pe) {
-                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${PC_GIST_FILE}?t=${Date.now()}`;
-                  const rawRes = await fetch(rawUrl);
-                  if (rawRes.ok) entries = await rawRes.json();
-                }
-              }
-
-              return new Response(JSON.stringify({
-                success: true,
-                entries: Array.isArray(entries) ? entries : [],
-                updatedAt: data.updated_at,
-                count: Array.isArray(entries) ? entries.length : 0,
-                source: "gist-api"
-              }), {
-                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-              });
-            }
-
-            return new Response(JSON.stringify({
-              success: true,
-              entries: [],
-              initialized: false,
-              source: "empty"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${PC_GIST_FILE}?t=${Date.now()}`);
-          if (rawRes.ok) {
-            const rawData = await rawRes.json();
-            return new Response(JSON.stringify({
-              success: true,
-              entries: Array.isArray(rawData) ? rawData : [],
-              count: Array.isArray(rawData) ? rawData.length : 0,
-              source: "gist-raw"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          return new Response(JSON.stringify({ success: false, error: "Petty cash records unavailable" }), {
-            status: 502,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-
-      if (request.method === "POST") {
-        try {
-          const body = await request.json();
-          if (!body || !Array.isArray(body.entries)) {
-            return new Response(JSON.stringify({ success: false, error: "'entries' must be an array" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: "PATCH",
-            headers: {
-              "User-Agent": "NorthStar-PettyCashSync",
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/json",
-              "Accept": "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              description: `North Star Petty Cash Live Sync (Entries: ${body.entries.length})`,
-              files: {
-                [PC_GIST_FILE]: { content: JSON.stringify(body.entries, null, 2) }
-              }
-            })
-          });
-
-          if (!patchRes.ok) {
-            const errText = await patchRes.text();
-            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
-              status: patchRes.status,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const updated = await patchRes.json();
-          return new Response(JSON.stringify({
-            success: true,
-            updatedAt: updated.updated_at,
-            count: body.entries.length
-          }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-    }
-
-    // Live Method Statements Cloud Sync API (compact JSON only, zero binary PDF/DOCX storage)
-    if (url.pathname.startsWith("/api/ms-sync")) {
-      if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
-      }
-
-      const token = getGithubToken(env);
-      const MS_GIST_FILE = "method_statements.json";
-
-      if (request.method === "GET") {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            headers: {
-              "User-Agent": "NorthStar-MethodStatementsSync",
-              "Authorization": `Bearer ${token}`,
-              "Accept": "application/vnd.github+json"
-            }
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            const fileObj = data.files && data.files[MS_GIST_FILE];
-            if (fileObj) {
-              let items = [];
-              if (fileObj.truncated || !fileObj.content) {
-                const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${MS_GIST_FILE}?t=${Date.now()}`;
-                const rawRes = await fetch(rawUrl);
-                if (rawRes.ok) items = await rawRes.json();
-              } else {
-                try {
-                  items = JSON.parse(fileObj.content);
-                } catch (pe) {
-                  const rawUrl = fileObj.raw_url || `https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${MS_GIST_FILE}?t=${Date.now()}`;
-                  const rawRes = await fetch(rawUrl);
-                  if (rawRes.ok) items = await rawRes.json();
-                }
-              }
-
-              return new Response(JSON.stringify({
-                success: true,
-                methodStatements: Array.isArray(items) ? items : [],
-                updatedAt: data.updated_at,
-                count: Array.isArray(items) ? items.length : 0,
-                source: "gist-api"
-              }), {
-                headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-              });
-            }
-
-            return new Response(JSON.stringify({
-              success: true,
-              methodStatements: [],
-              initialized: false,
-              source: "empty"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const rawRes = await fetch(`https://gist.githubusercontent.com/althafn7/${GIST_ID}/raw/${MS_GIST_FILE}?t=${Date.now()}`);
-          if (rawRes.ok) {
-            const rawData = await rawRes.json();
-            return new Response(JSON.stringify({
-              success: true,
-              methodStatements: Array.isArray(rawData) ? rawData : [],
-              count: Array.isArray(rawData) ? rawData.length : 0,
-              source: "gist-raw"
-            }), {
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          return new Response(JSON.stringify({ success: false, error: "Method statements unavailable" }), {
-            status: 502,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
-
-      if (request.method === "POST") {
-        try {
-          const body = await request.json();
-          if (!body || !Array.isArray(body.methodStatements)) {
-            return new Response(JSON.stringify({ success: false, error: "'methodStatements' must be an array" }), {
-              status: 400,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: "PATCH",
-            headers: {
-              "User-Agent": "NorthStar-MethodStatementsSync",
-              "Authorization": `Bearer ${token}`,
-              "Content-Type": "application/json",
-              "Accept": "application/vnd.github+json"
-            },
-            body: JSON.stringify({
-              description: `North Star Method Statements Live Sync (Count: ${body.methodStatements.length})`,
-              files: {
-                [MS_GIST_FILE]: { content: JSON.stringify(body.methodStatements, null, 2) }
-              }
-            })
-          });
-
-          if (!patchRes.ok) {
-            const errText = await patchRes.text();
-            return new Response(JSON.stringify({ success: false, error: "Gist update failed", details: errText }), {
-              status: patchRes.status,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-            });
-          }
-
-          const updated = await patchRes.json();
-          return new Response(JSON.stringify({
-            success: true,
-            updatedAt: updated.updated_at,
-            count: body.methodStatements.length
-          }), {
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        } catch (e) {
-          return new Response(JSON.stringify({ success: false, error: e.message }), {
-            status: 500,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS }
-          });
-        }
-      }
+      return handleBankRequest(request, env, ctx);
     }
 
     // Gemini-powered Method Statement Draft & Refinement API

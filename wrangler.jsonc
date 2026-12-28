@@ -5,5 +5,12 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "northstar-db",
+      "database_id": "da1f0bc0-a653-479f-8c2d-8f349229b0ab"
+    }
+  ]
 }
