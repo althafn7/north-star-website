@@ -1664,8 +1664,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         </div>
         <div class="flex items-center gap-3">
           <button id="backup-json-btn" type="button" class="font-medium text-red-400 underline transition-colors hover:text-red-300">Download JSON Backup</button>
-          <span class="font-bold text-red-400">•</span>
-          <button id="reset-sample-btn" type="button" class="font-medium text-red-400 underline transition-colors hover:text-red-300">Reload Sample Data</button>
         </div>
       </section>
     </main>
@@ -5154,7 +5152,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
 
     const exportCsvBtn = document.getElementById("export-csv-btn");
     const backupJsonBtn = document.getElementById("backup-json-btn");
-    const resetSampleBtn = document.getElementById("reset-sample-btn");
 
     // Initialize Auth (Admin only — never accessible to Suresh role)
     function checkAuth() {
@@ -8154,14 +8151,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    });
-
-    // Reload 2026 Register
-    resetSampleBtn.addEventListener("click", () => {
-      if (confirm("Reset table to official 2026 Register? (Will replace current records)")) {
-        records = REGISTER_2026_RECORDS;
-        saveRecords();
-      }
     });
 
     // Cloud Sync Listeners

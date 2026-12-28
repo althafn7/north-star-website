@@ -783,8 +783,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           </div>
           <div class="flex items-center gap-3">
             <button id="backup-json-btn" type="button" class="font-medium text-red-400 underline transition-colors hover:text-red-300">Download Attendance JSON</button>
-            <span class="font-bold text-red-400">•</span>
-            <button id="reset-sample-btn" type="button" class="font-medium text-red-400 underline transition-colors hover:text-red-300">Reload Initial 4 Staff</button>
           </div>
         </section>
       </main>
@@ -5612,17 +5610,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           document.body.appendChild(dlAnchor);
           dlAnchor.click();
           dlAnchor.remove();
-        });
-      }
-
-      const resetSampleBtn = document.getElementById("reset-sample-btn");
-      if (resetSampleBtn) {
-        resetSampleBtn.addEventListener("click", () => {
-          if (confirm("Reset to initial 4 employees? Current unsaved entries will be restored to default.")) {
-            employees = JSON.parse(JSON.stringify(INITIAL_EMPLOYEES));
-            saveData();
-            render();
-          }
         });
       }
 
