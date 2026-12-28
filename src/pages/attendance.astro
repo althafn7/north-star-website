@@ -1583,6 +1583,8 @@ import "../styles/global.css";
             if (!r || typeof r !== "object") return false;
             const st = String(r.status || "").trim().toLowerCase();
             if (st === "lost" || st === "cancelled") return false;
+            const ws = String(r.workStatus || "").trim().toLowerCase();
+            if (ws === "completed") return false;
             const subj = String((r.quoteDoc && r.quoteDoc.subject) || r.scope || "").trim();
             const ref = String(r.ref || "").trim();
             return Boolean(subj || ref);
