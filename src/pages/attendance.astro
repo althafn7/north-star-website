@@ -1209,7 +1209,15 @@ import "../styles/global.css";
             <span id="att-list-count-badge" class="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[10.5px] font-bold text-amber-300 border border-amber-500/30">1 employee</span>
             <span id="att-list-file-name-badge" class="hidden sm:inline-block font-mono text-[11px] text-white/50 bg-white/5 px-2 py-0.5 rounded border border-white/10" title="PDF File Name"></span>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label
+              id="att-show-project-label"
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 select-none transition-colors hover:bg-emerald-500/25"
+              title="Show or hide Project / Job column in preview & PDF"
+            >
+              <input type="checkbox" id="att-show-project-toggle" checked class="h-3.5 w-3.5 accent-emerald-400 cursor-pointer" />
+              <span>Show Project Column</span>
+            </label>
             <button
               type="button"
               id="print-attendance-list-btn"
@@ -2075,6 +2083,8 @@ import "../styles/global.css";
       const attListCountBadge = document.getElementById("att-list-count-badge");
       const attListFileNameBadge = document.getElementById("att-list-file-name-badge");
       const printableAttendanceList = document.getElementById("printable-attendance-list");
+      const attShowProjectToggle = document.getElementById("att-show-project-toggle");
+      const attShowProjectLabel = document.getElementById("att-show-project-label");
       const openAttendanceListBtn = document.getElementById("open-attendance-list-btn");
       const openAttendanceListBtnText = document.getElementById("open-attendance-list-btn-text");
       const openCombinedTimesheetBtn = document.getElementById("open-combined-timesheet-btn");
@@ -3579,6 +3589,20 @@ import "../styles/global.css";
 
       // ================= View & Print Single / Multi-Employee Attendance List PDF =================
       let activeAttendanceFileName = "";
+      let activeAttendanceTargets = [];
+      let activeAttendancePeriodDetails = null;
+
+      function formatPrintedProjectLabel(rawProj) {
+        return String(rawProj || "").replace(/\s*\(NSTS\/[^)]+\)\s*$/i, "").trim();
+      }
+
+      function updateAttShowProjectStyle() {
+        if (!attShowProjectToggle || !attShowProjectLabel) return;
+        const on = attShowProjectToggle.checked;
+        attShowProjectLabel.className = on
+          ? "inline-flex cursor-pointer items-center gap-1.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-semibold text-emerald-300 select-none transition-colors hover:bg-emerald-500/25"
+          : "inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/60 select-none transition-colors hover:bg-white/10";
+      }
 
       function escapeAttHtml(str) {
         return String(str ?? "")
@@ -3596,7 +3620,7 @@ import "../styles/global.css";
         document.title = DEFAULT_PORTAL_TITLE;
       }
 
-      function buildEmployeeAttendancePageHtml(emp, p, sheetIndex, totalSheets) {
+      function buildEmployeeAttendancePageHtml(emp, p, sheetIndex, totalSheets, showProjectCol = true) {
         const empMonth = (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][emp.id]) || {};
         const isTemp = isTempEmp(emp);
         const savedDays = empMonth.days || null;
@@ -3610,6 +3634,7 @@ import "../styles/global.css";
         let sumOt = 0;
         let sumTotal = 0;
         let loggedDays = 0;
+        const distinctProjects = new Set();
         let rowsHtml = "";
 
         for (let d = 1; d <= p.days; d++) {
@@ -3621,6 +3646,7 @@ import "../styles/global.css";
 
           let norm = isTemp ? 0 : 8;
           let ot = 0;
+          let rawProj = "";
 
           if (savedDays && savedDays[d] !== undefined) {
             norm = (savedDays[d].normal !== undefined && savedDays[d].normal !== "" && Number(savedDays[d].normal) >= 0)
@@ -3629,6 +3655,7 @@ import "../styles/global.css";
             ot = (savedDays[d].ot !== undefined && savedDays[d].ot !== "" && Number(savedDays[d].ot) >= 0)
               ? Number(savedDays[d].ot)
               : 0;
+            rawProj = typeof savedDays[d].project === "string" ? savedDays[d].project.trim() : "";
           } else {
             if (isTemp) {
               norm = (d === 1 && empMonth.totalHours !== undefined) ? (Number(empMonth.totalHours) || 0) : 0;
@@ -3644,6 +3671,9 @@ import "../styles/global.css";
           sumOt += ot;
           sumTotal += dayTotal;
           if (dayTotal > 0) loggedDays += 1;
+
+          const projDisplay = dayTotal > 0 ? formatPrintedProjectLabel(rawProj) : "";
+          if (projDisplay) distinctProjects.add(projDisplay);
 
           let statusLabel = "Present";
           let statusClass = "text-emerald-800";
@@ -3662,6 +3692,9 @@ import "../styles/global.css";
           }
 
           const rowBg = isFriday ? "att-friday-row bg-slate-100/90" : (d % 2 === 0 ? "bg-gray-50/50" : "bg-white");
+          const projTdHtml = showProjectCol
+            ? `<td class="border border-black px-2 py-0.5 text-[9.5px] ${projDisplay ? 'font-semibold text-slate-900 text-left' : 'text-gray-400 text-center'} truncate" title="${escapeAttHtml(rawProj)}">${projDisplay ? escapeAttHtml(projDisplay) : "—"}</td>`
+            : "";
 
           rowsHtml += `
             <tr class="${rowBg}">
@@ -3670,7 +3703,8 @@ import "../styles/global.css";
               <td class="border border-black px-2 py-0.5 text-center font-mono text-[10px] font-semibold">${norm}</td>
               <td class="border border-black px-2 py-0.5 text-center font-mono text-[10px] ${ot > 0 ? 'font-bold text-amber-800' : 'text-gray-400'}">${ot > 0 ? ot : "0"}</td>
               <td class="border border-black px-2 py-0.5 text-center font-mono text-[10px] font-bold">${dayTotal}</td>
-              <td class="border border-black px-2 py-0.5 text-[10px] ${statusClass}">${statusLabel}</td>
+              <td class="border border-black px-2 py-0.5 text-[10px] whitespace-nowrap ${statusClass}">${statusLabel}</td>
+              ${projTdHtml}
             </tr>
           `;
         }
@@ -3721,15 +3755,16 @@ import "../styles/global.css";
 
             <!-- Daily Table -->
             <div class="mt-2.5">
-              <table class="w-full border-collapse border border-black text-left">
+              <table class="w-full ${showProjectCol ? 'table-fixed' : ''} border-collapse border border-black text-left">
                 <thead class="bg-gray-100 text-[9.5px] font-bold uppercase">
                   <tr>
-                    <th class="border border-black px-2 py-1 w-24">Date</th>
-                    <th class="border border-black px-2 py-1 w-14 text-center">Day</th>
-                    <th class="border border-black px-2 py-1 w-20 text-center">Normal Hrs</th>
-                    <th class="border border-black px-2 py-1 w-16 text-center">OT Hrs</th>
-                    <th class="border border-black px-2 py-1 w-20 text-center">Total Hrs</th>
-                    <th class="border border-black px-2 py-1">Status / Remarks</th>
+                    <th class="border border-black px-2 py-1 ${showProjectCol ? 'w-[84px]' : 'w-24'}">Date</th>
+                    <th class="border border-black px-2 py-1 ${showProjectCol ? 'w-[42px]' : 'w-14'} text-center">Day</th>
+                    <th class="border border-black px-2 py-1 ${showProjectCol ? 'w-[68px]' : 'w-20'} text-center">Normal Hrs</th>
+                    <th class="border border-black px-2 py-1 ${showProjectCol ? 'w-[54px]' : 'w-16'} text-center">OT Hrs</th>
+                    <th class="border border-black px-2 py-1 ${showProjectCol ? 'w-[64px]' : 'w-20'} text-center">Total Hrs</th>
+                    <th class="border border-black px-2 py-1 ${showProjectCol ? 'w-[108px]' : ''}">Status / Remarks</th>
+                    ${showProjectCol ? '<th class="border border-black px-2 py-1 bg-emerald-50 text-emerald-900">Project / Job Worked</th>' : ''}
                   </tr>
                 </thead>
                 <tbody>
@@ -3742,6 +3777,7 @@ import "../styles/global.css";
                     <td class="border border-black px-2 py-1 text-center font-mono text-[10.5px]">${sumOt} hrs</td>
                     <td class="border border-black px-2 py-1 text-center font-mono text-[10.5px] font-extrabold">${sumTotal} hrs</td>
                     <td class="border border-black px-2 py-1 text-[9.5px] font-semibold">Verified Total Hours</td>
+                    ${showProjectCol ? `<td class="border border-black px-2 py-1 text-[9.5px] font-semibold text-emerald-900">${distinctProjects.size > 0 ? `${distinctProjects.size} Distinct Project(s) Logged` : "No Project Selected"}</td>` : ""}
                   </tr>
                 </tfoot>
               </table>
@@ -3817,17 +3853,30 @@ import "../styles/global.css";
         if (attListFileNameBadge) {
           attListFileNameBadge.textContent = `${activeAttendanceFileName}.pdf`;
         }
-        if (printableAttendanceList) {
-          printableAttendanceList.innerHTML = targetEmployees
-            .map((emp, idx) => buildEmployeeAttendancePageHtml(emp, p, idx, targetEmployees.length))
-            .join("");
-        }
+        activeAttendanceTargets = targetEmployees;
+        activeAttendancePeriodDetails = p;
+        renderActiveAttendanceSheets();
 
         if (attendanceListModal) {
           attendanceListModal.classList.remove("hidden");
           attendanceListModal.classList.add("flex");
         }
       };
+
+      function renderActiveAttendanceSheets() {
+        if (!printableAttendanceList || !activeAttendancePeriodDetails || activeAttendanceTargets.length === 0) return;
+        const showProj = attShowProjectToggle ? attShowProjectToggle.checked : true;
+        updateAttShowProjectStyle();
+        printableAttendanceList.innerHTML = activeAttendanceTargets
+          .map((emp, idx) => buildEmployeeAttendancePageHtml(emp, activeAttendancePeriodDetails, idx, activeAttendanceTargets.length, showProj))
+          .join("");
+      }
+
+      if (attShowProjectToggle) {
+        attShowProjectToggle.addEventListener("change", () => {
+          renderActiveAttendanceSheets();
+        });
+      }
 
       if (closeAttendanceListBtn) {
         closeAttendanceListBtn.addEventListener("click", closeAttendanceList);
