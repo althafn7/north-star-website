@@ -1872,7 +1872,7 @@ import "../styles/global.css";
         });
     }
 
-    async function pushToCloud() {
+    async function pushToCloud(deltaBody = null) {
       const syncText = document.getElementById("cloud-sync-text");
       const syncIcon = document.getElementById("cloud-sync-icon");
       if (syncIcon) syncIcon.classList.add("animate-spin");
@@ -1882,9 +1882,17 @@ import "../styles/global.css";
         const res = await fetch("/api/accounts-sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ records })
+          body: JSON.stringify(deltaBody || { records })
         });
         if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && Array.isArray(data.records)) {
+            records = data.records;
+            saveLocal();
+            populateFilterDropdowns();
+            renderYearTabs();
+            renderTable();
+          }
           const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
           const footerStatus = document.getElementById("footer-sync-status");
@@ -3063,7 +3071,7 @@ import "../styles/global.css";
       r.approvedBy = "admin";
       r.approvedAt = new Date().toISOString();
       saveLocal();
-      pushToCloud();
+      pushToCloud({ action: "upsert", item: r, prepend: true });
       populateFilterDropdowns();
       renderYearTabs();
       renderTable();
@@ -3095,7 +3103,7 @@ import "../styles/global.css";
       if (idx !== -1) {
         records.splice(idx, 1);
         saveLocal();
-        pushToCloud();
+        pushToCloud({ action: "delete", itemId: id });
         populateFilterDropdowns();
         renderYearTabs();
         renderTable();
@@ -3322,9 +3330,11 @@ import "../styles/global.css";
         return;
       }
 
+      const changedCatRecords = [];
       records.forEach((r) => {
         if ((r.category || "").trim() === oldName) {
           r.category = target;
+          changedCatRecords.push(r);
         }
       });
 
@@ -3334,7 +3344,7 @@ import "../styles/global.css";
 
       activeEditingCategory = null;
       saveLocal();
-      pushToCloud();
+      pushToCloud(changedCatRecords.length > 0 ? { action: "upsert_many", items: changedCatRecords } : null);
       populateFilterDropdowns();
       renderYearTabs();
       renderTable();
@@ -3997,7 +4007,8 @@ import "../styles/global.css";
           }
 
           saveLocal();
-          pushToCloud();
+          const savedRec = id ? records.find((x) => x.id === id) : records[0];
+          pushToCloud(savedRec ? { action: "upsert", item: savedRec, prepend: true } : null);
           closeTxnModal();
           populateFilterDropdowns();
           renderYearTabs();
@@ -4135,7 +4146,7 @@ import "../styles/global.css";
         }
       }
 
-      async function pushReceiptVouchersToCloud() {
+      async function pushReceiptVouchersToCloud(deltaBody = null) {
         const syncText = document.getElementById("cloud-sync-text");
         const syncIcon = document.getElementById("cloud-sync-icon");
         if (syncIcon) syncIcon.classList.add("animate-spin");
@@ -4144,9 +4155,15 @@ import "../styles/global.css";
           const res = await fetch("/api/receipt-vouchers-sync", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ vouchers: receiptVouchers })
+            body: JSON.stringify(deltaBody || { vouchers: receiptVouchers })
           });
           if (res.ok) {
+            const data = await res.json().catch(() => null);
+            if (data && Array.isArray(data.vouchers)) {
+              receiptVouchers = data.vouchers;
+              saveReceiptVouchersLocal();
+              renderReceiptVouchers();
+            }
             const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
             if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
           } else if (syncText) {
@@ -4563,7 +4580,7 @@ import "../styles/global.css";
         rv.approvedBy = "admin";
         rv.approvedAt = new Date().toISOString();
         saveReceiptVouchersLocal();
-        pushReceiptVouchersToCloud();
+        pushReceiptVouchersToCloud({ action: "upsert", item: rv, prepend: true });
         renderReceiptVouchers();
         const modal = document.getElementById("rv-slip-modal");
         if (modal && !modal.classList.contains("hidden")) {
@@ -4580,7 +4597,7 @@ import "../styles/global.css";
         }
         receiptVouchers = receiptVouchers.filter((x) => x.id !== id);
         saveReceiptVouchersLocal();
-        pushReceiptVouchersToCloud();
+        pushReceiptVouchersToCloud({ action: "delete", itemId: id });
         renderReceiptVouchers();
       }
 
@@ -4709,7 +4726,8 @@ import "../styles/global.css";
           }
 
           saveReceiptVouchersLocal();
-          pushReceiptVouchersToCloud();
+          const savedRv = receiptVouchers.find((x) => x.id === targetId);
+          pushReceiptVouchersToCloud(savedRv ? { action: "upsert", item: savedRv, prepend: true } : null);
           closeRvModal();
           switchAccountsTab("rv");
           openRvSlipModal(targetId);
@@ -4783,6 +4801,24 @@ import "../styles/global.css";
       }
 
       checkAuth();
+
+      // Auto-refresh from Cloudflare D1 when switching back to tab
+      let lastAccFocusRefresh = 0;
+      function triggerAccountsFocusRefresh() {
+        if (localStorage.getItem(AUTH_KEY) !== "true") return;
+        const txnModalOpen = document.getElementById("txn-modal") && !document.getElementById("txn-modal").classList.contains("hidden");
+        const rvModalOpen = document.getElementById("rv-modal") && !document.getElementById("rv-modal").classList.contains("hidden");
+        if (txnModalOpen || rvModalOpen) return;
+        const now = Date.now();
+        if (now - lastAccFocusRefresh < 12000) return;
+        lastAccFocusRefresh = now;
+        pullFromCloud();
+        if (typeof window._nsLoadReceiptVouchers === "function") window._nsLoadReceiptVouchers();
+      }
+      window.addEventListener("focus", triggerAccountsFocusRefresh);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") triggerAccountsFocusRefresh();
+      });
     });
   </script>
 </body>

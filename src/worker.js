@@ -458,6 +458,133 @@ async function writeBankToD1(db, bankObj, updatedAt, source = "d1") {
   return { updatedAt: nowIso };
 }
 
+async function ensureListStoreReady(db, env, cfg) {
+  await ensureD1Schema(db);
+  const existing = await getStoreMeta(db, cfg.storeKey);
+  if (existing && (!cfg.requireNonEmpty || existing.item_count > 0)) {
+    return true;
+  }
+  const gistRes = await readGistFile(env, cfg.gistFile, cfg.userAgent);
+  if (gistRes.ok && Array.isArray(gistRes.data) && (!cfg.requireNonEmpty || gistRes.data.length > 0)) {
+    await writeListToD1(db, cfg.storeKey, gistRes.data, gistRes.updatedAt, "d1-seeded-gist");
+    return true;
+  }
+  return Boolean(existing);
+}
+
+async function upsertSingleListItemInD1(db, storeKey, item, prepend, nowIso) {
+  const itemId =
+    item && typeof item === "object" && item.id !== undefined && item.id !== null
+      ? String(item.id)
+      : `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const itemJson = JSON.stringify(item);
+
+  const existing = await db
+    .prepare("SELECT sort_idx FROM nsts_list_items WHERE store_key = ? AND item_id = ? LIMIT 1")
+    .bind(storeKey, itemId)
+    .first();
+
+  if (existing) {
+    await db
+      .prepare("UPDATE nsts_list_items SET item_json = ?, updated_at = ? WHERE store_key = ? AND sort_idx = ?")
+      .bind(itemJson, nowIso, storeKey, existing.sort_idx)
+      .run();
+    return;
+  }
+
+  const insertSql = prepend
+    ? `INSERT INTO nsts_list_items (store_key, sort_idx, item_id, item_json, updated_at)
+       VALUES (?, COALESCE((SELECT MIN(sort_idx) FROM nsts_list_items WHERE store_key = ?), 0) - 1, ?, ?, ?)`
+    : `INSERT INTO nsts_list_items (store_key, sort_idx, item_id, item_json, updated_at)
+       VALUES (?, COALESCE((SELECT MAX(sort_idx) FROM nsts_list_items WHERE store_key = ?), -1) + 1, ?, ?, ?)`;
+
+  await db
+    .prepare(insertSql)
+    .bind(storeKey, storeKey, itemId, itemJson, nowIso)
+    .run();
+}
+
+async function applyListDeltaInD1(db, cfg, body, nowIso) {
+  const action = String(body.action || "").trim().toLowerCase();
+  const defaultPrepend =
+    cfg.storeKey === "workflow" || cfg.storeKey === "accounts" || cfg.storeKey === "method_statements";
+  const prepend = typeof body.prepend === "boolean" ? body.prepend : defaultPrepend;
+
+  if (action === "upsert") {
+    if (!body.item || typeof body.item !== "object") {
+      return { ok: false, status: 400, error: "'item' object is required for upsert" };
+    }
+    await upsertSingleListItemInD1(db, cfg.storeKey, body.item, prepend, nowIso);
+  } else if (action === "upsert_many") {
+    if (!Array.isArray(body.items)) {
+      return { ok: false, status: 400, error: "'items' array is required for upsert_many" };
+    }
+    for (const item of body.items) {
+      if (item && typeof item === "object") {
+        await upsertSingleListItemInD1(db, cfg.storeKey, item, prepend, nowIso);
+      }
+    }
+  } else if (action === "delete") {
+    const ids = Array.isArray(body.itemIds)
+      ? body.itemIds.map((x) => String(x || "").trim()).filter(Boolean)
+      : (body.itemId !== undefined && body.itemId !== null && String(body.itemId).trim() !== ""
+          ? [String(body.itemId).trim()]
+          : []);
+    if (ids.length === 0) {
+      return { ok: false, status: 400, error: "'itemId' or 'itemIds' is required for delete" };
+    }
+    const delStmts = ids.map((id) =>
+      db.prepare("DELETE FROM nsts_list_items WHERE store_key = ? AND item_id = ?").bind(cfg.storeKey, id)
+    );
+    await runBatchChunks(db, delStmts);
+  } else {
+    return { ok: false, status: 400, error: `Unknown list action '${action}'` };
+  }
+
+  await db
+    .prepare(
+      `INSERT INTO nsts_meta (store_key, initialized, updated_at, item_count, source)
+       VALUES (?, 1, ?, (SELECT COUNT(*) FROM nsts_list_items WHERE store_key = ?), 'd1-delta')
+       ON CONFLICT(store_key) DO UPDATE SET
+         initialized = 1,
+         updated_at = excluded.updated_at,
+         item_count = excluded.item_count,
+         source = 'd1-delta'`
+    )
+    .bind(cfg.storeKey, nowIso, cfg.storeKey)
+    .run();
+
+  const merged = await readListFromD1(db, cfg.storeKey);
+  return { ok: true, items: merged.items, updatedAt: nowIso, count: merged.items.length };
+}
+
+async function applyListDeltaFallbackGist(env, cfg, body) {
+  const gistRes = await readGistFile(env, cfg.gistFile, cfg.userAgent);
+  let arr = gistRes.ok && Array.isArray(gistRes.data) ? gistRes.data.slice() : [];
+  const action = String(body.action || "").trim().toLowerCase();
+  const defaultPrepend =
+    cfg.storeKey === "workflow" || cfg.storeKey === "accounts" || cfg.storeKey === "method_statements";
+  const prepend = typeof body.prepend === "boolean" ? body.prepend : defaultPrepend;
+
+  const upsertOne = (item) => {
+    const id = String(item?.id ?? "");
+    const idx = arr.findIndex((x) => String(x?.id ?? "") === id);
+    if (idx >= 0) arr[idx] = item;
+    else if (prepend) arr.unshift(item);
+    else arr.push(item);
+  };
+
+  if (action === "upsert" && body.item) upsertOne(body.item);
+  else if (action === "upsert_many" && Array.isArray(body.items)) body.items.forEach(upsertOne);
+  else if (action === "delete") {
+    const kill = new Set(Array.isArray(body.itemIds) ? body.itemIds.map(String) : [String(body.itemId)]);
+    arr = arr.filter((x) => !kill.has(String(x?.id ?? "")));
+  }
+
+  const patch = await writeGistFile(env, cfg.gistFile, arr, cfg.gistDescription(arr.length), cfg.userAgent, cfg.prettyGist);
+  return { patch, items: arr };
+}
+
 async function handleListStoreRequest(request, env, ctx, cfg) {
   const db = env?.DB || null;
 
@@ -535,12 +662,53 @@ async function handleListStoreRequest(request, env, ctx, cfg) {
   if (request.method === "POST") {
     try {
       const body = await request.json();
+      const nowIso = new Date().toISOString();
+
+      // Atomic Row-Level Delta Sync (upsert / upsert_many / delete) — clash-free across concurrent users
+      if (body && typeof body.action === "string" && body.action.trim()) {
+        if (db) {
+          await ensureListStoreReady(db, env, cfg);
+          const result = await applyListDeltaInD1(db, cfg, body, nowIso);
+          if (!result.ok) {
+            return jsonResponse({ success: false, error: result.error }, result.status || 400);
+          }
+          scheduleGistMirror(
+            ctx,
+            env,
+            cfg.gistFile,
+            result.items,
+            cfg.gistDescription(result.count),
+            cfg.userAgent,
+            cfg.prettyGist
+          );
+          return jsonResponse({
+            success: true,
+            updatedAt: result.updatedAt,
+            count: result.count,
+            [cfg.payloadKey]: result.items,
+            source: "d1-delta",
+          });
+        }
+
+        const { patch, items } = await applyListDeltaFallbackGist(env, cfg, body);
+        if (!patch.ok) {
+          return jsonResponse({ success: false, error: "Gist update failed", details: patch.details }, patch.status);
+        }
+        return jsonResponse({
+          success: true,
+          updatedAt: patch.updatedAt,
+          count: items.length,
+          [cfg.payloadKey]: items,
+          source: "gist-delta",
+        });
+      }
+
+      // Full-array save (used for bulk restore / reset)
       if (!body || !Array.isArray(body[cfg.payloadKey])) {
         return jsonResponse({ success: false, error: `'${cfg.payloadKey}' must be an array` }, 400);
       }
 
       const items = body[cfg.payloadKey];
-      const nowIso = new Date().toISOString();
 
       if (db) {
         await ensureD1Schema(db);
@@ -558,6 +726,7 @@ async function handleListStoreRequest(request, env, ctx, cfg) {
           success: true,
           updatedAt: nowIso,
           count: items.length,
+          [cfg.payloadKey]: items,
           source: "d1",
         });
       }
@@ -577,6 +746,7 @@ async function handleListStoreRequest(request, env, ctx, cfg) {
         success: true,
         updatedAt: patch.updatedAt,
         count: items.length,
+        [cfg.payloadKey]: items,
         source: "gist",
       });
     } catch (e) {
@@ -585,6 +755,135 @@ async function handleListStoreRequest(request, env, ctx, cfg) {
   }
 
   return jsonResponse({ success: false, error: "Method not allowed" }, 405);
+}
+
+async function ensureAttendanceReady(db, env) {
+  await ensureD1Schema(db);
+  const existing = await getStoreMeta(db, ATTENDANCE_STORE.storeKey);
+  if (existing) return true;
+  const gistRes = await readGistFile(env, ATTENDANCE_STORE.gistFile, ATTENDANCE_STORE.userAgent);
+  if (
+    gistRes.ok &&
+    gistRes.data &&
+    (Array.isArray(gistRes.data.employees) || typeof gistRes.data.monthlyData === "object")
+  ) {
+    await writeAttendanceToD1(db, gistRes.data, gistRes.updatedAt, "d1-seeded-gist");
+    return true;
+  }
+  return false;
+}
+
+async function applyAttendanceDeltaInD1(db, body, nowIso) {
+  const action = String(body.action || "").trim().toLowerCase();
+
+  const readMetaPart = async () => {
+    const row = await db
+      .prepare("SELECT part_json FROM nsts_attendance_parts WHERE part_key = 'meta'")
+      .first();
+    if (row && row.part_json) {
+      try {
+        const parsed = JSON.parse(row.part_json);
+        return {
+          employees: Array.isArray(parsed.employees) ? parsed.employees : [],
+          clientRates: parsed.clientRates && typeof parsed.clientRates === "object" ? parsed.clientRates : {},
+          tradeRates: parsed.tradeRates && typeof parsed.tradeRates === "object" ? parsed.tradeRates : {},
+        };
+      } catch (_) {}
+    }
+    return { employees: [], clientRates: {}, tradeRates: {} };
+  };
+
+  const writeMetaPart = async (metaObj) => {
+    await db
+      .prepare(
+        `INSERT INTO nsts_attendance_parts (part_key, part_json, updated_at)
+         VALUES ('meta', ?, ?)
+         ON CONFLICT(part_key) DO UPDATE SET part_json = excluded.part_json, updated_at = excluded.updated_at`
+      )
+      .bind(JSON.stringify(metaObj), nowIso)
+      .run();
+  };
+
+  if (action === "upsert_emp_month") {
+    const period = String(body.period || "").trim();
+    const empId = String(body.empId || "").trim();
+    if (!period || !empId || !body.entry || typeof body.entry !== "object") {
+      return { ok: false, status: 400, error: "period, empId, and entry object are required" };
+    }
+
+    const partKey = `month:${period}`;
+    const row = await db
+      .prepare("SELECT part_json FROM nsts_attendance_parts WHERE part_key = ?")
+      .bind(partKey)
+      .first();
+    let monthObj = {};
+    if (row && row.part_json) {
+      try {
+        monthObj = JSON.parse(row.part_json) || {};
+      } catch (_) {}
+    }
+    monthObj[empId] = body.entry;
+
+    await db
+      .prepare(
+        `INSERT INTO nsts_attendance_parts (part_key, part_json, updated_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(part_key) DO UPDATE SET part_json = excluded.part_json, updated_at = excluded.updated_at`
+      )
+      .bind(partKey, JSON.stringify(monthObj), nowIso)
+      .run();
+
+    if (body.employeePatch && typeof body.employeePatch === "object" && body.employeePatch.id) {
+      const metaObj = await readMetaPart();
+      const idx = metaObj.employees.findIndex((e) => e && e.id === body.employeePatch.id);
+      if (idx >= 0) metaObj.employees[idx] = { ...metaObj.employees[idx], ...body.employeePatch };
+      else metaObj.employees.push(body.employeePatch);
+      await writeMetaPart(metaObj);
+    }
+  } else if (action === "upsert_employee") {
+    if (!body.employee || typeof body.employee !== "object" || !body.employee.id) {
+      return { ok: false, status: 400, error: "employee object with id is required" };
+    }
+    const metaObj = await readMetaPart();
+    const idx = metaObj.employees.findIndex((e) => e && e.id === body.employee.id);
+    if (idx >= 0) metaObj.employees[idx] = body.employee;
+    else metaObj.employees.push(body.employee);
+    await writeMetaPart(metaObj);
+  } else if (action === "delete_employee") {
+    const empId = String(body.empId || "").trim();
+    if (!empId) return { ok: false, status: 400, error: "empId is required" };
+    const metaObj = await readMetaPart();
+    metaObj.employees = metaObj.employees.filter((e) => e && e.id !== empId);
+    await writeMetaPart(metaObj);
+  } else if (action === "upsert_rates") {
+    const metaObj = await readMetaPart();
+    if (body.clientRatesPatch && typeof body.clientRatesPatch === "object") {
+      metaObj.clientRates = { ...metaObj.clientRates, ...body.clientRatesPatch };
+    }
+    if (body.tradeRatesPatch && typeof body.tradeRatesPatch === "object") {
+      metaObj.tradeRates = { ...metaObj.tradeRates, ...body.tradeRatesPatch };
+    }
+    await writeMetaPart(metaObj);
+  } else {
+    return { ok: false, status: 400, error: `Unknown attendance action '${action}'` };
+  }
+
+  const finalMeta = await readMetaPart();
+  await db
+    .prepare(
+      `INSERT INTO nsts_meta (store_key, initialized, updated_at, item_count, source)
+       VALUES (?, 1, ?, ?, 'd1-delta')
+       ON CONFLICT(store_key) DO UPDATE SET
+         initialized = 1,
+         updated_at = excluded.updated_at,
+         item_count = excluded.item_count,
+         source = 'd1-delta'`
+    )
+    .bind(ATTENDANCE_STORE.storeKey, nowIso, finalMeta.employees.length)
+    .run();
+
+  const merged = await readAttendanceFromD1(db);
+  return { ok: true, data: merged.data, updatedAt: nowIso };
 }
 
 async function handleAttendanceRequest(request, env, ctx) {
@@ -635,11 +934,37 @@ async function handleAttendanceRequest(request, env, ctx) {
   if (request.method === "POST") {
     try {
       const body = await request.json();
+      const nowIso = new Date().toISOString();
+
+      if (body && typeof body.action === "string" && body.action.trim()) {
+        if (db) {
+          await ensureAttendanceReady(db, env);
+          const result = await applyAttendanceDeltaInD1(db, body, nowIso);
+          if (!result.ok) {
+            return jsonResponse({ success: false, error: result.error }, result.status || 400);
+          }
+          scheduleGistMirror(
+            ctx,
+            env,
+            ATTENDANCE_STORE.gistFile,
+            result.data,
+            ATTENDANCE_STORE.gistDescription,
+            ATTENDANCE_STORE.userAgent,
+            true
+          );
+          return jsonResponse({
+            success: true,
+            data: result.data,
+            updatedAt: result.updatedAt,
+            source: "d1-delta",
+          });
+        }
+      }
+
       if (!body || !body.data) {
         return jsonResponse({ success: false, error: "'data' is required" }, 400);
       }
 
-      const nowIso = new Date().toISOString();
       if (db) {
         await ensureD1Schema(db);
         await writeAttendanceToD1(db, body.data, nowIso, "d1");
@@ -654,6 +979,7 @@ async function handleAttendanceRequest(request, env, ctx) {
         );
         return jsonResponse({
           success: true,
+          data: body.data,
           updatedAt: nowIso,
           source: "d1",
         });

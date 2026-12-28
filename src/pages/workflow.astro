@@ -4949,15 +4949,24 @@ import "../styles/global.css";
       }
     }
 
-    async function syncToCloud(recordsToSave) {
+    async function syncToCloud(payloadToSave) {
       updateSyncUI("syncing", "Saving to cloud...");
+      const reqBody = (payloadToSave && typeof payloadToSave === "object" && !Array.isArray(payloadToSave) && payloadToSave.action)
+        ? payloadToSave
+        : { records: Array.isArray(payloadToSave) ? payloadToSave : records };
       try {
         const res = await fetch(SYNC_API_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ records: recordsToSave })
+          body: JSON.stringify(reqBody)
         });
         if (res.ok) {
+          const resData = await res.json().catch(() => null);
+          if (resData && resData.source === "d1-delta" && Array.isArray(resData.records) && resData.records.length > 0) {
+            records = resData.records;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (_) {}
+            render();
+          }
           const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           updateSyncUI("synced", `Synced ${nowStr}`);
         } else {
@@ -5048,7 +5057,7 @@ import "../styles/global.css";
       fetchFromCloud(true);
     }
 
-    function saveRecords() {
+    function saveRecords(deltaBody = null) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       } catch (lsErr) {
@@ -5057,8 +5066,8 @@ import "../styles/global.css";
       render();
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(() => {
-        syncToCloud(records);
-      }, 350);
+        syncToCloud(deltaBody || records);
+      }, 220);
     }
 
     // Helpers
@@ -6869,7 +6878,7 @@ import "../styles/global.css";
         records.unshift(updated);
       }
 
-      saveRecords();
+      saveRecords({ action: "upsert", item: updated, prepend: true });
       closeModal();
     });
 
@@ -7271,7 +7280,7 @@ import "../styles/global.css";
       const rec = records.find((r) => r.id === id);
       if (rec && confirm(`Delete quote "${rec.ref}" for ${rec.client}?`)) {
         records = records.filter((r) => r.id !== id);
-        saveRecords();
+        saveRecords({ action: "delete", itemId: id });
       }
     };
 
@@ -7287,7 +7296,7 @@ import "../styles/global.css";
         paymentStatus: newStatus
       }));
       rec.paymentStatus = newStatus;
-      saveRecords();
+      saveRecords({ action: "upsert", item: rec, prepend: true });
     };
 
     // ================= DOCUMENT ATTACHMENTS & R2 LOGIC =================
@@ -7464,7 +7473,7 @@ import "../styles/global.css";
 
       // Remove from record array
       rec.documents = rec.documents.filter(d => d.id !== docId);
-      saveRecords();
+      saveRecords({ action: "upsert", item: rec, prepend: true });
 
       renderDocsModalList();
       if (activeViewingRecord && activeViewingRecord.id === recordId) {
@@ -7516,7 +7525,7 @@ import "../styles/global.css";
           if (res.ok && data.success && data.document) {
             activeDocsRecord.documents = activeDocsRecord.documents || [];
             activeDocsRecord.documents.unshift(data.document);
-            saveRecords();
+            saveRecords({ action: "upsert", item: activeDocsRecord, prepend: true });
 
             // Reset form
             fileInput.value = "";
@@ -7797,15 +7806,28 @@ import "../styles/global.css";
       }
     }
 
-    async function syncClientsToCloud(listToSave) {
+    async function syncClientsToCloud(payloadToSave) {
       setClientsSyncBadge("Saving Clients...", "warn");
+      const reqBody = (payloadToSave && typeof payloadToSave === "object" && !Array.isArray(payloadToSave) && payloadToSave.action)
+        ? payloadToSave
+        : { clients: Array.isArray(payloadToSave) ? payloadToSave : savedClients };
       try {
         const res = await fetch(CLIENTS_SYNC_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ clients: listToSave })
+          body: JSON.stringify(reqBody)
         });
         if (res.ok) {
+          const resData = await res.json().catch(() => null);
+          if (resData && resData.source === "d1-delta" && Array.isArray(resData.clients)) {
+            savedClients = resData.clients.slice().sort((a, b) =>
+              (a.shortName || a.companyName || "").localeCompare(b.shortName || b.companyName || "")
+            );
+            try { localStorage.setItem(STORAGE_KEY_CLIENTS, JSON.stringify(savedClients)); } catch (_) {}
+            updateClientsBadges();
+            renderClientsDirectory();
+            populateRecordClientDropdown(formClientIdInput ? formClientIdInput.value : "");
+          }
           const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
           setClientsSyncBadge(`Synced ${nowStr}`, "ok");
         } else {
@@ -7885,7 +7907,7 @@ import "../styles/global.css";
       fetchClientsFromCloud(true);
     }
 
-    function saveClients() {
+    function saveClients(deltaBody = null) {
       savedClients.sort((a, b) =>
         (a.shortName || a.companyName || "").localeCompare(b.shortName || b.companyName || "")
       );
@@ -7899,8 +7921,8 @@ import "../styles/global.css";
       populateRecordClientDropdown(formClientIdInput ? formClientIdInput.value : "");
       clearTimeout(clientsSyncDebounce);
       clientsSyncDebounce = setTimeout(() => {
-        syncClientsToCloud(savedClients);
-      }, 300);
+        syncClientsToCloud(deltaBody || savedClients);
+      }, 220);
     }
 
     function updateRecordClientPreview(cli) {
@@ -8071,7 +8093,7 @@ import "../styles/global.css";
       if (!cli) return;
       if (confirm(`Remove saved client "${cli.shortName}" from directory? (Existing quotes in Workflow will not be deleted.)`)) {
         savedClients = savedClients.filter((c) => c.id !== id);
-        saveClients();
+        saveClients({ action: "delete", itemId: id });
       }
     };
 
@@ -8133,7 +8155,7 @@ import "../styles/global.css";
           }
         }
 
-        saveClients();
+        saveClients({ action: "upsert", item: payload, prepend: false });
         // If quote modal is currently open and waiting for this client, auto-select it
         if (recordModal && !recordModal.classList.contains("hidden")) {
           if (formClientInput) formClientInput.value = payload.shortName;
@@ -8151,12 +8173,13 @@ import "../styles/global.css";
       clientsSyncFromQuotesBtn.addEventListener("click", () => {
         let addedCount = 0;
         const seenKeys = new Set(savedClients.map((c) => normalizeClientKey(c.shortName)));
+        const newlyAddedClients = [];
         records.forEach((r) => {
           const name = String(r.client || "").trim();
           const key = normalizeClientKey(name);
           if (!name || seenKeys.has(key)) return;
           seenKeys.add(key);
-          savedClients.push({
+          const obj = {
             id: "cli_" + Date.now() + "_" + addedCount,
             shortName: name,
             companyName: name,
@@ -8166,11 +8189,13 @@ import "../styles/global.css";
             phone: "",
             email: "",
             paymentTerms: "30 Days (Net 30)"
-          });
+          };
+          savedClients.push(obj);
+          newlyAddedClients.push(obj);
           addedCount++;
         });
         if (addedCount > 0) {
-          saveClients();
+          saveClients({ action: "upsert_many", items: newlyAddedClients, prepend: false });
           alert(`Added ${addedCount} missing client(s) from your Workflow quotes!`);
         } else {
           alert("All clients in your current Workflow register are already in your Saved Clients list.");
@@ -9658,7 +9683,7 @@ import "../styles/global.css";
       updateMsBadges();
     }
 
-    async function syncMsToCloud() {
+    async function syncMsToCloud(deltaBody = null) {
       saveMsLocal();
       if (msCloudStatus) {
         msCloudStatus.textContent = "Syncing JSON to Cloud...";
@@ -9668,9 +9693,14 @@ import "../styles/global.css";
         const res = await fetch(MS_SYNC_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ methodStatements })
+          body: JSON.stringify(deltaBody || { methodStatements })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const resData = await res.json().catch(() => null);
+        if (resData && Array.isArray(resData.methodStatements)) {
+          methodStatements = resData.methodStatements;
+          saveMsLocal();
+        }
         const kb = (JSON.stringify(methodStatements).length / 1024).toFixed(1);
         if (msCloudStatus) {
           msCloudStatus.textContent = `Live Cloud JSON Synced (${methodStatements.length} docs • ${kb} KB)`;
@@ -10138,7 +10168,7 @@ import "../styles/global.css";
       const copy = JSON.parse(JSON.stringify(activeMsDraft));
       if (idx >= 0) methodStatements[idx] = copy;
       else methodStatements.unshift(copy);
-      await syncMsToCloud();
+      await syncMsToCloud({ action: "upsert", item: copy, prepend: true });
       renderMsRegister();
       return copy;
     }
@@ -10598,7 +10628,7 @@ import "../styles/global.css";
         } else if (action === "del") {
           if (!confirm(`Delete Method Statement "${doc.docNo} — ${doc.docTitle}"?`)) return;
           methodStatements = methodStatements.filter((m) => m.id !== id);
-          await syncMsToCloud();
+          await syncMsToCloud({ action: "delete", itemId: id });
           renderMsRegister();
         }
       });
@@ -10706,6 +10736,24 @@ import "../styles/global.css";
 
     // Run
     checkAuth();
+
+    // Auto-refresh from Cloudflare D1 when switching back to tab/app
+    let lastWfFocusRefresh = 0;
+    function triggerWfFocusRefresh() {
+      if (localStorage.getItem(AUTH_KEY) !== "true") return;
+      const modalOpen = recordModal && !recordModal.classList.contains("hidden");
+      const msOpen = typeof msModal !== "undefined" && msModal && !msModal.classList.contains("hidden");
+      if (modalOpen || msOpen) return;
+      const now = Date.now();
+      if (now - lastWfFocusRefresh < 10000) return;
+      lastWfFocusRefresh = now;
+      fetchFromCloud(true);
+      fetchClientsFromCloud(true);
+    }
+    window.addEventListener("focus", triggerWfFocusRefresh);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") triggerWfFocusRefresh();
+    });
   </script>
 </body>
 </html>

@@ -1774,7 +1774,7 @@ import "../styles/global.css";
         }
       }
 
-      function saveData() {
+      function saveData(deltaBody = null) {
         const payload = {
           employees,
           monthlyData,
@@ -1786,7 +1786,18 @@ import "../styles/global.css";
         } catch (e) {
           console.warn("Local storage quota/save notice (cloud sync continues):", e);
         }
-        syncToCloud(payload);
+        syncToCloud(deltaBody || payload);
+      }
+
+      function saveEmpMonthDelta(empId, employeePatch = null) {
+        const entry = (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][empId]) || {};
+        saveData({
+          action: "upsert_emp_month",
+          period: selectedPeriod,
+          empId,
+          entry,
+          ...(employeePatch ? { employeePatch } : {})
+        });
       }
 
       async function syncToCloud(payload) {
@@ -1795,13 +1806,41 @@ import "../styles/global.css";
         if (syncIcon) syncIcon.classList.add("animate-spin");
         if (syncText) syncText.textContent = "Syncing...";
 
+        const reqBody = (payload && typeof payload === "object" && payload.action)
+          ? payload
+          : { data: payload };
+
         try {
           const res = await fetch("/api/attendance-sync", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ data: payload })
+            body: JSON.stringify(reqBody)
           });
           if (res.ok) {
+            const result = await res.json().catch(() => null);
+            if (result && result.source === "d1-delta" && result.data && typeof result.data === "object") {
+              if (Array.isArray(result.data.employees) && result.data.employees.length > 0) {
+                employees = mergeSeedEmployees(result.data.employees);
+              }
+              if (result.data.monthlyData && typeof result.data.monthlyData === "object") {
+                monthlyData = result.data.monthlyData;
+              }
+              if (result.data.clientRates && typeof result.data.clientRates === "object") {
+                cbtRatesMap = { ...cbtRatesMap, ...result.data.clientRates };
+              }
+              if (result.data.tradeRates && typeof result.data.tradeRates === "object") {
+                cbtTradeRatesMap = { ...cbtTradeRatesMap, ...result.data.tradeRates };
+              }
+              try {
+                localStorage.setItem(STORAGE_KEY_ATTENDANCE, JSON.stringify({
+                  employees,
+                  monthlyData,
+                  clientRates: cbtRatesMap,
+                  tradeRates: cbtTradeRatesMap
+                }));
+              } catch (_) {}
+              render();
+            }
             const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
           } else {
@@ -2757,7 +2796,7 @@ import "../styles/global.css";
         if (!monthlyData[selectedPeriod]) monthlyData[selectedPeriod] = {};
         if (!monthlyData[selectedPeriod][empId]) monthlyData[selectedPeriod][empId] = {};
         monthlyData[selectedPeriod][empId].otHours = hrs;
-        saveData();
+        saveEmpMonthDelta(empId);
         render();
       };
 
@@ -2775,7 +2814,7 @@ import "../styles/global.css";
         } else {
           monthlyData[selectedPeriod][empId].basic = Math.max(0, num);
         }
-        saveData();
+        saveEmpMonthDelta(empId);
         render();
       };
 
@@ -2783,7 +2822,7 @@ import "../styles/global.css";
       window._resetMonthBasic = function(empId) {
         if (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][empId]) {
           delete monthlyData[selectedPeriod][empId].basic;
-          saveData();
+          saveEmpMonthDelta(empId);
           render();
         }
       };
@@ -2802,7 +2841,7 @@ import "../styles/global.css";
         } else {
           monthlyData[selectedPeriod][empId].mess = Math.max(0, num);
         }
-        saveData();
+        saveEmpMonthDelta(empId);
         render();
       };
 
@@ -2810,7 +2849,7 @@ import "../styles/global.css";
       window._resetMonthMess = function(empId) {
         if (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][empId]) {
           delete monthlyData[selectedPeriod][empId].mess;
-          saveData();
+          saveEmpMonthDelta(empId);
           render();
         }
       };
@@ -2829,7 +2868,7 @@ import "../styles/global.css";
         } else {
           monthlyData[selectedPeriod][empId].rent = Math.max(0, num);
         }
-        saveData();
+        saveEmpMonthDelta(empId);
         render();
       };
 
@@ -2837,7 +2876,7 @@ import "../styles/global.css";
       window._resetMonthRent = function(empId) {
         if (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][empId]) {
           delete monthlyData[selectedPeriod][empId].rent;
-          saveData();
+          saveEmpMonthDelta(empId);
           render();
         }
       };
@@ -2855,7 +2894,7 @@ import "../styles/global.css";
           if (isTempEmp(emp) && !emp.period) emp.period = selectedPeriod;
         }
 
-        saveData();
+        saveEmpMonthDelta(empId, emp || null);
         render();
       };
 
@@ -2873,7 +2912,7 @@ import "../styles/global.css";
           emp.period = selectedPeriod;
         }
 
-        saveData();
+        saveEmpMonthDelta(empId, emp || null);
         render();
       };
 
@@ -3141,7 +3180,7 @@ import "../styles/global.css";
             curEmp.period = selectedPeriod;
           }
 
-          saveData();
+          saveEmpMonthDelta(currentTsEmpId, (isTemp && curEmp) ? curEmp : null);
           closeTimesheetModal();
           render();
         });
@@ -3400,7 +3439,15 @@ import "../styles/global.css";
           }
         }
 
-        saveData();
+        const targetEmpId = id || employees[employees.length - 1]?.id;
+        const targetEmpObj = targetEmpId ? employees.find(e => e.id === targetEmpId) : null;
+        if (targetEmpId && monthlyData[selectedPeriod] && monthlyData[selectedPeriod][targetEmpId]) {
+          saveEmpMonthDelta(targetEmpId, targetEmpObj);
+        } else if (targetEmpObj) {
+          saveData({ action: "upsert_employee", employee: targetEmpObj });
+        } else {
+          saveData();
+        }
         closeEmployeeModal();
         render();
       });
@@ -3415,7 +3462,7 @@ import "../styles/global.css";
         if (emp && confirm(`Remove employee "${emp.name}" (ID: ${emp.empNum})?`)) {
           employees = employees.filter(e => e.id !== id);
           selectedEmpIds.delete(id);
-          saveData();
+          saveData({ action: "delete_employee", empId: id });
           render();
         }
       };
@@ -4352,10 +4399,10 @@ import "../styles/global.css";
 
         clearTimeout(cbtRatesSyncTimer);
         if (immediateCloud) {
-          syncToCloud({ employees, monthlyData, clientRates: cbtRatesMap, tradeRates: cbtTradeRatesMap });
+          syncToCloud({ action: "upsert_rates", clientRatesPatch: cbtRatesMap, tradeRatesPatch: cbtTradeRatesMap });
         } else {
           cbtRatesSyncTimer = setTimeout(() => {
-            syncToCloud({ employees, monthlyData, clientRates: cbtRatesMap, tradeRates: cbtTradeRatesMap });
+            syncToCloud({ action: "upsert_rates", clientRatesPatch: cbtRatesMap, tradeRatesPatch: cbtTradeRatesMap });
           }, 450);
         }
       }
@@ -5498,6 +5545,24 @@ import "../styles/global.css";
 
       // Boot
       checkAuth();
+
+      // Auto-refresh from Cloudflare D1 when switching back to tab
+      let lastAttFocusRefresh = 0;
+      function triggerAttFocusRefresh() {
+        if (localStorage.getItem(AUTH_KEY) !== "true") return;
+        const tsOpen = timesheetModal && !timesheetModal.classList.contains("hidden");
+        const empOpen = employeeModal && !employeeModal.classList.contains("hidden");
+        if (tsOpen || empOpen) return;
+        const now = Date.now();
+        if (now - lastAttFocusRefresh < 10000) return;
+        lastAttFocusRefresh = now;
+        pullFromCloud();
+        loadWorkflowProjects(true);
+      }
+      window.addEventListener("focus", triggerAttFocusRefresh);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") triggerAttFocusRefresh();
+      });
     </script>
   </body>
 </html>

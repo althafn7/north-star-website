@@ -635,16 +635,22 @@ import "../styles/global.css";
       }
     }
 
-    async function syncToCloud() {
+    async function syncToCloud(deltaBody = null) {
       saveLocal();
       setSyncStatus("syncing", "Syncing...");
       try {
         const res = await fetch(PC_SYNC_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ entries })
+          body: JSON.stringify(deltaBody || { entries })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json().catch(() => null);
+        if (data && Array.isArray(data.entries)) {
+          entries = data.entries;
+          saveLocal();
+          renderAll();
+        }
         isCloudLoaded = true;
         setSyncStatus("ok", "Live Synced");
       } catch (err) {
@@ -1054,13 +1060,15 @@ import "../styles/global.css";
 
         if (!amount || amount <= 0 || !description) return;
 
+        let savedItem = null;
         if (id) {
           const idx = entries.findIndex((e) => e.id === id);
           if (idx >= 0) {
-            entries[idx] = { ...entries[idx], person, type, date, amount, description, category, ref, updatedAt: Date.now() };
+            savedItem = { ...entries[idx], person, type, date, amount, description, category, ref, updatedAt: Date.now() };
+            entries[idx] = savedItem;
           }
         } else {
-          entries.push({
+          savedItem = {
             id: `pc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             person,
             type,
@@ -1070,13 +1078,14 @@ import "../styles/global.css";
             category,
             ref,
             createdAt: Date.now()
-          });
+          };
+          entries.push(savedItem);
         }
 
         activePerson = person;
         closeEntryModal();
         renderAll();
-        await syncToCloud();
+        await syncToCloud(savedItem ? { action: "upsert", item: savedItem, prepend: false } : null);
       });
     }
 
@@ -1095,10 +1104,25 @@ import "../styles/global.css";
           if (!confirm(`Delete entry "${item.description}" (OMR ${fmtOmr(item.amount)})?`)) return;
           entries = entries.filter((e) => e.id !== id);
           renderAll();
-          await syncToCloud();
+          await syncToCloud({ action: "delete", itemId: id });
         }
       });
     }
+
+    // Auto-refresh from D1 when switching back to tab/app
+    let lastPcFocusRefresh = 0;
+    function triggerPcFocusRefresh() {
+      if (!isUnlocked) return;
+      if (el.modal && !el.modal.classList.contains("hidden")) return;
+      const now = Date.now();
+      if (now - lastPcFocusRefresh < 10000) return;
+      lastPcFocusRefresh = now;
+      loadFromCloud();
+    }
+    window.addEventListener("focus", triggerPcFocusRefresh);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") triggerPcFocusRefresh();
+    });
 
     // Lock Screen & PIN Verification Logic
     async function sha256Hex(text) {
