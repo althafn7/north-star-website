@@ -5156,9 +5156,10 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     const backupJsonBtn = document.getElementById("backup-json-btn");
     const resetSampleBtn = document.getElementById("reset-sample-btn");
 
-    // Initialize Auth
+    // Initialize Auth (Admin only — never accessible to Suresh role)
     function checkAuth() {
-      const isAuthed = localStorage.getItem(AUTH_KEY) === "true";
+      const role = (localStorage.getItem("nsts_accounts_logged_in_user") || "").toLowerCase();
+      const isAuthed = localStorage.getItem(AUTH_KEY) === "true" && role !== "suresh";
       if (isAuthed) {
         loginGate.classList.add("hidden");
         adminApp.classList.remove("hidden");
@@ -5193,6 +5194,9 @@ import MiniCalendar from "../components/MiniCalendar.astro";
 
       if (userMatches && passMatches) {
         localStorage.setItem(AUTH_KEY, "true");
+        localStorage.setItem("nsts_attendance_auth", "true");
+        localStorage.setItem("nsts_workflow_auth", "true");
+        localStorage.setItem("nsts_accounts_logged_in_user", "admin");
         loginError.classList.add("hidden");
         checkAuth();
       } else {
@@ -5286,6 +5290,9 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           const passEl = document.getElementById("password");
           if (passEl) passEl.value = p1;
           localStorage.setItem(AUTH_KEY, "true");
+          localStorage.setItem("nsts_attendance_auth", "true");
+          localStorage.setItem("nsts_workflow_auth", "true");
+          localStorage.setItem("nsts_accounts_logged_in_user", "admin");
           checkAuth();
         }, 1200);
       });
@@ -5322,6 +5329,9 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     logoutBtn.addEventListener("click", () => {
       if (confirm("Log out of North Star Operations Portal?")) {
         localStorage.removeItem(AUTH_KEY);
+        localStorage.removeItem("nsts_attendance_auth");
+        localStorage.removeItem("nsts_workflow_auth");
+        localStorage.removeItem("nsts_accounts_logged_in_user");
         checkAuth();
       }
     });

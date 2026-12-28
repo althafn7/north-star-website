@@ -472,7 +472,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
               id="username"
               required
               class="mt-1.5 w-full border border-white/15 bg-[#0f1115] px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-flare focus:outline-none"
-              placeholder="e.g. admin"
+              placeholder="admin or suresh"
               autocomplete="username"
             />
           </div>
@@ -510,9 +510,12 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           </button>
         </form>
 
-        <div class="mt-6 border-t border-white/10 pt-4 text-center">
-          <a href="/workflow" class="text-xs text-white/50 transition-colors hover:text-white">
-            ← Switch to Operations Portal (/workflow)
+        <div class="mt-6 border-t border-white/10 pt-4 flex items-center justify-between text-xs text-white/50">
+          <a href="/accounts" class="transition-colors hover:text-amber-300">
+            ← Accounts Portal (/accounts)
+          </a>
+          <a href="/workflow" class="transition-colors hover:text-white">
+            Operations (Admin) →
           </a>
         </div>
       </div>
@@ -536,6 +539,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           <!-- Actions -->
           <div class="flex flex-wrap items-center gap-1.5 sm:gap-3">
             <a
+              id="att-nav-workflow-link"
               href="/workflow"
               class="inline-flex items-center gap-1.5 rounded-sm border border-white/15 px-2.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
               title="Operations Workflow Portal"
@@ -546,6 +550,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             </a>
 
             <a
+              id="att-nav-accounts-link"
               href="/accounts"
               class="inline-flex items-center gap-1.5 rounded-sm border border-white/15 px-2.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
               title="Switch to Accounts & Cash Book Register"
@@ -554,6 +559,13 @@ import MiniCalendar from "../components/MiniCalendar.astro";
               <span class="sm:hidden">Accounts</span>
               <svg class="h-3.5 w-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
             </a>
+
+            <!-- Current Logged-in User Badge -->
+            <div id="att-user-badge" class="inline-flex items-center gap-1.5 rounded-sm border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium">
+              <span id="att-user-avatar-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+              <span id="att-user-display-name" class="font-semibold text-white">Admin</span>
+              <span id="att-user-role-badge" class="rounded bg-amber-500/20 px-1 py-0.2 text-[9.5px] uppercase tracking-wider text-amber-300">Management</span>
+            </div>
 
             <button
               id="export-csv-btn"
@@ -1541,14 +1553,33 @@ import MiniCalendar from "../components/MiniCalendar.astro";
 
     <!-- Client-Side Attendance Logic -->
     <script is:inline>
-      const AUTH_KEY = "nsts_admin_auth";
+      const AUTH_KEY = "nsts_attendance_auth";
+      const ADMIN_AUTH_KEY = "nsts_admin_auth";
+      const ACCOUNTS_AUTH_KEY = "nsts_workflow_auth";
+      const USER_KEY = "nsts_accounts_logged_in_user";
       const STORAGE_KEY_ATTENDANCE = "nsts_attendance_payroll_v1";
       const CUSTOM_PASS_KEY = "nsts_custom_password";
       const DEFAULT_USER = "admin";
       const DEFAULT_PASS = "nsts2026";
+      const SURESH_USER = "suresh";
+      const SURESH_PASS = "suresh";
 
       function getActivePassword() {
         return localStorage.getItem(CUSTOM_PASS_KEY) || DEFAULT_PASS;
+      }
+
+      function getActiveUserRole() {
+        const stored = (localStorage.getItem(USER_KEY) || "").toLowerCase();
+        if (stored === "suresh") return "suresh";
+        if (stored === "admin") return "admin";
+        return localStorage.getItem(ADMIN_AUTH_KEY) === "true" ? "admin" : "suresh";
+      }
+
+      function isAttendanceAuthed() {
+        return (
+          localStorage.getItem(AUTH_KEY) === "true" ||
+          localStorage.getItem(ADMIN_AUTH_KEY) === "true"
+        );
       }
 
       // Initial Seed Employees (From official payslips & management directives)
@@ -2284,13 +2315,46 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       const tsSaveBtn = document.getElementById("ts-save-btn");
       let currentTsEmpId = null;
 
+      function updateAttendanceUserUI() {
+        const role = getActiveUserRole();
+        const dot = document.getElementById("att-user-avatar-dot");
+        const name = document.getElementById("att-user-display-name");
+        const badge = document.getElementById("att-user-role-badge");
+        const wfLink = document.getElementById("att-nav-workflow-link");
+
+        if (role === "suresh") {
+          if (dot) dot.className = "h-2 w-2 rounded-full bg-blue-400";
+          if (name) name.textContent = "Suresh";
+          if (badge) {
+            badge.textContent = "Staff & Accounts";
+            badge.className = "rounded bg-blue-500/20 px-1 py-0.2 text-[9.5px] uppercase tracking-wider text-blue-300";
+          }
+          if (wfLink) {
+            wfLink.classList.add("hidden");
+            wfLink.classList.remove("inline-flex");
+          }
+        } else {
+          if (dot) dot.className = "h-2 w-2 rounded-full bg-amber-400";
+          if (name) name.textContent = "Admin";
+          if (badge) {
+            badge.textContent = "Management";
+            badge.className = "rounded bg-amber-500/20 px-1 py-0.2 text-[9.5px] uppercase tracking-wider text-amber-300";
+          }
+          if (wfLink) {
+            wfLink.classList.remove("hidden");
+            wfLink.classList.add("inline-flex");
+          }
+        }
+      }
+
       // Auth Check
       function checkAuth() {
-        const isAuthed = localStorage.getItem(AUTH_KEY) === "true";
+        const isAuthed = isAttendanceAuthed();
         if (isAuthed) {
           loginGate.classList.add("hidden");
           adminApp.classList.remove("hidden");
           adminApp.classList.add("flex");
+          updateAttendanceUserUI();
           loadData();
           initPeriod();
           render();
@@ -2309,6 +2373,16 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         const p = document.getElementById("password").value.trim();
         if (u === DEFAULT_USER && p === getActivePassword()) {
           localStorage.setItem(AUTH_KEY, "true");
+          localStorage.setItem(ADMIN_AUTH_KEY, "true");
+          localStorage.setItem(ACCOUNTS_AUTH_KEY, "true");
+          localStorage.setItem(USER_KEY, "admin");
+          loginError.classList.add("hidden");
+          checkAuth();
+        } else if (u === SURESH_USER && p === SURESH_PASS) {
+          localStorage.setItem(AUTH_KEY, "true");
+          localStorage.setItem(ACCOUNTS_AUTH_KEY, "true");
+          localStorage.setItem(USER_KEY, "suresh");
+          localStorage.removeItem(ADMIN_AUTH_KEY);
           loginError.classList.add("hidden");
           checkAuth();
         } else {
@@ -2319,6 +2393,9 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       if (logoutBtn) {
         logoutBtn.addEventListener("click", () => {
           localStorage.removeItem(AUTH_KEY);
+          localStorage.removeItem(ADMIN_AUTH_KEY);
+          localStorage.removeItem(ACCOUNTS_AUTH_KEY);
+          localStorage.removeItem(USER_KEY);
           checkAuth();
         });
       }
@@ -5562,7 +5639,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       // Auto-refresh from Cloudflare D1 when switching back to tab
       let lastAttFocusRefresh = 0;
       function triggerAttFocusRefresh() {
-        if (localStorage.getItem(AUTH_KEY) !== "true") return;
+        if (!isAttendanceAuthed()) return;
         const tsOpen = timesheetModal && !timesheetModal.classList.contains("hidden");
         const empOpen = employeeModal && !employeeModal.classList.contains("hidden");
         if (tsOpen || empOpen) return;

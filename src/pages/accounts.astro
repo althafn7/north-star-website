@@ -306,6 +306,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         <!-- Action tools -->
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-3">
           <a
+            id="nav-workflow-link"
             href="/workflow"
             class="inline-flex items-center gap-1.5 rounded-sm border border-white/15 px-2.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
             title="Switch to Operations Workflow Portal"
@@ -316,6 +317,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           </a>
 
           <a
+            id="nav-attendance-link"
             href="/attendance"
             class="inline-flex items-center gap-1.5 rounded-sm border border-white/15 px-2.5 py-1.5 text-xs font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
             title="Switch to Staff Attendance & Payroll Portal"
@@ -1726,6 +1728,8 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     const STORAGE_KEY_ACCOUNTS = "nsts_accounts_records_v3";
     const STORAGE_KEY_RECEIPTS = "nsts_receipt_vouchers_v1";
     const AUTH_KEY = "nsts_workflow_auth";
+    const ATTENDANCE_AUTH_KEY = "nsts_attendance_auth";
+    const ADMIN_AUTH_KEY = "nsts_admin_auth";
     const USER_KEY = "nsts_accounts_logged_in_user";
     const PASS_STORAGE_KEY = "nsts_workflow_admin_password";
     const DEFAULT_USER = "admin";
@@ -3235,6 +3239,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       const badge = document.getElementById("user-role-badge");
       const changePassBtn = document.getElementById("change-pass-btn");
       const catMgrBtn = document.getElementById("open-cat-manager-btn");
+      const navWorkflowLink = document.getElementById("nav-workflow-link");
 
       if (user === "suresh") {
         if (dot) dot.className = "h-2 w-2 rounded-full bg-blue-400";
@@ -3244,6 +3249,10 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           badge.className = "rounded bg-blue-500/20 px-1 py-0.2 text-[9.5px] uppercase tracking-wider text-blue-300";
         }
         if (changePassBtn) changePassBtn.classList.add("hidden");
+        if (navWorkflowLink) {
+          navWorkflowLink.classList.add("hidden");
+          navWorkflowLink.classList.remove("inline-flex");
+        }
         if (catMgrBtn) {
           catMgrBtn.classList.add("hidden");
           catMgrBtn.classList.remove("inline-flex");
@@ -3257,6 +3266,10 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           badge.className = "rounded bg-amber-500/20 px-1 py-0.2 text-[9.5px] uppercase tracking-wider text-amber-300";
         }
         if (changePassBtn) changePassBtn.classList.remove("hidden");
+        if (navWorkflowLink) {
+          navWorkflowLink.classList.remove("hidden");
+          navWorkflowLink.classList.add("inline-flex");
+        }
         if (catMgrBtn) {
           catMgrBtn.classList.remove("hidden");
           catMgrBtn.classList.add("inline-flex");
@@ -3484,7 +3497,13 @@ import MiniCalendar from "../components/MiniCalendar.astro";
 
           if (authenticated) {
             localStorage.setItem(AUTH_KEY, "true");
+            localStorage.setItem(ATTENDANCE_AUTH_KEY, "true");
             localStorage.setItem(USER_KEY, userRole);
+            if (userRole === "admin") {
+              localStorage.setItem(ADMIN_AUTH_KEY, "true");
+            } else {
+              localStorage.removeItem(ADMIN_AUTH_KEY);
+            }
             if (loginError) loginError.classList.add("hidden");
             checkAuth();
           } else {
@@ -3498,6 +3517,8 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       if (logoutBtn) {
         logoutBtn.addEventListener("click", () => {
           localStorage.removeItem(AUTH_KEY);
+          localStorage.removeItem(ATTENDANCE_AUTH_KEY);
+          localStorage.removeItem(ADMIN_AUTH_KEY);
           localStorage.removeItem(USER_KEY);
           checkAuth();
         });
