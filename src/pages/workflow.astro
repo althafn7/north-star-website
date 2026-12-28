@@ -6986,15 +6986,49 @@ import "../styles/global.css";
       updateModalInvoiceSummary();
     }
 
+    function getNextQuoteRef(targetYear) {
+      const formDateVal = document.getElementById("form-date")?.value || "";
+      const yr = parseInt(targetYear, 10) || parseInt(formDateVal.slice(0, 4), 10) || new Date().getFullYear();
+      let maxSeq = 0;
+      if (Array.isArray(records)) {
+        records.forEach((r) => {
+          const isDir = r.entryType === "DIRECT" || r.poNumber === "Direct (No PO)" || (r.ref && (r.ref.startsWith("INV") || r.ref.startsWith("NSTS/INV/") || r.ref.includes("DIR")));
+          if (isDir) return;
+          const m = String(r.ref || "").match(/NSTS\/QUOT(?:E)?\/(\d+)\/(\d{4})/i);
+          if (m && parseInt(m[2], 10) === yr) {
+            const seq = parseInt(m[1], 10);
+            if (!isNaN(seq)) maxSeq = Math.max(maxSeq, seq);
+          }
+        });
+      }
+      return `NSTS/QUOTE/${String(maxSeq + 1).padStart(3, "0")}/${yr}`;
+    }
+
     const typeBtnQuote = document.getElementById("type-btn-quote");
     const typeBtnDirect = document.getElementById("type-btn-direct");
+    const formDateInputEl = document.getElementById("form-date");
+
+    if (formDateInputEl) {
+      formDateInputEl.addEventListener("change", () => {
+        const recordId = document.getElementById("record-id")?.value;
+        const entryType = document.getElementById("form-entry-type")?.value || "QUOTE";
+        const refInput = document.getElementById("form-ref");
+        if (!recordId && entryType === "QUOTE" && refInput && refInput.value === (refInput.dataset.lastAutoRef || "")) {
+          const nextRef = getNextQuoteRef((formDateInputEl.value || "").slice(0, 4));
+          refInput.value = nextRef;
+          refInput.dataset.lastAutoRef = nextRef;
+        }
+      });
+    }
 
     if (typeBtnQuote) {
       typeBtnQuote.addEventListener("click", () => {
         setEntryType("QUOTE");
         const refInput = document.getElementById("form-ref");
         if (refInput && (refInput.value.startsWith("INV-") || refInput.value.startsWith("NSTS/INV/"))) {
-          refInput.value = `NSTS/QUOTE/${String(records.length + 1).padStart(3, "0")}/2026`;
+          const nextRef = getNextQuoteRef();
+          refInput.value = nextRef;
+          refInput.dataset.lastAutoRef = nextRef;
         }
       });
     }
@@ -7019,6 +7053,7 @@ import "../styles/global.css";
 
         document.getElementById("record-id").value = editRecord.id;
         document.getElementById("form-ref").value = editRecord.ref || "";
+        document.getElementById("form-ref").dataset.lastAutoRef = "";
         document.getElementById("form-date").value = editRecord.quoteDate || "";
         document.getElementById("form-client").value = editRecord.client || "";
         const matchedCli = typeof findSavedClient === "function"
@@ -7103,7 +7138,10 @@ import "../styles/global.css";
         // Default today's date
         const today = new Date().toISOString().split("T")[0];
         document.getElementById("form-date").value = today;
-        document.getElementById("form-ref").value = `NSTS/QUOTE/${String(records.length + 1).padStart(3, "0")}/2026`;
+        const nextQuoteRef = getNextQuoteRef(today.slice(0, 4));
+        const formRefEl = document.getElementById("form-ref");
+        formRefEl.value = nextQuoteRef;
+        formRefEl.dataset.lastAutoRef = nextQuoteRef;
         document.getElementById("form-basic-amt").value = "";
         document.getElementById("form-vat-amt").value = "";
         document.getElementById("form-total-amt").value = "";
