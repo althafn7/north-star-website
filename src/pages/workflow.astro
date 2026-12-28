@@ -624,6 +624,10 @@ import "../styles/global.css";
       #docs-modal,
       #clients-modal,
       #bank-settings-modal,
+      #suppliers-modal,
+      #spo-modal,
+      #spo-pdf-modal.hidden,
+      #spo-pdf-modal-toolbar,
       #quote-pdf-modal.hidden,
       #quote-pdf-modal-toolbar,
       #invoice-pdf-modal.hidden,
@@ -632,7 +636,8 @@ import "../styles/global.css";
         display: none !important;
       }
       #quote-pdf-modal:not(.hidden),
-      #invoice-pdf-modal:not(.hidden) {
+      #invoice-pdf-modal:not(.hidden),
+      #spo-pdf-modal:not(.hidden) {
         display: block !important;
         position: static !important;
         inset: auto !important;
@@ -649,7 +654,8 @@ import "../styles/global.css";
         backdrop-filter: none !important;
       }
       #quote-pdf-scroll-wrap,
-      #invoice-pdf-scroll-wrap {
+      #invoice-pdf-scroll-wrap,
+      #spo-pdf-scroll-wrap {
         display: block !important;
         width: 210mm !important;
         max-width: none !important;
@@ -680,7 +686,8 @@ import "../styles/global.css";
         page-break-after: auto;
         break-after: auto;
       }
-      #invoice-pdf-sheet {
+      #invoice-pdf-sheet,
+      #spo-pdf-sheet {
         width: 210mm !important;
         min-height: 294mm !important;
         margin: 0 !important;
@@ -1343,7 +1350,33 @@ import "../styles/global.css";
 
     <!-- Page Content -->
     <main class="mx-auto w-full max-w-[1440px] flex-1 px-2.5 py-4 sm:px-4 lg:px-6">
-      
+
+      <!-- Workflow Module Tabs (Client Quotes/Invoices vs Issued Supplier Purchase Orders) -->
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="wf-tab-client"
+            class="inline-flex items-center gap-2 rounded-sm border border-flare/70 bg-flare/15 px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-xs transition-colors"
+          >
+            <span>Client Quotes &amp; Invoices</span>
+            <span id="wf-client-tab-count" class="rounded bg-flare/30 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-200">0</span>
+          </button>
+          <button
+            type="button"
+            id="wf-tab-spo"
+            class="inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-sky-400/50 hover:text-sky-300"
+          >
+            <span>Issued Supplier POs</span>
+            <span id="wf-spo-tab-count" class="rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">0</span>
+          </button>
+        </div>
+        <span class="hidden sm:inline-block text-[11px] text-white/45">
+          Client Sales Quotes/Invoices &bull; Vendor &amp; Subcontractor Purchase Orders
+        </span>
+      </div>
+
+      <div id="wf-client-view">
       <!-- Summary Metric Cards -->
       <section class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div class="border border-white/10 bg-[#161920] p-4 shadow-sm">
@@ -1495,6 +1528,133 @@ import "../styles/global.css";
           No records match your filter criteria. Click "New Job / Quote" to add one.
         </div>
       </section>
+      </div>
+
+      <!-- ================= TAB B: ISSUED SUPPLIER PURCHASE ORDERS VIEW ================= -->
+      <div id="wf-spo-view" class="hidden space-y-4">
+        <!-- Quick Procurement Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 border border-white/10 border-t-2 border-t-sky-500 bg-[#161920] p-3.5">
+          <div>
+            <h2 class="font-display text-base font-bold uppercase tracking-wider text-white">Issued Supplier &amp; Subcontractor Purchase Orders</h2>
+            <p class="text-[11px] text-white/55">Generate official NSTS Purchase Orders for bulk material purchases or outsourced works, linked to vendor quotes &amp; client jobs.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="open-suppliers-modal-btn"
+              class="inline-flex items-center gap-1.5 rounded-sm border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-300 transition-colors hover:bg-sky-500 hover:text-black"
+            >
+              <span>Suppliers Directory</span>
+              <span id="suppliers-count-badge" class="rounded bg-sky-500/25 px-1.5 py-0.2 font-mono text-[10px] font-bold text-sky-200">0</span>
+            </button>
+            <button
+              type="button"
+              id="export-spo-csv-btn"
+              class="inline-flex items-center gap-1.5 rounded-sm border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+            >
+              <span>Export PO CSV</span>
+            </button>
+            <button
+              type="button"
+              id="open-spo-create-btn"
+              class="inline-flex items-center gap-1 rounded-sm bg-flare px-3.5 py-1.5 text-xs font-bold text-white shadow transition-colors hover:bg-red-700"
+            >
+              <span>+ Issue Supplier PO</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Summary KPI Cards -->
+        <section class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div class="border border-white/10 border-t-2 border-t-sky-500 bg-[#161920] p-4 shadow-sm">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-white/50">Total POs Issued</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span class="text-xs font-semibold text-sky-400">OMR</span>
+              <span id="spo-metric-total" class="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">0.000</span>
+            </div>
+            <span id="spo-metric-total-sub" class="mt-1 block text-[11px] text-white/40">0 POs issued</span>
+          </div>
+
+          <div class="border border-white/10 border-t-2 border-t-amber-400 bg-[#161920] p-4 shadow-sm">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Pending / In Progress</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span class="text-xs font-semibold text-amber-400">OMR</span>
+              <span id="spo-metric-open" class="font-display text-2xl font-bold tracking-tight text-amber-300 sm:text-3xl">0.000</span>
+            </div>
+            <span id="spo-metric-open-sub" class="mt-1 block text-[11px] text-white/40">0 open POs</span>
+          </div>
+
+          <div class="border border-white/10 border-t-2 border-t-emerald-500 bg-[#161920] p-4 shadow-sm">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Delivered / Settled</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span class="text-xs font-semibold text-emerald-400">OMR</span>
+              <span id="spo-metric-done" class="font-display text-2xl font-bold tracking-tight text-emerald-300 sm:text-3xl">0.000</span>
+            </div>
+            <span id="spo-metric-done-sub" class="mt-1 block text-[11px] text-white/40">0 completed POs</span>
+          </div>
+
+          <div class="border border-white/10 border-t-2 border-t-red-500 bg-[#161920] p-4 shadow-sm">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-white/60">Job-Linked vs Bulk Stock</span>
+            <div class="mt-1.5 flex items-baseline gap-1">
+              <span id="spo-metric-split" class="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">0 Jobs • 0 Bulk</span>
+            </div>
+            <span class="mt-1 block text-[11px] text-white/40">Tracked against Workflow quotes</span>
+          </div>
+        </section>
+
+        <!-- Search & Filter Bar -->
+        <section class="border border-white/10 bg-[#161920] p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <input
+              type="text"
+              id="spo-search-input"
+              placeholder="Search PO #, supplier, vendor quote #, material / scope, linked project..."
+              class="w-full sm:max-w-md rounded-xs border border-white/15 bg-[#0f1115] px-3 py-1.5 text-xs text-white placeholder-white/35 focus:border-sky-400 focus:outline-none"
+            />
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="spo-filter-type" class="rounded-xs border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none">
+                <option value="ALL">Type: All (Material &amp; Subcontract)</option>
+                <option value="Material Supply">Material Supply</option>
+                <option value="Outsourced Subcontract">Outsourced Subcontract</option>
+              </select>
+              <select id="spo-filter-status" class="rounded-xs border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none">
+                <option value="ALL">Status: All</option>
+                <option value="Issued">Issued</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Paid / Settled">Paid / Settled</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <select id="spo-filter-year" class="rounded-xs border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none">
+                <option value="ALL">All Years</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Supplier POs Table -->
+        <section class="overflow-hidden border border-white/10 bg-[#161920] shadow-lg">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-white/10 bg-[#1c2029] text-[10.5px] font-bold uppercase tracking-wider text-white/65">
+                <tr>
+                  <th class="px-3 py-2.5">PO Ref # / Date</th>
+                  <th class="px-3 py-2.5">Supplier &amp; Vendor Quote Ref</th>
+                  <th class="px-3 py-2.5">Material / Outsourced Job Scope</th>
+                  <th class="px-3 py-2.5">Project Link</th>
+                  <th class="px-3 py-2.5 text-right">Total (Incl. VAT)</th>
+                  <th class="px-3 py-2.5">Delivery Status</th>
+                  <th class="px-3 py-2.5 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="spo-table-body" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+          <div id="spo-empty-msg" class="hidden py-12 text-center text-sm text-white/40">
+            No Supplier Purchase Orders found. Click <strong class="text-white">+ Issue Supplier PO</strong> above to create your first vendor PO.
+          </div>
+        </section>
+      </div>
 
       <!-- Bottom Utility Bar -->
       <section class="mt-6 flex flex-wrap items-center justify-between gap-3 text-xs text-red-400">
@@ -2879,6 +3039,256 @@ import "../styles/global.css";
 
     <div id="ms-pdf-scroll-wrap" class="flex-1 overflow-auto p-3 sm:p-6">
       <div id="ms-pdf-sheet" class="mx-auto shadow-2xl"></div>
+    </div>
+  </div>
+
+  <!-- ================= SAVED SUPPLIERS DIRECTORY MODAL ================= -->
+  <div id="suppliers-modal" class="fixed inset-0 z-[64] hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xs">
+    <div class="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto border border-white/20 border-t-4 border-t-sky-500 bg-[#161920] p-5 shadow-2xl sm:p-7">
+      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3.5">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-400">Procurement Vendors</span>
+          <h2 class="mt-0.5 font-display text-xl font-extrabold text-white">Saved Suppliers Directory</h2>
+          <p class="mt-0.5 text-xs text-white/55">Save regular material suppliers &amp; subcontractors for instant 1-click PO generation.</p>
+        </div>
+        <button type="button" id="suppliers-modal-close-btn" class="rounded-sm border border-white/15 p-1.5 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close">✕</button>
+      </div>
+
+      <form id="supplier-dir-form" class="mt-4 space-y-3 border border-white/10 bg-[#0f1115] p-4">
+        <input type="hidden" id="sup-id" />
+        <div class="flex items-center justify-between">
+          <h3 id="sup-form-heading" class="text-xs font-bold uppercase tracking-wider text-sky-300">+ Add New Supplier</h3>
+          <button type="button" id="sup-form-reset-btn" class="rounded border border-white/15 px-2.5 py-1 text-[11px] text-white/70 hover:bg-white/10">Clear Form</button>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Short Name *</label>
+            <input type="text" id="sup-short-name" required placeholder="e.g. Jotun Paints Sohar" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Full Legal Company Name</label>
+            <input type="text" id="sup-company-name" placeholder="e.g. Jotun Paints Sohar LLC" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Supplier VATIN</label>
+            <input type="text" id="sup-vat-tin" placeholder="e.g. OM1100XXXXXX" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs font-mono text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Contact Person (Attn)</label>
+            <input type="text" id="sup-attention" placeholder="e.g. Mr. Ahmed / Sales" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Phone</label>
+            <input type="text" id="sup-phone" placeholder="+968 9XXX XXXX" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Email</label>
+            <input type="email" id="sup-email" placeholder="sales@vendor.com" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Address</label>
+            <input type="text" id="sup-address" placeholder="e.g. Sohar Industrial Estate, Sultanate of Oman" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Default Payment Terms</label>
+            <input type="text" id="sup-payment-terms" placeholder="30 Days from Delivery & Tax Invoice" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" id="sup-form-save-btn" class="w-full rounded-xs bg-sky-500 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-black hover:bg-sky-400">Save Supplier</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="mt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <input type="text" id="suppliers-search-input" placeholder="Search saved suppliers..." class="w-full sm:w-72 border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white placeholder-white/35 focus:border-sky-400 focus:outline-none" />
+          <span id="suppliers-modal-total" class="text-[11px] font-mono text-white/55">0 suppliers saved</span>
+        </div>
+        <div class="overflow-x-auto border border-white/10">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-white/10 bg-[#1c2029] text-[10px] font-bold uppercase text-white/60">
+              <tr>
+                <th class="px-3 py-2">Supplier Name</th>
+                <th class="px-3 py-2">Contact / Phone / Email</th>
+                <th class="px-3 py-2">VATIN &amp; Terms</th>
+                <th class="px-3 py-2 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="suppliers-list-tbody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ISSUE / EDIT SUPPLIER PURCHASE ORDER MODAL ================= -->
+  <div id="spo-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-xs">
+    <div class="relative max-h-[93vh] w-full max-w-4xl overflow-y-auto border border-white/20 border-t-4 border-t-flare bg-[#161920] p-5 shadow-2xl sm:p-7">
+      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3.5">
+        <div>
+          <span id="spo-modal-eyebrow" class="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-400">New Purchase Order</span>
+          <h2 id="spo-modal-title" class="mt-0.5 font-display text-2xl font-extrabold text-white">Issue Supplier Purchase Order</h2>
+        </div>
+        <button type="button" id="spo-modal-close-btn" class="rounded-sm border border-white/15 p-1.5 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close">✕</button>
+      </div>
+
+      <form id="spo-form" class="mt-4 space-y-4">
+        <input type="hidden" id="spo-id" />
+
+        <!-- Section 1: PO Identity & Linked Job -->
+        <div class="grid grid-cols-1 gap-3 border border-white/10 bg-[#0f1115] p-3.5 sm:grid-cols-4">
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">NSTS PO Ref # *</label>
+            <input type="text" id="spo-ref" required class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 font-mono text-xs font-bold text-sky-300 focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">PO Issue Date *</label>
+            <input type="date" id="spo-date" required class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Order Type</label>
+            <select id="spo-type" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none">
+              <option value="Material Supply">Material Supply</option>
+              <option value="Outsourced Subcontract">Outsourced Subcontract</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Delivery Status</label>
+            <select id="spo-status" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none">
+              <option value="Issued">Issued</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Paid / Settled">Paid / Settled</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-amber-300">Vendor Quote Ref #</label>
+            <input type="text" id="spo-vendor-quote-ref" placeholder="e.g. SQ-27-019" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 font-mono text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Vendor Quote Date</label>
+            <input type="date" id="spo-vendor-quote-date" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10.5px] font-semibold uppercase text-emerald-300">Link to Client Job / Workflow Quote</label>
+            <select id="spo-project-link" class="mt-1 w-full border border-emerald-500/35 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none">
+              <option value="Bulk Workshop Stock">Bulk Workshop Stock / General Inventory</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Section 2: Supplier Selection & Address -->
+        <div class="space-y-3 border border-white/10 bg-[#0f1115] p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Supplier / Vendor Details</span>
+            <div class="flex items-center gap-2">
+              <select id="spo-saved-supplier-select" class="border border-sky-500/40 bg-[#161920] px-2.5 py-1 text-xs text-sky-200 focus:border-sky-400 focus:outline-none">
+                <option value="">-- Select Saved Supplier --</option>
+              </select>
+              <button type="button" id="spo-save-to-suppliers-btn" class="rounded border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500 hover:text-black">+ Save Supplier</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label class="block text-[10.5px] font-semibold uppercase text-white/70">Supplier Name *</label>
+              <input type="text" id="spo-supplier-name" required placeholder="e.g. Jotun Paints Sohar LLC" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-semibold uppercase text-white/70">Attention (Contact)</label>
+              <input type="text" id="spo-supplier-attn" placeholder="Sales / Procurement Team" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-semibold uppercase text-white/70">Supplier VATIN</label>
+              <input type="text" id="spo-supplier-vat" placeholder="OM1100XXXXXX" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 font-mono text-xs text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-semibold uppercase text-white/70">Supplier Phone / Email</label>
+              <input type="text" id="spo-supplier-contact" placeholder="+968 XXXX XXXX | sales@vendor.com" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10.5px] font-semibold uppercase text-white/70">Supplier Address</label>
+              <input type="text" id="spo-supplier-address" placeholder="Sohar Industrial Estate, Sultanate of Oman" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Delivery & Payment Terms -->
+        <div class="grid grid-cols-1 gap-3 border border-white/10 bg-[#0f1115] p-3.5 sm:grid-cols-3">
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Delivery Location</label>
+            <input type="text" id="spo-delivery-loc" value="North Star Workshop, Liwa Industrial Area, Oman" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Required Delivery Date</label>
+            <input type="date" id="spo-delivery-date" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">Payment Terms</label>
+            <input type="text" id="spo-payment-terms" value="30 Days from Delivery & Tax Invoice" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[10.5px] font-semibold uppercase text-white/70">PO Subject Line *</label>
+            <input type="text" id="spo-subject" required placeholder="e.g. Supply of Bulk Marine Epoxy Primer & PU Topcoat / Outsourced Scaffolding Services" class="mt-1 w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Section 4: Line Items -->
+        <div class="space-y-2.5 border border-white/10 bg-[#0f1115] p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">PO Line Items (Materials / Outsourced Scope)</span>
+            <button type="button" id="spo-add-item-btn" class="rounded bg-amber-500/20 border border-amber-500/40 px-2.5 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500 hover:text-black">+ Add Line Item</button>
+          </div>
+          <div id="spo-items-container" class="space-y-2"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-white/80">
+              <input type="checkbox" id="spo-apply-vat" checked class="h-4 w-4 accent-emerald-500" />
+              <span>Include 5% VAT</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-4 font-mono text-xs">
+              <span class="text-white/60">Basic: <strong id="spo-sum-basic" class="text-white">OMR 0.000</strong></span>
+              <span class="text-white/60">VAT (5%): <strong id="spo-sum-vat" class="text-amber-300">OMR 0.000</strong></span>
+              <span class="rounded bg-flare/20 border border-flare/40 px-2.5 py-1 text-red-200">Total: <strong id="spo-sum-total" class="text-white">OMR 0.000</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 5: Vendor Terms & Conditions -->
+        <div class="border border-white/10 bg-[#0f1115] p-3.5">
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[10.5px] font-semibold uppercase text-white/70">Vendor Terms &amp; Conditions (One per line as Label: Details)</label>
+            <button type="button" id="spo-load-default-terms-btn" class="rounded border border-white/15 px-2 py-0.5 text-[10.5px] text-white/70 hover:bg-white/10">Load Default Vendor Terms</button>
+          </div>
+          <textarea id="spo-terms" rows="3" class="w-full border border-white/15 bg-[#161920] px-2.5 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 border-t border-white/10 pt-3">
+          <button type="button" id="spo-cancel-btn" class="border border-white/20 px-4 py-2 text-xs font-semibold text-white/75 hover:bg-white/10">Cancel</button>
+          <button type="submit" class="bg-flare px-5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-700">Save Supplier PO &amp; View PDF</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= OFFICIAL PRINTABLE NSTS SUPPLIER PO PDF MODAL ================= -->
+  <div id="spo-pdf-modal" class="fixed inset-0 z-[70] hidden flex flex-col bg-[#0b0d11]/95 backdrop-blur-sm">
+    <div id="spo-pdf-modal-toolbar" class="no-print flex flex-wrap items-center justify-between gap-3 border-b border-white/15 bg-[#12151c] px-4 py-2.5 sm:px-6">
+      <div class="flex items-center gap-2.5">
+        <span id="spo-pdf-badge" class="rounded bg-sky-500/20 px-2.5 py-1 font-mono text-xs font-bold text-sky-300 border border-sky-500/40">PURCHASE ORDER</span>
+        <span class="hidden sm:inline text-xs text-white/55">Official Branded NSTS Supplier PO</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="spo-pdf-edit-btn" class="rounded-xs border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15">✎ Edit PO</button>
+        <button type="button" id="spo-pdf-wa-btn" class="rounded-xs border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500 hover:text-black">WhatsApp Summary</button>
+        <button type="button" id="spo-pdf-share-btn" class="rounded-xs border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500 hover:text-black">Share / Copy</button>
+        <button type="button" id="spo-pdf-print-btn" class="rounded-xs bg-flare px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white shadow-md hover:bg-red-700">🖨️ PRINT / SAVE PDF</button>
+        <button type="button" id="spo-pdf-close-btn" class="rounded-xs border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/15">✕ Close</button>
+      </div>
+    </div>
+    <div id="spo-pdf-scroll-wrap" class="flex-1 overflow-auto p-3 sm:p-6">
+      <div id="spo-pdf-sheet" class="mx-auto w-[210mm] max-w-full bg-white text-slate-900 shadow-2xl"></div>
     </div>
   </div>
 
@@ -4756,6 +5166,7 @@ import "../styles/global.css";
         loadRecords();
         fetchBankSettingsFromCloud(true);
         if (typeof loadMethodStatements === "function") loadMethodStatements(true);
+        if (typeof loadSupplierPortalData === "function") loadSupplierPortalData(true);
         render();
       } else {
         loginGate.classList.remove("hidden");
@@ -5282,6 +5693,8 @@ import "../styles/global.css";
       const currentScopeLabel = selectedYear === "ALL" ? "All" : selectedYear;
       metricQuotedTotal.textContent = fmtOmr(totalQuoted);
       metricQuotedCount.textContent = `${metricPool.length} quotes (${currentScopeLabel}) • incl. 5% VAT`;
+      const wfClientTabCountEl = document.getElementById("wf-client-tab-count");
+      if (wfClientTabCountEl) wfClientTabCountEl.textContent = String(records.length);
       metricPoTotal.textContent = fmtOmr(totalPo);
       metricPoCount.textContent = `${poCount} approved (${currentScopeLabel}) • incl. 5% VAT`;
       metricPendingCount.textContent = pendingCount;
@@ -7708,6 +8121,7 @@ import "../styles/global.css";
         fetchFromCloud(false);
         fetchClientsFromCloud(true);
         fetchBankSettingsFromCloud(true);
+        if (typeof loadSupplierPortalData === "function") loadSupplierPortalData(false);
       });
     }
 
@@ -10734,6 +11148,1027 @@ import "../styles/global.css";
       });
     }
 
+    // ================= SUPPLIER PURCHASE ORDERS (ISSUED VENDOR POs) & SUPPLIERS DIRECTORY =================
+    const SUPPLIER_POS_SYNC_ENDPOINT = "/api/supplier-pos-sync";
+    const SUPPLIER_POS_RAW_GIST = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/supplier_purchase_orders.json";
+    const SUPPLIERS_SYNC_ENDPOINT = "/api/suppliers-sync";
+    const SUPPLIERS_RAW_GIST = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/suppliers_directory.json";
+    const STORAGE_KEY_SPO = "nsts_supplier_pos_v1";
+    const STORAGE_KEY_SUPPLIERS = "nsts_suppliers_dir_v1";
+
+    const DEFAULT_VENDOR_PO_TERMS = [
+      "Quality & Certificates: Materials / works must comply strictly with specification and include Batch/Mill Test Certificates (MTC/TDS) where applicable.",
+      "Delivery & Inspection: Goods & services are subject to NSTS QA/QC inspection upon delivery; non-conforming items may be rejected at vendor cost.",
+      "Invoicing: Submit original VAT Tax Invoice + signed Delivery Note citing NSTS PO Ref # to info@northstaroman.com."
+    ];
+
+    let activeWorkflowTab = "client";
+    let supplierPos = [];
+    let savedSuppliers = [];
+    let activeSpoPdfDoc = null;
+    let spoFormLineItems = [];
+
+    const wfTabClientBtn = document.getElementById("wf-tab-client");
+    const wfTabSpoBtn = document.getElementById("wf-tab-spo");
+    const wfClientView = document.getElementById("wf-client-view");
+    const wfSpoView = document.getElementById("wf-spo-view");
+    const wfSpoTabCount = document.getElementById("wf-spo-tab-count");
+    const suppliersCountBadge = document.getElementById("suppliers-count-badge");
+
+    const suppliersModal = document.getElementById("suppliers-modal");
+    const openSuppliersModalBtn = document.getElementById("open-suppliers-modal-btn");
+    const suppliersModalCloseBtn = document.getElementById("suppliers-modal-close-btn");
+    const supplierDirForm = document.getElementById("supplier-dir-form");
+    const supFormResetBtn = document.getElementById("sup-form-reset-btn");
+    const suppliersSearchInput = document.getElementById("suppliers-search-input");
+    const suppliersModalTotal = document.getElementById("suppliers-modal-total");
+    const suppliersListTbody = document.getElementById("suppliers-list-tbody");
+
+    const spoModal = document.getElementById("spo-modal");
+    const openSpoCreateBtn = document.getElementById("open-spo-create-btn");
+    const spoModalCloseBtn = document.getElementById("spo-modal-close-btn");
+    const spoCancelBtn = document.getElementById("spo-cancel-btn");
+    const spoForm = document.getElementById("spo-form");
+    const spoItemsContainer = document.getElementById("spo-items-container");
+    const spoAddItemBtn = document.getElementById("spo-add-item-btn");
+    const spoApplyVatCheckbox = document.getElementById("spo-apply-vat");
+    const spoSavedSupplierSelect = document.getElementById("spo-saved-supplier-select");
+    const spoSaveToSuppliersBtn = document.getElementById("spo-save-to-suppliers-btn");
+    const spoProjectLinkSelect = document.getElementById("spo-project-link");
+    const spoLoadDefaultTermsBtn = document.getElementById("spo-load-default-terms-btn");
+
+    const spoSearchInput = document.getElementById("spo-search-input");
+    const spoFilterType = document.getElementById("spo-filter-type");
+    const spoFilterStatus = document.getElementById("spo-filter-status");
+    const spoFilterYear = document.getElementById("spo-filter-year");
+    const spoTableBody = document.getElementById("spo-table-body");
+    const spoEmptyMsg = document.getElementById("spo-empty-msg");
+    const exportSpoCsvBtn = document.getElementById("export-spo-csv-btn");
+
+    const spoPdfModal = document.getElementById("spo-pdf-modal");
+    const spoPdfBadge = document.getElementById("spo-pdf-badge");
+    const spoPdfSheet = document.getElementById("spo-pdf-sheet");
+    const spoPdfEditBtn = document.getElementById("spo-pdf-edit-btn");
+    const spoPdfWaBtn = document.getElementById("spo-pdf-wa-btn");
+    const spoPdfShareBtn = document.getElementById("spo-pdf-share-btn");
+    const spoPdfPrintBtn = document.getElementById("spo-pdf-print-btn");
+    const spoPdfCloseBtn = document.getElementById("spo-pdf-close-btn");
+
+    function switchWorkflowTab(tab) {
+      activeWorkflowTab = tab === "spo" ? "spo" : "client";
+      try { localStorage.setItem("nsts_wf_active_tab", activeWorkflowTab); } catch (_) {}
+      if (activeWorkflowTab === "spo") {
+        wfClientView?.classList.add("hidden");
+        wfSpoView?.classList.remove("hidden");
+        if (wfTabClientBtn) wfTabClientBtn.className = "inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-flare/50 hover:text-white";
+        if (wfTabSpoBtn) wfTabSpoBtn.className = "inline-flex items-center gap-2 rounded-sm border border-sky-400 bg-[#112636] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-sky-200 shadow-xs transition-colors";
+        renderSupplierPos();
+      } else {
+        wfSpoView?.classList.add("hidden");
+        wfClientView?.classList.remove("hidden");
+        if (wfTabClientBtn) wfTabClientBtn.className = "inline-flex items-center gap-2 rounded-sm border border-flare bg-[#2b1418] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-xs transition-colors";
+        if (wfTabSpoBtn) wfTabSpoBtn.className = "inline-flex items-center gap-2 rounded-sm border border-white/15 bg-[#161920] px-3.5 py-2 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:border-sky-400/50 hover:text-sky-300";
+      }
+    }
+
+    if (wfTabClientBtn) wfTabClientBtn.addEventListener("click", () => switchWorkflowTab("client"));
+    if (wfTabSpoBtn) wfTabSpoBtn.addEventListener("click", () => switchWorkflowTab("spo"));
+
+    function saveSpoLocal() {
+      try { localStorage.setItem(STORAGE_KEY_SPO, JSON.stringify(supplierPos)); } catch (_) {}
+    }
+
+    function saveSuppliersLocal() {
+      try { localStorage.setItem(STORAGE_KEY_SUPPLIERS, JSON.stringify(savedSuppliers)); } catch (_) {}
+    }
+
+    async function syncSpoToCloud(deltaBody = null) {
+      saveSpoLocal();
+      updateSyncUI("syncing", "Saving PO to D1...");
+      try {
+        const res = await fetch(SUPPLIER_POS_SYNC_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(deltaBody || { purchaseOrders: supplierPos })
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && Array.isArray(data.purchaseOrders)) {
+            supplierPos = data.purchaseOrders;
+            saveSpoLocal();
+            renderSupplierPos();
+          }
+          const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          updateSyncUI("synced", `Synced ${nowStr}`);
+        } else {
+          updateSyncUI("offline", "Saved locally");
+        }
+      } catch (_) {
+        updateSyncUI("offline", "Saved locally");
+      }
+    }
+
+    async function syncSuppliersToCloud(deltaBody = null) {
+      saveSuppliersLocal();
+      try {
+        const res = await fetch(SUPPLIERS_SYNC_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(deltaBody || { suppliers: savedSuppliers })
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && Array.isArray(data.suppliers)) {
+            savedSuppliers = data.suppliers;
+            saveSuppliersLocal();
+            renderSuppliersDirectory();
+            populateSavedSuppliersDropdown();
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function loadSupplierPortalData(silent = false) {
+      try {
+        const cSpo = localStorage.getItem(STORAGE_KEY_SPO);
+        if (cSpo && supplierPos.length === 0) {
+          const p = JSON.parse(cSpo);
+          if (Array.isArray(p)) supplierPos = p;
+        }
+        const cSup = localStorage.getItem(STORAGE_KEY_SUPPLIERS);
+        if (cSup && savedSuppliers.length === 0) {
+          const p = JSON.parse(cSup);
+          if (Array.isArray(p)) savedSuppliers = p;
+        }
+      } catch (_) {}
+      renderSupplierPos();
+      populateSavedSuppliersDropdown();
+
+      try {
+        const res = await fetch(`${SUPPLIER_POS_SYNC_ENDPOINT}?t=${Date.now()}`);
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.success && Array.isArray(d.purchaseOrders)) {
+            if (d.purchaseOrders.length > 0 || supplierPos.length === 0 || d.initialized !== false) {
+              supplierPos = d.purchaseOrders;
+              saveSpoLocal();
+            }
+          }
+        } else {
+          const raw = await fetch(`${SUPPLIER_POS_RAW_GIST}?t=${Date.now()}`);
+          if (raw.ok) {
+            const arr = await raw.json();
+            if (Array.isArray(arr)) { supplierPos = arr; saveSpoLocal(); }
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const res = await fetch(`${SUPPLIERS_SYNC_ENDPOINT}?t=${Date.now()}`);
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.success && Array.isArray(d.suppliers)) {
+            if (d.suppliers.length > 0 || savedSuppliers.length === 0 || d.initialized !== false) {
+              savedSuppliers = d.suppliers;
+              saveSuppliersLocal();
+            }
+          }
+        } else {
+          const raw = await fetch(`${SUPPLIERS_RAW_GIST}?t=${Date.now()}`);
+          if (raw.ok) {
+            const arr = await raw.json();
+            if (Array.isArray(arr)) { savedSuppliers = arr; saveSuppliersLocal(); }
+          }
+        }
+      } catch (_) {}
+
+      renderSupplierPos();
+      renderSuppliersDirectory();
+      populateSavedSuppliersDropdown();
+      if (!silent) {
+        const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        updateSyncUI("synced", `Live Synced ${nowStr}`);
+      }
+    }
+
+    function getNextSupplierPoRef() {
+      const year = new Date().getFullYear();
+      let maxSeq = 0;
+      supplierPos.forEach((p) => {
+        const m = String(p.poRef || "").match(/\/(\d+)\/(\d{4})$/);
+        if (m && parseInt(m[2], 10) === year) {
+          maxSeq = Math.max(maxSeq, parseInt(m[1], 10) || 0);
+        }
+      });
+      return `NSTS/PO/${String(maxSeq + 1).padStart(3, "0")}/${year}`;
+    }
+
+    function populateSavedSuppliersDropdown(selectedId = "") {
+      if (!spoSavedSupplierSelect) return;
+      const sorted = savedSuppliers.slice().sort((a, b) => (a.shortName || "").localeCompare(b.shortName || ""));
+      let html = `<option value="">-- Select Saved Supplier --</option>`;
+      sorted.forEach((s) => {
+        const sel = s.id === selectedId ? " selected" : "";
+        html += `<option value="${escapeHtml(s.id)}"${sel}>${escapeHtml(s.shortName || s.companyName)}${s.companyName && s.shortName && s.companyName !== s.shortName ? ` — ${escapeHtml(s.companyName)}` : ""}</option>`;
+      });
+      spoSavedSupplierSelect.innerHTML = html;
+      if (suppliersCountBadge) suppliersCountBadge.textContent = String(savedSuppliers.length);
+    }
+
+    function populateSpoProjectLinkDropdown(currentVal = "Bulk Workshop Stock") {
+      if (!spoProjectLinkSelect) return;
+      const cur = String(currentVal || "Bulk Workshop Stock").trim();
+      let html = `<option value="Bulk Workshop Stock">Bulk Workshop Stock / General Inventory</option>`;
+      const activeQuotes = (records || [])
+        .map((r, idx) => ({ r, idx }))
+        .filter(({ r }) => r && String(r.status || "").toLowerCase() !== "lost")
+        .sort((a, b) => {
+          const da = String(a.r.quoteDate || "");
+          const db = String(b.r.quoteDate || "");
+          if (da !== db) return db.localeCompare(da);
+          return a.idx - b.idx;
+        });
+
+      const seen = new Set(["Bulk Workshop Stock"]);
+      activeQuotes.forEach(({ r }) => {
+        const subj = String((r.quoteDoc && r.quoteDoc.subject) || r.scope || "").trim().replace(/\s+/g, " ");
+        const ref = String(r.ref || "").trim();
+        const cli = String(r.client || "").trim();
+        const label = `${ref ? ref + " — " : ""}${subj || "Project"}${cli ? " (" + cli + ")" : ""}`;
+        if (!seen.has(label)) {
+          seen.add(label);
+          html += `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
+        }
+      });
+
+      if (cur && !seen.has(cur)) {
+        html += `<option value="${escapeHtml(cur)}">${escapeHtml(cur)}</option>`;
+      }
+      spoProjectLinkSelect.innerHTML = html;
+      spoProjectLinkSelect.value = cur || "Bulk Workshop Stock";
+    }
+
+    function computeSpoTotalsFromItems() {
+      let basic = 0;
+      spoFormLineItems.forEach((it) => {
+        const q = Math.max(0, Number(it.qty) || 0);
+        const r = Math.max(0, Number(it.rate) || 0);
+        basic += q * r;
+      });
+      basic = Math.round(basic * 1000) / 1000;
+      const useVat = spoApplyVatCheckbox ? spoApplyVatCheckbox.checked : true;
+      const vat = useVat ? Math.round(basic * 0.05 * 1000) / 1000 : 0;
+      const total = Math.round((basic + vat) * 1000) / 1000;
+      const sb = document.getElementById("spo-sum-basic");
+      const sv = document.getElementById("spo-sum-vat");
+      const st = document.getElementById("spo-sum-total");
+      if (sb) sb.textContent = `OMR ${fmtOmr(basic)}`;
+      if (sv) sv.textContent = `OMR ${fmtOmr(vat)}`;
+      if (st) st.textContent = `OMR ${fmtOmr(total)}`;
+      return { basic, vat, total, applyVat: useVat };
+    }
+
+    function renderSpoItemsEditor() {
+      if (!spoItemsContainer) return;
+      if (spoFormLineItems.length === 0) {
+        spoFormLineItems = [{ description: "", unit: "Nos", qty: 1, rate: 0 }];
+      }
+      spoItemsContainer.innerHTML = spoFormLineItems.map((it, idx) => {
+        const amt = Math.round((Number(it.qty) || 0) * (Number(it.rate) || 0) * 1000) / 1000;
+        return `
+          <div class="grid grid-cols-1 gap-2 border border-white/10 bg-[#161920] p-2.5 sm:grid-cols-12 items-end" data-spo-item-idx="${idx}">
+            <div class="sm:col-span-6">
+              <label class="block text-[10px] uppercase text-white/50">Item #${idx + 1} Description &amp; Spec *</label>
+              <input type="text" data-field="description" value="${escapeHtml(it.description || "")}" required placeholder="e.g. Penguard Express Epoxy Primer (20L Drum)" class="spo-item-inp mt-0.5 w-full border border-white/15 bg-[#0f1115] px-2 py-1 text-xs text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-1">
+              <label class="block text-[10px] uppercase text-white/50">Unit</label>
+              <input type="text" data-field="unit" value="${escapeHtml(it.unit || "Nos")}" placeholder="Nos" class="spo-item-inp mt-0.5 w-full border border-white/15 bg-[#0f1115] px-2 py-1 text-xs text-center text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] uppercase text-white/50">Qty</label>
+              <input type="number" step="0.01" min="0" data-field="qty" value="${Number(it.qty) || 0}" class="spo-item-inp mt-0.5 w-full border border-white/15 bg-[#0f1115] px-2 py-1 text-xs text-right font-mono text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] uppercase text-white/50">Rate (OMR)</label>
+              <input type="number" step="0.001" min="0" data-field="rate" value="${Number(it.rate) || 0}" class="spo-item-inp mt-0.5 w-full border border-white/15 bg-[#0f1115] px-2 py-1 text-xs text-right font-mono text-white focus:border-sky-400 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-1 flex items-center justify-between gap-1">
+              <span class="font-mono text-[10.5px] font-bold text-emerald-300 spo-row-amt">${fmtOmr(amt)}</span>
+              ${spoFormLineItems.length > 1 ? `<button type="button" data-del-spo-item="${idx}" class="rounded border border-rose-500/40 px-1.5 py-0.5 text-[10px] text-rose-300 hover:bg-rose-500/20" title="Remove">✕</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+      computeSpoTotalsFromItems();
+    }
+
+    function syncSpoItemsFromDom() {
+      if (!spoItemsContainer) return;
+      spoItemsContainer.querySelectorAll("[data-spo-item-idx]").forEach((rowEl) => {
+        const idx = parseInt(rowEl.dataset.spoItemIdx || "-1", 10);
+        if (idx >= 0 && spoFormLineItems[idx]) {
+          spoFormLineItems[idx].description = rowEl.querySelector('[data-field="description"]')?.value || "";
+          spoFormLineItems[idx].unit = rowEl.querySelector('[data-field="unit"]')?.value || "Nos";
+          spoFormLineItems[idx].qty = parseFloat(rowEl.querySelector('[data-field="qty"]')?.value || "0") || 0;
+          spoFormLineItems[idx].rate = parseFloat(rowEl.querySelector('[data-field="rate"]')?.value || "0") || 0;
+        }
+      });
+    }
+
+    if (spoItemsContainer) {
+      spoItemsContainer.addEventListener("input", (ev) => {
+        const inp = ev.target.closest(".spo-item-inp");
+        if (!inp) return;
+        const rowEl = inp.closest("[data-spo-item-idx]");
+        const idx = parseInt(rowEl?.dataset.spoItemIdx || "-1", 10);
+        if (idx < 0 || !spoFormLineItems[idx]) return;
+        const field = inp.dataset.field;
+        if (field === "qty" || field === "rate") {
+          spoFormLineItems[idx][field] = parseFloat(inp.value) || 0;
+          const amtSpan = rowEl.querySelector(".spo-row-amt");
+          const amt = (Number(spoFormLineItems[idx].qty) || 0) * (Number(spoFormLineItems[idx].rate) || 0);
+          if (amtSpan) amtSpan.textContent = fmtOmr(amt);
+          computeSpoTotalsFromItems();
+        } else {
+          spoFormLineItems[idx][field] = inp.value;
+        }
+      });
+      spoItemsContainer.addEventListener("click", (ev) => {
+        const delBtn = ev.target.closest("[data-del-spo-item]");
+        if (!delBtn) return;
+        syncSpoItemsFromDom();
+        const idx = parseInt(delBtn.dataset.delSpoItem || "-1", 10);
+        if (idx >= 0 && spoFormLineItems.length > 1) {
+          spoFormLineItems.splice(idx, 1);
+          renderSpoItemsEditor();
+        }
+      });
+    }
+
+    if (spoAddItemBtn) {
+      spoAddItemBtn.addEventListener("click", () => {
+        syncSpoItemsFromDom();
+        spoFormLineItems.push({ description: "", unit: "Nos", qty: 1, rate: 0 });
+        renderSpoItemsEditor();
+      });
+    }
+    if (spoApplyVatCheckbox) {
+      spoApplyVatCheckbox.addEventListener("change", computeSpoTotalsFromItems);
+    }
+
+    function openSpoModal(editPo = null) {
+      if (!spoModal || !spoForm) return;
+      spoForm.reset();
+      populateSavedSuppliersDropdown(editPo?.supplierId || "");
+      populateSpoProjectLinkDropdown(editPo?.linkedProject || "Bulk Workshop Stock");
+
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("spo-id").value = editPo ? editPo.id : "";
+      document.getElementById("spo-modal-eyebrow").textContent = editPo ? "Edit Purchase Order" : "New Purchase Order";
+      document.getElementById("spo-modal-title").textContent = editPo ? `Edit ${editPo.poRef}` : "Issue Supplier Purchase Order";
+      document.getElementById("spo-ref").value = editPo ? (editPo.poRef || "") : getNextSupplierPoRef();
+      document.getElementById("spo-date").value = editPo ? (editPo.poDate || today) : today;
+      document.getElementById("spo-type").value = editPo ? (editPo.orderType || "Material Supply") : "Material Supply";
+      document.getElementById("spo-status").value = editPo ? (editPo.status || "Issued") : "Issued";
+      document.getElementById("spo-vendor-quote-ref").value = editPo ? (editPo.vendorQuoteRef || "") : "";
+      document.getElementById("spo-vendor-quote-date").value = editPo ? (editPo.vendorQuoteDate || "") : "";
+      document.getElementById("spo-supplier-name").value = editPo ? (editPo.supplierName || "") : "";
+      document.getElementById("spo-supplier-attn").value = editPo ? (editPo.supplierAttn || "") : "";
+      document.getElementById("spo-supplier-vat").value = editPo ? (editPo.supplierVat || "") : "";
+      document.getElementById("spo-supplier-contact").value = editPo ? (editPo.supplierContact || "") : "";
+      document.getElementById("spo-supplier-address").value = editPo ? (editPo.supplierAddress || "") : "";
+      document.getElementById("spo-delivery-loc").value = editPo ? (editPo.deliveryLocation || "North Star Workshop, Liwa Industrial Area, Oman") : "North Star Workshop, Liwa Industrial Area, Oman";
+      document.getElementById("spo-delivery-date").value = editPo ? (editPo.deliveryDate || "") : "";
+      document.getElementById("spo-payment-terms").value = editPo ? (editPo.paymentTerms || "30 Days from Delivery & Tax Invoice") : "30 Days from Delivery & Tax Invoice";
+      document.getElementById("spo-subject").value = editPo ? (editPo.subject || "") : "";
+      document.getElementById("spo-terms").value = editPo && editPo.terms ? editPo.terms : DEFAULT_VENDOR_PO_TERMS.join("\n");
+      if (spoApplyVatCheckbox) spoApplyVatCheckbox.checked = editPo ? editPo.applyVat !== false : true;
+
+      spoFormLineItems = editPo && Array.isArray(editPo.items) && editPo.items.length > 0
+        ? JSON.parse(JSON.stringify(editPo.items))
+        : [{ description: "", unit: "Nos", qty: 1, rate: 0 }];
+      renderSpoItemsEditor();
+
+      spoModal.classList.remove("hidden");
+      spoModal.classList.add("flex");
+    }
+
+    function closeSpoModal() {
+      if (!spoModal) return;
+      spoModal.classList.add("hidden");
+      spoModal.classList.remove("flex");
+    }
+
+    if (spoSavedSupplierSelect) {
+      spoSavedSupplierSelect.addEventListener("change", () => {
+        const sup = savedSuppliers.find((s) => s.id === spoSavedSupplierSelect.value);
+        if (!sup) return;
+        document.getElementById("spo-supplier-name").value = sup.companyName || sup.shortName || "";
+        document.getElementById("spo-supplier-attn").value = sup.attention || "";
+        document.getElementById("spo-supplier-vat").value = sup.vatTin || "";
+        document.getElementById("spo-supplier-contact").value = [sup.phone, sup.email].filter(Boolean).join(" | ");
+        document.getElementById("spo-supplier-address").value = sup.address || "";
+        if (sup.paymentTerms) document.getElementById("spo-payment-terms").value = sup.paymentTerms;
+      });
+    }
+
+    if (spoSaveToSuppliersBtn) {
+      spoSaveToSuppliersBtn.addEventListener("click", () => {
+        const name = (document.getElementById("spo-supplier-name")?.value || "").trim();
+        if (!name) { alert("Enter a Supplier Name first."); return; }
+        const contactParts = (document.getElementById("spo-supplier-contact")?.value || "").split("|").map((x) => x.trim());
+        const supObj = {
+          id: `sup_${Date.now()}`,
+          shortName: name,
+          companyName: name,
+          vatTin: (document.getElementById("spo-supplier-vat")?.value || "").trim(),
+          attention: (document.getElementById("spo-supplier-attn")?.value || "").trim(),
+          phone: contactParts[0] || "",
+          email: contactParts[1] || "",
+          address: (document.getElementById("spo-supplier-address")?.value || "").trim(),
+          paymentTerms: (document.getElementById("spo-payment-terms")?.value || "").trim()
+        };
+        const dup = savedSuppliers.find((s) => (s.shortName || "").toLowerCase() === name.toLowerCase());
+        if (dup) {
+          supObj.id = dup.id;
+          const idx = savedSuppliers.findIndex((s) => s.id === dup.id);
+          savedSuppliers[idx] = supObj;
+        } else {
+          savedSuppliers.push(supObj);
+        }
+        syncSuppliersToCloud({ action: "upsert", item: supObj, prepend: false });
+        populateSavedSuppliersDropdown(supObj.id);
+        renderSuppliersDirectory();
+        alert(`Saved "${name}" to your Suppliers Directory!`);
+      });
+    }
+
+    if (spoLoadDefaultTermsBtn) {
+      spoLoadDefaultTermsBtn.addEventListener("click", () => {
+        document.getElementById("spo-terms").value = DEFAULT_VENDOR_PO_TERMS.join("\n");
+      });
+    }
+
+    if (openSpoCreateBtn) openSpoCreateBtn.addEventListener("click", () => openSpoModal(null));
+    if (spoModalCloseBtn) spoModalCloseBtn.addEventListener("click", closeSpoModal);
+    if (spoCancelBtn) spoCancelBtn.addEventListener("click", closeSpoModal);
+    if (spoModal) spoModal.addEventListener("click", (e) => { if (e.target === spoModal) closeSpoModal(); });
+
+    if (spoForm) {
+      spoForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        syncSpoItemsFromDom();
+        const id = (document.getElementById("spo-id")?.value || "").trim();
+        const totals = computeSpoTotalsFromItems();
+        const cleanItems = spoFormLineItems
+          .map((it) => ({
+            description: String(it.description || "").trim(),
+            unit: String(it.unit || "Nos").trim(),
+            qty: Math.max(0, Number(it.qty) || 0),
+            rate: Math.round((Number(it.rate) || 0) * 1000) / 1000
+          }))
+          .filter((it) => it.description);
+
+        const poObj = {
+          id: id || `spo_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          poRef: (document.getElementById("spo-ref")?.value || "").trim(),
+          poDate: document.getElementById("spo-date")?.value || new Date().toISOString().split("T")[0],
+          orderType: document.getElementById("spo-type")?.value || "Material Supply",
+          status: document.getElementById("spo-status")?.value || "Issued",
+          vendorQuoteRef: (document.getElementById("spo-vendor-quote-ref")?.value || "").trim(),
+          vendorQuoteDate: document.getElementById("spo-vendor-quote-date")?.value || "",
+          linkedProject: spoProjectLinkSelect?.value || "Bulk Workshop Stock",
+          supplierId: spoSavedSupplierSelect?.value || "",
+          supplierName: (document.getElementById("spo-supplier-name")?.value || "").trim(),
+          supplierAttn: (document.getElementById("spo-supplier-attn")?.value || "").trim(),
+          supplierVat: (document.getElementById("spo-supplier-vat")?.value || "").trim(),
+          supplierContact: (document.getElementById("spo-supplier-contact")?.value || "").trim(),
+          supplierAddress: (document.getElementById("spo-supplier-address")?.value || "").trim(),
+          deliveryLocation: (document.getElementById("spo-delivery-loc")?.value || "").trim(),
+          deliveryDate: document.getElementById("spo-delivery-date")?.value || "",
+          paymentTerms: (document.getElementById("spo-payment-terms")?.value || "").trim(),
+          subject: (document.getElementById("spo-subject")?.value || "").trim(),
+          items: cleanItems,
+          applyVat: totals.applyVat,
+          basicAmt: totals.basic,
+          vatAmt: totals.vat,
+          totalAmt: totals.total,
+          terms: (document.getElementById("spo-terms")?.value || "").trim(),
+          updatedAt: new Date().toISOString()
+        };
+
+        const idx = supplierPos.findIndex((p) => p.id === poObj.id);
+        if (idx >= 0) supplierPos[idx] = poObj;
+        else supplierPos.unshift(poObj);
+
+        closeSpoModal();
+        renderSupplierPos();
+        openSpoPdfModal(poObj.id);
+        await syncSpoToCloud({ action: "upsert", item: poObj, prepend: true });
+      });
+    }
+
+    function renderSuppliersDirectory() {
+      if (!suppliersListTbody) return;
+      const q = (suppliersSearchInput?.value || "").trim().toLowerCase();
+      const filtered = savedSuppliers
+        .slice()
+        .sort((a, b) => (a.shortName || "").localeCompare(b.shortName || ""))
+        .filter((s) => {
+          if (!q) return true;
+          return [s.shortName, s.companyName, s.phone, s.email, s.vatTin, s.address].some((v) => String(v || "").toLowerCase().includes(q));
+        });
+
+      if (suppliersModalTotal) suppliersModalTotal.textContent = `${filtered.length} supplier(s) shown`;
+      if (suppliersCountBadge) suppliersCountBadge.textContent = String(savedSuppliers.length);
+
+      if (filtered.length === 0) {
+        suppliersListTbody.innerHTML = `<tr><td colspan="4" class="px-3 py-6 text-center text-white/45">No saved suppliers found. Add a regular supplier above!</td></tr>`;
+        return;
+      }
+
+      suppliersListTbody.innerHTML = filtered.map((s) => `
+        <tr class="hover:bg-white/[0.03]">
+          <td class="px-3 py-2">
+            <div class="font-bold text-white">${escapeHtml(s.shortName || s.companyName)}</div>
+            ${s.companyName && s.companyName !== s.shortName ? `<div class="text-[10.5px] text-white/55">${escapeHtml(s.companyName)}</div>` : ""}
+          </td>
+          <td class="px-3 py-2 text-[11px] text-white/75">
+            ${s.attention ? `<div>Attn: ${escapeHtml(s.attention)}</div>` : ""}
+            <div>${escapeHtml([s.phone, s.email].filter(Boolean).join(" • ") || "—")}</div>
+          </td>
+          <td class="px-3 py-2 text-[11px]">
+            <div class="font-mono text-sky-300">${escapeHtml(s.vatTin || "No VATIN")}</div>
+            <div class="text-white/55">${escapeHtml(s.paymentTerms || "—")}</div>
+          </td>
+          <td class="px-3 py-2 text-center whitespace-nowrap">
+            <button type="button" data-sup-edit="${escapeHtml(s.id)}" class="rounded border border-white/20 px-2 py-0.5 text-[10.5px] text-white/80 hover:bg-white/10 mr-1">Edit</button>
+            <button type="button" data-sup-del="${escapeHtml(s.id)}" class="rounded border border-rose-500/35 px-2 py-0.5 text-[10.5px] text-rose-300 hover:bg-rose-500/20">Del</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    if (openSuppliersModalBtn) {
+      openSuppliersModalBtn.addEventListener("click", () => {
+        renderSuppliersDirectory();
+        suppliersModal?.classList.remove("hidden");
+        suppliersModal?.classList.add("flex");
+      });
+    }
+    if (suppliersModalCloseBtn) suppliersModalCloseBtn.addEventListener("click", () => { suppliersModal?.classList.add("hidden"); suppliersModal?.classList.remove("flex"); });
+    if (suppliersModal) suppliersModal.addEventListener("click", (e) => { if (e.target === suppliersModal) { suppliersModal.classList.add("hidden"); suppliersModal.classList.remove("flex"); } });
+    if (suppliersSearchInput) suppliersSearchInput.addEventListener("input", renderSuppliersDirectory);
+    if (supFormResetBtn) {
+      supFormResetBtn.addEventListener("click", () => {
+        supplierDirForm?.reset();
+        document.getElementById("sup-id").value = "";
+        document.getElementById("sup-form-heading").textContent = "+ Add New Supplier";
+      });
+    }
+    if (supplierDirForm) {
+      supplierDirForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = (document.getElementById("sup-id")?.value || "").trim() || `sup_${Date.now()}`;
+        const shortName = (document.getElementById("sup-short-name")?.value || "").trim();
+        if (!shortName) return;
+        const sup = {
+          id,
+          shortName,
+          companyName: (document.getElementById("sup-company-name")?.value || "").trim() || shortName,
+          vatTin: (document.getElementById("sup-vat-tin")?.value || "").trim(),
+          attention: (document.getElementById("sup-attention")?.value || "").trim(),
+          phone: (document.getElementById("sup-phone")?.value || "").trim(),
+          email: (document.getElementById("sup-email")?.value || "").trim(),
+          address: (document.getElementById("sup-address")?.value || "").trim(),
+          paymentTerms: (document.getElementById("sup-payment-terms")?.value || "").trim() || "30 Days from Delivery & Tax Invoice"
+        };
+        const idx = savedSuppliers.findIndex((s) => s.id === id);
+        if (idx >= 0) savedSuppliers[idx] = sup;
+        else savedSuppliers.push(sup);
+        supplierDirForm.reset();
+        document.getElementById("sup-id").value = "";
+        document.getElementById("sup-form-heading").textContent = "+ Add New Supplier";
+        renderSuppliersDirectory();
+        populateSavedSuppliersDropdown();
+        await syncSuppliersToCloud({ action: "upsert", item: sup, prepend: false });
+      });
+    }
+    if (suppliersListTbody) {
+      suppliersListTbody.addEventListener("click", async (ev) => {
+        const editBtn = ev.target.closest("[data-sup-edit]");
+        if (editBtn) {
+          const sup = savedSuppliers.find((s) => s.id === editBtn.dataset.supEdit);
+          if (!sup) return;
+          document.getElementById("sup-id").value = sup.id;
+          document.getElementById("sup-short-name").value = sup.shortName || "";
+          document.getElementById("sup-company-name").value = sup.companyName || "";
+          document.getElementById("sup-vat-tin").value = sup.vatTin || "";
+          document.getElementById("sup-attention").value = sup.attention || "";
+          document.getElementById("sup-phone").value = sup.phone || "";
+          document.getElementById("sup-email").value = sup.email || "";
+          document.getElementById("sup-address").value = sup.address || "";
+          document.getElementById("sup-payment-terms").value = sup.paymentTerms || "";
+          document.getElementById("sup-form-heading").textContent = `Edit Supplier: ${sup.shortName}`;
+          return;
+        }
+        const delBtn = ev.target.closest("[data-sup-del]");
+        if (delBtn) {
+          const id = delBtn.dataset.supDel;
+          const sup = savedSuppliers.find((s) => s.id === id);
+          if (!sup || !confirm(`Remove supplier "${sup.shortName}"?`)) return;
+          savedSuppliers = savedSuppliers.filter((s) => s.id !== id);
+          renderSuppliersDirectory();
+          populateSavedSuppliersDropdown();
+          await syncSuppliersToCloud({ action: "delete", itemId: id });
+        }
+      });
+    }
+
+    function getFilteredSupplierPos() {
+      const q = (spoSearchInput?.value || "").trim().toLowerCase();
+      const t = spoFilterType?.value || "ALL";
+      const st = spoFilterStatus?.value || "ALL";
+      const yr = spoFilterYear?.value || "ALL";
+
+      return supplierPos
+        .slice()
+        .sort((a, b) => String(b.poDate || "").localeCompare(String(a.poDate || "")))
+        .filter((p) => {
+          if (t !== "ALL" && p.orderType !== t) return false;
+          if (st !== "ALL" && p.status !== st) return false;
+          if (yr !== "ALL") {
+            const pYr = String(p.poDate || "").slice(0, 4);
+            if (pYr !== yr) return false;
+          }
+          if (q) {
+            const hay = [p.poRef, p.supplierName, p.vendorQuoteRef, p.subject, p.linkedProject, p.deliveryLocation]
+              .map((v) => String(v || "").toLowerCase()).join(" ");
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+    }
+
+    function renderSupplierPos() {
+      if (wfSpoTabCount) wfSpoTabCount.textContent = String(supplierPos.length);
+
+      if (spoFilterYear) {
+        const curY = spoFilterYear.value || "ALL";
+        const yrs = new Set(["2026", "2027", String(new Date().getFullYear())]);
+        supplierPos.forEach((p) => { const y = String(p.poDate || "").slice(0, 4); if (y.length === 4) yrs.add(y); });
+        let yHtml = `<option value="ALL">All Years (${supplierPos.length})</option>`;
+        Array.from(yrs).sort().reverse().forEach((y) => {
+          yHtml += `<option value="${y}">${y} Register</option>`;
+        });
+        spoFilterYear.innerHTML = yHtml;
+        spoFilterYear.value = curY;
+      }
+
+      const list = getFilteredSupplierPos();
+      let totVal = 0, openVal = 0, openCnt = 0, doneVal = 0, doneCnt = 0, jobCnt = 0, bulkCnt = 0;
+      list.forEach((p) => {
+        if (p.status === "Cancelled") return;
+        const amt = Number(p.totalAmt) || 0;
+        totVal += amt;
+        if (p.status === "Delivered" || p.status === "Paid / Settled") {
+          doneVal += amt; doneCnt++;
+        } else {
+          openVal += amt; openCnt++;
+        }
+        if (p.linkedProject && p.linkedProject !== "Bulk Workshop Stock") jobCnt++;
+        else bulkCnt++;
+      });
+
+      const elTot = document.getElementById("spo-metric-total");
+      const elTotSub = document.getElementById("spo-metric-total-sub");
+      const elOpen = document.getElementById("spo-metric-open");
+      const elOpenSub = document.getElementById("spo-metric-open-sub");
+      const elDone = document.getElementById("spo-metric-done");
+      const elDoneSub = document.getElementById("spo-metric-done-sub");
+      const elSplit = document.getElementById("spo-metric-split");
+      if (elTot) elTot.textContent = fmtOmr(totVal);
+      if (elTotSub) elTotSub.textContent = `${list.length} PO(s) • incl. VAT`;
+      if (elOpen) elOpen.textContent = fmtOmr(openVal);
+      if (elOpenSub) elOpenSub.textContent = `${openCnt} PO(s) pending / active`;
+      if (elDone) elDone.textContent = fmtOmr(doneVal);
+      if (elDoneSub) elDoneSub.textContent = `${doneCnt} PO(s) delivered / settled`;
+      if (elSplit) elSplit.textContent = `${jobCnt} Jobs • ${bulkCnt} Bulk`;
+
+      if (!spoTableBody) return;
+      if (list.length === 0) {
+        spoTableBody.innerHTML = "";
+        spoEmptyMsg?.classList.remove("hidden");
+        return;
+      }
+      spoEmptyMsg?.classList.add("hidden");
+
+      const statusBadgeCls = (st) => {
+        if (st === "Delivered" || st === "Paid / Settled") return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+        if (st === "In Progress") return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+        if (st === "Cancelled") return "border-rose-500/40 bg-rose-500/15 text-rose-300";
+        return "border-sky-500/40 bg-sky-500/15 text-sky-300";
+      };
+
+      spoTableBody.innerHTML = list.map((p) => {
+        const isBulk = !p.linkedProject || p.linkedProject === "Bulk Workshop Stock";
+        return `
+          <tr class="hover:bg-white/[0.03] transition-colors">
+            <td class="px-3 py-2.5 whitespace-nowrap font-mono">
+              <div class="font-bold text-sky-300">${escapeHtml(p.poRef || "—")}</div>
+              <div class="text-[10px] text-white/50">${escapeHtml(p.poDate || "")}</div>
+            </td>
+            <td class="px-3 py-2.5">
+              <div class="font-bold text-white">${escapeHtml(p.supplierName || "—")}</div>
+              <div class="text-[10.5px] text-white/55">${p.vendorQuoteRef ? `Vendor Quote: ${escapeHtml(p.vendorQuoteRef)}` : escapeHtml(p.orderType || "Material Supply")}</div>
+            </td>
+            <td class="px-3 py-2.5 max-w-[270px]">
+              <div class="font-medium text-white/90 line-clamp-2" title="${escapeHtml(p.subject || "")}">${escapeHtml(p.subject || "—")}</div>
+              <div class="text-[10px] text-white/45">${escapeHtml(p.deliveryLocation || "")}</div>
+            </td>
+            <td class="px-3 py-2.5 max-w-[210px]">
+              <span class="inline-block rounded px-2 py-0.5 text-[10px] font-semibold ${isBulk ? "bg-amber-500/15 text-amber-300" : "bg-indigo-500/15 text-indigo-300"}">${escapeHtml(isBulk ? "Bulk Workshop Stock" : p.linkedProject)}</span>
+            </td>
+            <td class="px-3 py-2.5 text-right font-mono font-bold text-white whitespace-nowrap">OMR ${fmtOmr(p.totalAmt || 0)}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap">
+              <select data-spo-status-id="${escapeHtml(p.id)}" class="rounded border px-2 py-1 text-[10.5px] font-bold uppercase focus:outline-none ${statusBadgeCls(p.status || "Issued")}">
+                ${["Issued", "In Progress", "Delivered", "Paid / Settled", "Cancelled"].map((opt) => `<option value="${opt}" class="bg-[#161920] text-white"${(p.status || "Issued") === opt ? " selected" : ""}>${opt}</option>`).join("")}
+              </select>
+            </td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-spo-action="pdf" data-id="${escapeHtml(p.id)}" class="spo-act-btn rounded border border-rose-500/45 bg-rose-500/15 px-2 py-1 text-[10.5px] font-bold text-rose-300 hover:bg-rose-500 hover:text-white">PO PDF</button>
+                <button type="button" data-spo-action="edit" data-id="${escapeHtml(p.id)}" class="spo-act-btn rounded border border-white/20 bg-white/5 px-2 py-1 text-[10.5px] font-semibold text-white/80 hover:bg-white/15">Edit</button>
+                <button type="button" data-spo-action="del" data-id="${escapeHtml(p.id)}" class="spo-act-btn rounded border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10.5px] font-semibold text-rose-300 hover:bg-rose-500/25">Del</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    if (spoSearchInput) spoSearchInput.addEventListener("input", renderSupplierPos);
+    if (spoFilterType) spoFilterType.addEventListener("change", renderSupplierPos);
+    if (spoFilterStatus) spoFilterStatus.addEventListener("change", renderSupplierPos);
+    if (spoFilterYear) spoFilterYear.addEventListener("change", renderSupplierPos);
+
+    if (spoTableBody) {
+      spoTableBody.addEventListener("change", async (ev) => {
+        const sel = ev.target.closest("[data-spo-status-id]");
+        if (!sel) return;
+        const id = sel.dataset.spoStatusId;
+        const po = supplierPos.find((p) => p.id === id);
+        if (!po) return;
+        po.status = sel.value;
+        po.updatedAt = new Date().toISOString();
+        renderSupplierPos();
+        await syncSpoToCloud({ action: "upsert", item: po, prepend: true });
+      });
+      spoTableBody.addEventListener("click", async (ev) => {
+        const btn = ev.target.closest(".spo-act-btn");
+        if (!btn) return;
+        const action = btn.dataset.spoAction;
+        const id = btn.dataset.id;
+        const po = supplierPos.find((p) => p.id === id);
+        if (!po) return;
+        if (action === "pdf") {
+          openSpoPdfModal(id);
+        } else if (action === "edit") {
+          openSpoModal(po);
+        } else if (action === "del") {
+          if (!confirm(`Delete Supplier PO "${po.poRef}" (${po.supplierName})?`)) return;
+          supplierPos = supplierPos.filter((p) => p.id !== id);
+          renderSupplierPos();
+          await syncSpoToCloud({ action: "delete", itemId: id });
+        }
+      });
+    }
+
+    if (exportSpoCsvBtn) {
+      exportSpoCsvBtn.addEventListener("click", () => {
+        const rows = getFilteredSupplierPos();
+        if (rows.length === 0) { alert("No Supplier POs to export."); return; }
+        const headers = ["PO Ref", "Date", "Type", "Supplier", "Vendor Quote Ref", "Linked Project", "Subject", "Basic (OMR)", "VAT (OMR)", "Total (OMR)", "Status"];
+        const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const lines = [headers.map(esc).join(",")];
+        rows.forEach((p) => {
+          lines.push([
+            p.poRef, p.poDate, p.orderType, p.supplierName, p.vendorQuoteRef, p.linkedProject, p.subject,
+            (Number(p.basicAmt) || 0).toFixed(3), (Number(p.vatAmt) || 0).toFixed(3), (Number(p.totalAmt) || 0).toFixed(3), p.status
+          ].map(esc).join(","));
+        });
+        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `NorthStar_Supplier_POs_${new Date().toISOString().split("T")[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+      });
+    }
+
+    function openSpoPdfModal(poId) {
+      const po = supplierPos.find((p) => p.id === poId);
+      if (!po || !spoPdfModal || !spoPdfSheet) return;
+      activeSpoPdfDoc = po;
+      if (spoPdfBadge) spoPdfBadge.textContent = po.poRef || "PURCHASE ORDER";
+
+      const items = Array.isArray(po.items) && po.items.length > 0
+        ? po.items
+        : [{ description: po.subject || "Materials / Services", unit: "Lot", qty: 1, rate: Number(po.basicAmt) || 0 }];
+
+      const itemsHtml = items.map((it, idx) => {
+        const amt = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+        return `
+          <tr style="background:${idx % 2 === 1 ? "#f8fafc" : "#ffffff"};">
+            <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:center;">${String(idx + 1).padStart(2, "0")}</td>
+            <td style="padding:7px 8px;border:1px solid #cbd5e1;font-weight:600;color:#0f172a;">${escapeHtml(it.description)}</td>
+            <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:center;">${escapeHtml(it.unit || "Nos")}</td>
+            <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:center;font-family:monospace;">${Number(it.qty) || 0}</td>
+            <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:right;font-family:monospace;">${fmtOmr(it.rate)}</td>
+            <td style="padding:7px 8px;border:1px solid #cbd5e1;text-align:right;font-family:monospace;font-weight:700;">${fmtOmr(amt)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const termsLines = String(po.terms || DEFAULT_VENDOR_PO_TERMS.join("\n"))
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const termsHtml = termsLines.map((line, i) => {
+        const colonIdx = line.indexOf(":");
+        if (colonIdx > 0 && colonIdx < 45) {
+          return `<div><strong>${i + 1}. ${escapeHtml(line.slice(0, colonIdx + 1))}</strong> ${escapeHtml(line.slice(colonIdx + 1).trim())}</div>`;
+        }
+        return `<div><strong>${i + 1}.</strong> ${escapeHtml(line)}</div>`;
+      }).join("");
+
+      spoPdfSheet.innerHTML = `
+        <div class="qpdf-page" style="width:210mm;min-height:294mm;padding:12mm 14mm 10mm;background:#fff;color:#18181b;font-family:Calibri,Segoe UI,Arial,sans-serif;display:flex;flex-direction:column;">
+          <div style="display:flex;border:1.5px solid #18181b;margin-bottom:10px;">
+            <div style="width:124px;padding:10px 14px;border-right:1.5px solid #18181b;display:flex;align-items:center;justify-content:center;background:#fff;">
+              <img src="/logo.png" alt="North Star" style="max-width:92px;max-height:60px;object-fit:contain;" />
+            </div>
+            <div style="flex:1;background:#18181b;color:#fff;padding:10px 16px;">
+              <div style="font-size:16pt;font-weight:800;letter-spacing:0.4px;">NORTH STAR TECHNICAL SERVICES LLC</div>
+              <div style="font-size:9pt;color:#f87171;font-weight:700;margin-top:2px;">Precision in Engineering. Excellence in Service.</div>
+              <div style="font-size:8.4pt;color:#d4d4d8;margin-top:3px;">Liwa Industrial Area, Liwa, Sultanate of Oman • C.R. No.: 1081582 • VATIN: OM1100226713</div>
+            </div>
+          </div>
+
+          <div style="background:#b91c1c;color:#fff;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <strong style="font-size:13pt;letter-spacing:0.6px;">PURCHASE ORDER</strong>
+            <span style="font-size:9.5pt;font-weight:700;font-family:monospace;">PO NO: ${escapeHtml(po.poRef || "—")} &nbsp;|&nbsp; DATE: ${escapeHtml(fmtQuoteIssueDate(po.poDate))}</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+            <div style="border:1px solid #cbd5e1;border-top:3px solid #b91c1c;background:#f8fafc;padding:9px 12px;font-size:9.2pt;line-height:1.45;">
+              <div style="font-size:8pt;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#b91c1c;margin-bottom:4px;">Vendor / Supplier Details</div>
+              <strong>${escapeHtml(po.supplierName || "Valued Supplier")}</strong><br/>
+              ${po.supplierAddress ? `${escapeHtml(po.supplierAddress)}<br/>` : ""}
+              ${po.supplierAttn ? `Attn: ${escapeHtml(po.supplierAttn)}<br/>` : ""}
+              ${po.supplierContact ? `${escapeHtml(po.supplierContact)}<br/>` : ""}
+              ${po.supplierVat ? `Supplier VATIN: <strong>${escapeHtml(po.supplierVat)}</strong>` : ""}
+              ${po.vendorQuoteRef ? `${po.supplierVat ? " • " : ""}<strong>Vendor Quote Ref: ${escapeHtml(po.vendorQuoteRef)}</strong>` : ""}
+            </div>
+            <div style="border:1px solid #cbd5e1;border-top:3px solid #18181b;background:#f8fafc;padding:9px 12px;font-size:9.2pt;line-height:1.45;">
+              <div style="font-size:8pt;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#b91c1c;margin-bottom:4px;">Order &amp; Delivery Instructions</div>
+              <strong>Deliver To:</strong> ${escapeHtml(po.deliveryLocation || "Liwa Industrial Area, Oman")}<br/>
+              ${po.deliveryDate ? `<strong>Required Delivery:</strong> ${escapeHtml(fmtQuoteIssueDate(po.deliveryDate))}<br/>` : ""}
+              <strong>Project / Reference:</strong> ${escapeHtml(po.linkedProject || "Bulk Workshop Stock")}<br/>
+              <strong>Payment Terms:</strong> ${escapeHtml(po.paymentTerms || "30 Days from Delivery & Tax Invoice")}
+            </div>
+          </div>
+
+          <div style="border-left:4px solid #b91c1c;background:#fef2f2;padding:7px 12px;font-size:9.8pt;margin-bottom:12px;">
+            <strong>SUBJECT:</strong> ${escapeHtml(po.subject || "Purchase Order")}
+          </div>
+
+          <table style="width:100%;border-collapse:collapse;font-size:9.2pt;margin-bottom:14px;">
+            <thead>
+              <tr style="background:#18181b;color:#fff;font-size:8.2pt;text-transform:uppercase;">
+                <th style="padding:7px 8px;border:1px solid #18181b;width:36px;text-align:center;">#</th>
+                <th style="padding:7px 8px;border:1px solid #18181b;text-align:left;">Material / Service Description &amp; Specification</th>
+                <th style="padding:7px 8px;border:1px solid #18181b;width:54px;text-align:center;">Unit</th>
+                <th style="padding:7px 8px;border:1px solid #18181b;width:54px;text-align:center;">Qty</th>
+                <th style="padding:7px 8px;border:1px solid #18181b;width:88px;text-align:right;">Unit Rate (OMR)</th>
+                <th style="padding:7px 8px;border:1px solid #18181b;width:96px;text-align:right;">Amount (OMR)</th>
+              </tr>
+            </thead>
+            <tbody>${itemsHtml}</tbody>
+          </table>
+
+          <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-bottom:14px;">
+            <div style="border:1px solid #cbd5e1;background:#f8fafc;padding:10px 12px;font-size:9pt;line-height:1.45;">
+              <strong style="font-size:8pt;text-transform:uppercase;color:#475569;">Total PO Value in Words:</strong><br/>
+              <strong>${escapeHtml(omrToWords(po.totalAmt || 0))}</strong><br/><br/>
+              <span style="font-size:8.3pt;color:#475569;">Please quote PO No. <strong>${escapeHtml(po.poRef || "")}</strong> on all Delivery Notes &amp; Tax Invoices.</span>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:9.5pt;">
+              <tr><td style="padding:6px 10px;border:1px solid #cbd5e1;">Sub-Total (Basic)</td><td style="padding:6px 10px;border:1px solid #cbd5e1;text-align:right;font-family:monospace;white-space:nowrap;"><strong>OMR ${fmtOmr(po.basicAmt || 0)}</strong></td></tr>
+              <tr><td style="padding:6px 10px;border:1px solid #cbd5e1;">VAT @ ${po.applyVat === false ? "0%" : "5%"}</td><td style="padding:6px 10px;border:1px solid #cbd5e1;text-align:right;font-family:monospace;white-space:nowrap;"><strong>OMR ${fmtOmr(po.vatAmt || 0)}</strong></td></tr>
+              <tr style="background:#b91c1c;color:#fff;font-weight:800;font-size:10pt;"><td style="padding:6px 10px;border:1px solid #b91c1c;">TOTAL PO VALUE (INCL. VAT)</td><td style="padding:6px 10px;border:1px solid #b91c1c;text-align:right;font-family:monospace;white-space:nowrap;">OMR ${fmtOmr(po.totalAmt || 0)}</td></tr>
+            </table>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-top:auto;margin-bottom:12px;">
+            <div style="border:1px solid #cbd5e1;padding:9px 12px;font-size:8.4pt;line-height:1.5;">
+              <div style="font-size:8.5pt;font-weight:800;color:#b91c1c;text-transform:uppercase;margin-bottom:4px;border-left:3px solid #b91c1c;padding-left:6px;">Vendor Terms &amp; Conditions</div>
+              ${termsHtml}
+            </div>
+            <div style="border:1px solid #18181b;display:flex;flex-direction:column;">
+              <div style="background:#18181b;color:#fff;padding:5px 10px;font-size:8pt;font-weight:800;text-transform:uppercase;">Authorized Purchase Order — NSTS</div>
+              <div style="padding:8px 12px;min-height:88px;display:flex;align-items:center;justify-content:space-between;">
+                <img src="/signature-althaf.png" alt="Authorized Signature" style="height:52px;width:auto;object-fit:contain;" />
+                <img src="/stamp-nsts.png" alt="North Star Stamp" style="height:64px;width:64px;object-fit:contain;" />
+              </div>
+              <div style="border-top:1px solid #cbd5e1;padding:5px 10px;font-size:8.4pt;display:flex;justify-content:space-between;background:#f8fafc;">
+                <strong>ALTHAF NIZAM — Operation Manager</strong>
+                <span>${escapeHtml(fmtQuoteIssueDate(po.poDate))}</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="border-top:2px solid #b91c1c;padding-top:6px;display:flex;justify-content:space-between;font-size:8.2pt;color:#334155;font-weight:600;">
+            <span>Tel: +968 97771508 • Mob: +968 92924152</span>
+            <span>www.northstaroman.com</span>
+            <span>info@northstaroman.com</span>
+          </div>
+        </div>
+      `;
+
+      spoPdfModal.classList.remove("hidden");
+      spoPdfModal.classList.add("flex");
+    }
+
+    function closeSpoPdfModal() {
+      if (!spoPdfModal) return;
+      spoPdfModal.classList.add("hidden");
+      spoPdfModal.classList.remove("flex");
+      document.title = "Operations Workflow Portal | North Star Technical Services LLC";
+    }
+
+    if (spoPdfCloseBtn) spoPdfCloseBtn.addEventListener("click", closeSpoPdfModal);
+    if (spoPdfEditBtn) {
+      spoPdfEditBtn.addEventListener("click", () => {
+        if (!activeSpoPdfDoc) return;
+        const po = activeSpoPdfDoc;
+        closeSpoPdfModal();
+        openSpoModal(po);
+      });
+    }
+    if (spoPdfPrintBtn) {
+      spoPdfPrintBtn.addEventListener("click", () => {
+        if (activeSpoPdfDoc) {
+          const cleanRef = String(activeSpoPdfDoc.poRef || "PO").replace(/[^a-zA-Z0-9_-]/g, "_");
+          const cleanSup = String(activeSpoPdfDoc.supplierName || "Supplier").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 28);
+          document.title = `${cleanRef}_${cleanSup}`;
+        }
+        window.print();
+      });
+    }
+    function buildSpoShareSummary(po) {
+      return [
+        "*NORTH STAR TECHNICAL SERVICES LLC*",
+        `Official Purchase Order: *${po.poRef || "—"}* (${po.poDate || "—"})`,
+        `To: *${po.supplierName || "Supplier"}*`,
+        po.vendorQuoteRef ? `Ref: Your Quote #${po.vendorQuoteRef}` : "",
+        `Subject: ${po.subject || "—"}`,
+        `Total PO Value (Incl. VAT): *OMR ${fmtOmr(po.totalAmt || 0)}*`,
+        `Delivery Location: ${po.deliveryLocation || "Liwa Industrial Area, Oman"}`,
+        po.deliveryDate ? `Required Delivery: ${po.deliveryDate}` : "",
+        `Payment Terms: ${po.paymentTerms || "30 Days from Delivery"}`
+      ].filter(Boolean).join("\n");
+    }
+    if (spoPdfWaBtn) {
+      spoPdfWaBtn.addEventListener("click", () => {
+        if (!activeSpoPdfDoc) return;
+        const text = buildSpoShareSummary(activeSpoPdfDoc);
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+      });
+    }
+    if (spoPdfShareBtn) {
+      spoPdfShareBtn.addEventListener("click", async () => {
+        if (!activeSpoPdfDoc) return;
+        const text = buildSpoShareSummary(activeSpoPdfDoc);
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = spoPdfShareBtn.textContent;
+          spoPdfShareBtn.textContent = "Copied Summary ✔";
+          setTimeout(() => { spoPdfShareBtn.textContent = orig; }, 1800);
+        } catch (_) {
+          alert(text);
+        }
+      });
+    }
+
+    try {
+      const savedTab = localStorage.getItem("nsts_wf_active_tab");
+      if (savedTab === "spo") switchWorkflowTab("spo");
+    } catch (_) {}
+
     // Run
     checkAuth();
 
@@ -10743,12 +12178,15 @@ import "../styles/global.css";
       if (localStorage.getItem(AUTH_KEY) !== "true") return;
       const modalOpen = recordModal && !recordModal.classList.contains("hidden");
       const msOpen = typeof msModal !== "undefined" && msModal && !msModal.classList.contains("hidden");
-      if (modalOpen || msOpen) return;
+      const spoOpen = spoModal && !spoModal.classList.contains("hidden");
+      const supOpen = suppliersModal && !suppliersModal.classList.contains("hidden");
+      if (modalOpen || msOpen || spoOpen || supOpen) return;
       const now = Date.now();
       if (now - lastWfFocusRefresh < 10000) return;
       lastWfFocusRefresh = now;
       fetchFromCloud(true);
       fetchClientsFromCloud(true);
+      if (typeof loadSupplierPortalData === "function") loadSupplierPortalData(true);
     }
     window.addEventListener("focus", triggerWfFocusRefresh);
     document.addEventListener("visibilitychange", () => {

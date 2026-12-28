@@ -79,6 +79,26 @@ const LIST_STORES = {
     requireNonEmpty: false,
     unavailableError: "Method statements unavailable",
   },
+  "/api/supplier-pos-sync": {
+    storeKey: "supplier_pos",
+    gistFile: "supplier_purchase_orders.json",
+    payloadKey: "purchaseOrders",
+    userAgent: "NorthStar-SupplierPOsSync",
+    gistDescription: (n) => `North Star Issued Supplier POs Live Sync (Count: ${n})`,
+    prettyGist: true,
+    requireNonEmpty: false,
+    unavailableError: "Supplier PO records unavailable",
+  },
+  "/api/suppliers-sync": {
+    storeKey: "suppliers",
+    gistFile: "suppliers_directory.json",
+    payloadKey: "suppliers",
+    userAgent: "NorthStar-SuppliersSync",
+    gistDescription: (n) => `North Star Suppliers Directory Sync (Suppliers: ${n})`,
+    prettyGist: true,
+    requireNonEmpty: false,
+    unavailableError: "Suppliers directory unavailable",
+  },
 };
 
 const ATTENDANCE_STORE = {
