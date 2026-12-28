@@ -4997,7 +4997,11 @@ import "../styles/global.css";
 
         if (cloudRecords && Array.isArray(cloudRecords) && cloudRecords.length > 0) {
           records = cloudRecords;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          } catch (lsErr) {
+            console.warn("Workflow local cache skipped (cloud D1 synced):", lsErr);
+          }
           render();
           const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           updateSyncUI("synced", `Live Synced ${nowStr}`);
@@ -5045,7 +5049,11 @@ import "../styles/global.css";
     }
 
     function saveRecords() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (lsErr) {
+        console.warn("Workflow local cache skipped (syncing to cloud D1):", lsErr);
+      }
       render();
       clearTimeout(syncDebounceTimer);
       syncDebounceTimer = setTimeout(() => {
@@ -7839,7 +7847,11 @@ import "../styles/global.css";
           savedClients = cloudClients.slice().sort((a, b) =>
             (a.shortName || a.companyName || "").localeCompare(b.shortName || b.companyName || "")
           );
-          localStorage.setItem(STORAGE_KEY_CLIENTS, JSON.stringify(savedClients));
+          try {
+            localStorage.setItem(STORAGE_KEY_CLIENTS, JSON.stringify(savedClients));
+          } catch (lsErr) {
+            console.warn("Clients local cache skipped (cloud D1 synced):", lsErr);
+          }
           updateClientsBadges();
           renderClientsDirectory();
           populateRecordClientDropdown(formClientIdInput ? formClientIdInput.value : "");
@@ -7877,7 +7889,11 @@ import "../styles/global.css";
       savedClients.sort((a, b) =>
         (a.shortName || a.companyName || "").localeCompare(b.shortName || b.companyName || "")
       );
-      localStorage.setItem(STORAGE_KEY_CLIENTS, JSON.stringify(savedClients));
+      try {
+        localStorage.setItem(STORAGE_KEY_CLIENTS, JSON.stringify(savedClients));
+      } catch (lsErr) {
+        console.warn("Clients local cache skipped (syncing to cloud D1):", lsErr);
+      }
       updateClientsBadges();
       renderClientsDirectory();
       populateRecordClientDropdown(formClientIdInput ? formClientIdInput.value : "");

@@ -1762,14 +1762,69 @@ import "../styles/global.css";
     let rvFilterMode = "ALL";
     let rvSortMode = "NEWEST";
 
-    // Load Data: Try localStorage, then fallback to /data/cashbook_records.json
+    // Async IndexedDB helper so large 6,000+ cashbook lists cache instantly with zero 5MB localStorage lag
+    function openAccountsIdb() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === "undefined") return reject(new Error("No IndexedDB"));
+        const req = indexedDB.open("nsts_accounts_idb", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("IDB open failed"));
+      });
+    }
+
+    async function idbGetAccounts(key) {
+      const db = await openAccountsIdb();
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction("kv", "readonly");
+          const req = tx.objectStore("kv").get(key);
+          req.onsuccess = () => { db.close(); resolve(req.result || null); };
+          req.onerror = () => { db.close(); resolve(null); };
+        } catch (_) {
+          try { db.close(); } catch {}
+          resolve(null);
+        }
+      });
+    }
+
+    async function idbSetAccounts(key, val) {
+      const db = await openAccountsIdb();
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction("kv", "readwrite");
+          tx.objectStore("kv").put(val, key);
+          tx.oncomplete = () => { db.close(); resolve(true); };
+          tx.onerror = () => { db.close(); resolve(false); };
+        } catch (_) {
+          try { db.close(); } catch {}
+          resolve(false);
+        }
+      });
+    }
+
+    // Load Data: Try IndexedDB (fast, no 5MB limit), then legacy localStorage, then seed, always pulling live D1
     async function loadData() {
+      try {
+        const idbCached = await idbGetAccounts(STORAGE_KEY_ACCOUNTS);
+        if (Array.isArray(idbCached) && idbCached.length > 0) {
+          records = idbCached;
+          onDataLoaded();
+          pullFromCloud();
+          return;
+        }
+      } catch (_) {}
+
       const cached = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
       if (cached) {
         try {
           const parsed = JSON.parse(cached);
           if (Array.isArray(parsed) && parsed.length > 0) {
             records = parsed;
+            saveLocal();
             onDataLoaded();
             pullFromCloud();
             return;
@@ -1801,11 +1856,20 @@ import "../styles/global.css";
     }
 
     function saveLocal() {
-      try {
-        localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(records));
-      } catch (e) {
-        console.warn("Local storage quota notice, data remains in memory");
-      }
+      const snapshot = records;
+      idbSetAccounts(STORAGE_KEY_ACCOUNTS, snapshot)
+        .then((savedToIdb) => {
+          if (savedToIdb) {
+            try { localStorage.removeItem(STORAGE_KEY_ACCOUNTS); } catch (_) {}
+          }
+        })
+        .catch(() => {
+          try {
+            localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(snapshot));
+          } catch (e) {
+            console.warn("Local storage quota notice, data synced in cloud D1");
+          }
+        });
     }
 
     async function pushToCloud() {
@@ -3140,7 +3204,9 @@ import "../styles/global.css";
         }
         updateUserUI();
         loadData();
-        loadReceiptVouchers();
+        if (typeof window._nsLoadReceiptVouchers === "function") {
+          window._nsLoadReceiptVouchers();
+        }
       } else {
         if (loginGate) loginGate.classList.remove("hidden");
         if (adminApp) {
@@ -4137,6 +4203,7 @@ import "../styles/global.css";
         renderReceiptVouchers();
         pullReceiptVouchersFromCloud();
       }
+      window._nsLoadReceiptVouchers = loadReceiptVouchers;
 
       function getNextReceiptVoucherNo() {
         let maxNum = 201; // Reference physical voucher book starts at 0201 -> default next 0202
