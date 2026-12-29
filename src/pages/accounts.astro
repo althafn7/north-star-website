@@ -584,12 +584,61 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         </div>
       </section>
 
+      <!-- Admin-Only Bulk Category Action Bar (Visible when >= 1 row selected) -->
+      <section
+        id="bulk-category-bar"
+        class="hidden mt-3 flex-wrap items-center justify-between gap-2.5 rounded-sm border-2 border-amber-500 bg-[#1c1710] px-3.5 py-2.5 text-white shadow-lg"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="bulk-selected-count-pill" class="rounded-xs bg-amber-500 px-2.5 py-1 text-xs font-extrabold text-black">0 Items Selected</span>
+          <button
+            type="button"
+            id="bulk-select-all-filtered-btn"
+            class="hidden rounded-xs border border-amber-400/35 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition-colors hover:bg-amber-500/20"
+          >
+            Select all filtered
+          </button>
+          <button
+            type="button"
+            id="bulk-clear-selection-btn"
+            class="rounded-xs border border-white/20 px-2.5 py-1 text-[11px] font-medium text-white/75 transition-colors hover:border-white/40 hover:text-white"
+          >
+            Clear Selection
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="bulk-target-category-select" class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Change Category To:</label>
+          <select
+            id="bulk-target-category-select"
+            class="min-w-[200px] rounded-xs border border-amber-500/55 bg-[#0f1115] px-2.5 py-1.5 text-xs font-semibold text-white focus:border-amber-400 focus:outline-none"
+          >
+            <option value="">-- Select Target Category --</option>
+          </select>
+          <input
+            type="text"
+            id="bulk-new-category-input"
+            placeholder="Enter new category name..."
+            class="hidden min-w-[180px] rounded-xs border border-amber-400 bg-[#0f1115] px-2.5 py-1.5 text-xs font-semibold text-white placeholder-white/40 focus:outline-none"
+          />
+          <button
+            type="button"
+            id="bulk-apply-category-btn"
+            class="rounded-xs bg-amber-500 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-black shadow transition-colors hover:bg-amber-400"
+          >
+            Apply
+          </button>
+        </div>
+      </section>
+
       <!-- Accounts Table -->
       <section class="mt-3 border border-white/10 bg-[#161920] shadow-xl">
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="border-b border-white/15 bg-[#1a1e27] text-[10.5px] font-bold uppercase tracking-wider text-white/70 shadow-sm">
               <tr>
+                <th id="th-bulk-select-col" class="hidden w-[36px] py-2.5 pl-3 pr-1 text-center">
+                  <input type="checkbox" id="bulk-select-page-cb" class="h-3.5 w-3.5 accent-amber-500 cursor-pointer" title="Select / Deselect visible rows on this page" />
+                </th>
                 <th class="w-[95px] cursor-pointer select-none py-2.5 pl-3 pr-1 transition-colors hover:text-amber-400" id="th-sort-date" title="Click to sort by date">
                   <span class="inline-flex items-center gap-1">
                     <span>Date</span>
@@ -1758,6 +1807,10 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     let rvSearchQuery = "";
     let rvFilterMode = "ALL";
     let rvSortMode = "NEWEST";
+    let selectedRecordIds = new Set();
+    let lastCheckedRecordId = null;
+    let lastFilteredRecordIds = [];
+    let lastPagedRecordIds = [];
 
     // Async IndexedDB helper so large 6,000+ cashbook lists cache instantly with zero 5MB localStorage lag
     function openAccountsIdb() {
@@ -2273,13 +2326,26 @@ import MiniCalendar from "../components/MiniCalendar.astro";
 
       const filtered = filterRecords();
       renderMetrics(filtered);
+      const isAdminUser = getActiveUser() === "admin";
+      if (!isAdminUser) {
+        selectedRecordIds.clear();
+        lastCheckedRecordId = null;
+      } else {
+        const filteredIdSet = new Set(filtered.map((r) => String(r.id)));
+        Array.from(selectedRecordIds).forEach((sid) => {
+          if (!filteredIdSet.has(sid)) selectedRecordIds.delete(sid);
+        });
+      }
+      lastFilteredRecordIds = filtered.map((r) => String(r.id));
 
       if (recordCountEl) recordCountEl.textContent = filtered.length.toLocaleString();
 
       if (filtered.length === 0) {
+        lastPagedRecordIds = [];
         tbody.innerHTML = "";
         if (noRecordsMsg) noRecordsMsg.classList.remove("hidden");
         updatePagination(0, 0, 0);
+        updateBulkCategoryUI();
         return;
       }
       if (noRecordsMsg) noRecordsMsg.classList.add("hidden");
@@ -2297,6 +2363,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         pagedRecords = filtered.slice(startIdx, startIdx + effectivePageSize);
       }
 
+      lastPagedRecordIds = pagedRecords.map((r) => String(r.id));
       updatePagination(filtered.length, pagedRecords.length, totalPages);
 
       tbody.innerHTML = pagedRecords.map((r, idx) => {
@@ -2304,10 +2371,16 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         const catBadgeColor = getCategoryColor(r.category);
         const isPending = isRecordPending(r);
         const user = getActiveUser();
+        const isSelected = isAdminUser && selectedRecordIds.has(String(r.id));
 
         return `
-          <tr class="transition-colors hover:bg-white/[0.03] ${isPending ? 'bg-amber-500/[0.05]' : ''}">
-            <td class="whitespace-nowrap py-2.5 pl-3 pr-1 text-white/90">
+          <tr class="transition-colors hover:bg-white/[0.03] ${isSelected ? 'bg-amber-500/[0.11]' : (isPending ? 'bg-amber-500/[0.05]' : '')}">
+            ${isAdminUser ? `
+              <td class="py-2.5 pl-3 pr-1 text-center">
+                <input type="checkbox" class="bulk-row-cb h-3.5 w-3.5 accent-amber-500 cursor-pointer" data-id="${escapeHtml(r.id)}" ${isSelected ? 'checked' : ''} aria-label="Select voucher row" />
+              </td>
+            ` : ''}
+            <td class="whitespace-nowrap py-2.5 ${isAdminUser ? 'pl-1.5' : 'pl-3'} pr-1 text-white/90">
               <div class="font-medium">${escapeHtml(r.date || "—")}</div>
               <div class="text-[10px] text-amber-400 font-mono">${escapeHtml(String(r.year || ""))}</div>
             </td>
@@ -2418,6 +2491,105 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           deleteTransaction(btn.dataset.id);
         });
       });
+
+      // Wire bulk selection checkboxes (Admin only)
+      if (isAdminUser) {
+        tbody.querySelectorAll(".bulk-row-cb").forEach(cb => {
+          cb.addEventListener("click", (e) => {
+            const idStr = String(cb.dataset.id || "");
+            const checked = cb.checked;
+            if (e.shiftKey && lastCheckedRecordId && lastCheckedRecordId !== idStr) {
+              const startIdx = lastPagedRecordIds.indexOf(lastCheckedRecordId);
+              const endIdx = lastPagedRecordIds.indexOf(idStr);
+              if (startIdx !== -1 && endIdx !== -1) {
+                const low = Math.min(startIdx, endIdx);
+                const high = Math.max(startIdx, endIdx);
+                for (let k = low; k <= high; k++) {
+                  if (checked) selectedRecordIds.add(lastPagedRecordIds[k]);
+                  else selectedRecordIds.delete(lastPagedRecordIds[k]);
+                }
+                lastCheckedRecordId = idStr;
+                renderTable();
+                return;
+              }
+            }
+            if (checked) selectedRecordIds.add(idStr);
+            else selectedRecordIds.delete(idStr);
+            lastCheckedRecordId = idStr;
+            const tr = cb.closest("tr");
+            if (tr) {
+              tr.classList.toggle("bg-amber-500/[0.11]", checked);
+            }
+            updateBulkCategoryUI();
+          });
+        });
+      }
+
+      updateBulkCategoryUI();
+    }
+
+    function populateBulkTargetCategorySelect() {
+      const sel = document.getElementById("bulk-target-category-select");
+      if (!sel) return;
+      const prev = sel.value;
+      const allCats = new Set();
+      records.forEach((r) => {
+        const c = (r.category || "").trim();
+        if (c) allCats.add(c);
+      });
+      const sorted = Array.from(allCats).sort((a, b) => a.localeCompare(b));
+      sel.innerHTML = `<option value="">-- Select Target Category --</option>` +
+        sorted.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("") +
+        `<option value="__NEW__">+ Type New Category...</option>`;
+      if (prev && (prev === "__NEW__" || sorted.includes(prev))) {
+        sel.value = prev;
+      }
+    }
+
+    function updateBulkCategoryUI() {
+      const isAdmin = getActiveUser() === "admin";
+      const thCol = document.getElementById("th-bulk-select-col");
+      const pageCb = document.getElementById("bulk-select-page-cb");
+      const bar = document.getElementById("bulk-category-bar");
+      const countPill = document.getElementById("bulk-selected-count-pill");
+      const selFilteredBtn = document.getElementById("bulk-select-all-filtered-btn");
+      const applyBtn = document.getElementById("bulk-apply-category-btn");
+
+      if (thCol) thCol.classList.toggle("hidden", !isAdmin);
+
+      if (!isAdmin || selectedRecordIds.size === 0) {
+        if (bar) {
+          bar.classList.add("hidden");
+          bar.classList.remove("flex");
+        }
+      } else {
+        populateBulkTargetCategorySelect();
+        if (bar) {
+          bar.classList.remove("hidden");
+          bar.classList.add("flex");
+        }
+        const n = selectedRecordIds.size;
+        if (countPill) countPill.textContent = `${n} Item${n === 1 ? "" : "s"} Selected`;
+        if (applyBtn) applyBtn.textContent = `Apply to ${n} Item${n === 1 ? "" : "s"}`;
+        if (selFilteredBtn) {
+          const canExpand = lastFilteredRecordIds.length > lastPagedRecordIds.length && selectedRecordIds.size < lastFilteredRecordIds.length;
+          selFilteredBtn.classList.toggle("hidden", !canExpand);
+          if (canExpand) {
+            selFilteredBtn.textContent = `Select all ${lastFilteredRecordIds.length.toLocaleString()} filtered rows`;
+          }
+        }
+      }
+
+      if (pageCb && isAdmin) {
+        if (lastPagedRecordIds.length === 0) {
+          pageCb.checked = false;
+          pageCb.indeterminate = false;
+        } else {
+          const checkedOnPage = lastPagedRecordIds.filter((id) => selectedRecordIds.has(id)).length;
+          pageCb.checked = checkedOnPage === lastPagedRecordIds.length;
+          pageCb.indeterminate = checkedOnPage > 0 && checkedOnPage < lastPagedRecordIds.length;
+        }
+      }
     }
 
     function updatePagination(totalFiltered, currentCount, totalPages) {
@@ -3231,6 +3403,8 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       const navWorkflowLink = document.getElementById("nav-workflow-link");
 
       if (user === "suresh") {
+        selectedRecordIds.clear();
+        lastCheckedRecordId = null;
         if (dot) dot.className = "h-2 w-2 rounded-full bg-blue-400";
         if (name) name.textContent = "Suresh";
         if (badge) {
@@ -4068,6 +4242,108 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       }
 
       // Admin Category Manager Controls
+      // Bulk Category Change Controls (Admin only)
+      const bulkPageCb = document.getElementById("bulk-select-page-cb");
+      const bulkSelectFilteredBtn = document.getElementById("bulk-select-all-filtered-btn");
+      const bulkClearBtn = document.getElementById("bulk-clear-selection-btn");
+      const bulkTargetSel = document.getElementById("bulk-target-category-select");
+      const bulkNewCatInput = document.getElementById("bulk-new-category-input");
+      const bulkApplyBtn = document.getElementById("bulk-apply-category-btn");
+
+      if (bulkPageCb) {
+        bulkPageCb.addEventListener("change", () => {
+          if (getActiveUser() !== "admin") return;
+          if (bulkPageCb.checked) {
+            lastPagedRecordIds.forEach((id) => selectedRecordIds.add(id));
+          } else {
+            lastPagedRecordIds.forEach((id) => selectedRecordIds.delete(id));
+          }
+          renderTable();
+        });
+      }
+
+      if (bulkSelectFilteredBtn) {
+        bulkSelectFilteredBtn.addEventListener("click", () => {
+          if (getActiveUser() !== "admin") return;
+          lastFilteredRecordIds.forEach((id) => selectedRecordIds.add(id));
+          renderTable();
+        });
+      }
+
+      if (bulkClearBtn) {
+        bulkClearBtn.addEventListener("click", () => {
+          selectedRecordIds.clear();
+          lastCheckedRecordId = null;
+          if (bulkNewCatInput) {
+            bulkNewCatInput.value = "";
+            bulkNewCatInput.classList.add("hidden");
+          }
+          if (bulkTargetSel) bulkTargetSel.value = "";
+          renderTable();
+        });
+      }
+
+      if (bulkTargetSel) {
+        bulkTargetSel.addEventListener("change", () => {
+          if (!bulkNewCatInput) return;
+          if (bulkTargetSel.value === "__NEW__") {
+            bulkNewCatInput.classList.remove("hidden");
+            setTimeout(() => bulkNewCatInput.focus(), 20);
+          } else {
+            bulkNewCatInput.classList.add("hidden");
+            bulkNewCatInput.value = "";
+          }
+        });
+      }
+
+      if (bulkApplyBtn) {
+        bulkApplyBtn.addEventListener("click", () => {
+          if (getActiveUser() !== "admin") return;
+          if (selectedRecordIds.size === 0) return;
+
+          const selVal = bulkTargetSel ? bulkTargetSel.value : "";
+          const targetCat = selVal === "__NEW__"
+            ? (bulkNewCatInput ? bulkNewCatInput.value.trim() : "")
+            : selVal.trim();
+
+          if (!targetCat) {
+            alert("Please select or type a target category name.");
+            return;
+          }
+
+          const toUpdate = records.filter((r) => selectedRecordIds.has(String(r.id)));
+          const changedRecords = toUpdate.filter((r) => (r.category || "").trim() !== targetCat);
+
+          if (toUpdate.length === 0) return;
+          if (changedRecords.length === 0) {
+            alert(`All ${toUpdate.length} selected item(s) already belong to "${targetCat}".`);
+            return;
+          }
+
+          if (!confirm(`Change category of ${changedRecords.length} selected item(s) to "${targetCat}"?`)) {
+            return;
+          }
+
+          changedRecords.forEach((r) => {
+            r.category = targetCat;
+          });
+
+          selectedRecordIds.clear();
+          lastCheckedRecordId = null;
+          if (bulkNewCatInput) {
+            bulkNewCatInput.value = "";
+            bulkNewCatInput.classList.add("hidden");
+          }
+          if (bulkTargetSel) bulkTargetSel.value = "";
+
+          saveLocal();
+          pushToCloud({ action: "upsert_many", items: changedRecords });
+          populateFilterDropdowns();
+          renderYearTabs();
+          renderTable();
+        });
+      }
+
       const openCatMgrBtn = document.getElementById("open-cat-manager-btn");
       const closeCatMgrBtn = document.getElementById("cat-manager-close-btn");
       const doneCatMgrBtn = document.getElementById("cat-manager-done-btn");
