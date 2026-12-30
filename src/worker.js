@@ -151,6 +151,9 @@ async function ensureD1Schema(db) {
           )`
         ),
         db.prepare(
+          `CREATE INDEX IF NOT EXISTS idx_nsts_list_item_id ON nsts_list_items (store_key, item_id)`
+        ),
+        db.prepare(
           `CREATE TABLE IF NOT EXISTS nsts_attendance_parts (
             part_key TEXT PRIMARY KEY,
             part_json TEXT NOT NULL,
@@ -524,26 +527,110 @@ async function upsertSingleListItemInD1(db, storeKey, item, prepend, nowIso) {
     .run();
 }
 
+async function batchUpsertListItemsInD1(db, storeKey, items, prepend, nowIso) {
+  const validItems = [];
+  const seenIds = new Set();
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (!item || typeof item !== "object") continue;
+    const itemId =
+      item.id !== undefined && item.id !== null
+        ? String(item.id)
+        : `item_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}`;
+    if (seenIds.has(itemId)) {
+      const idx = validItems.findIndex((x) => x.itemId === itemId);
+      if (idx >= 0) validItems[idx] = { itemId, itemJson: JSON.stringify(item) };
+    } else {
+      seenIds.add(itemId);
+      validItems.push({ itemId, itemJson: JSON.stringify(item) });
+    }
+  }
+  if (validItems.length === 0) return 0;
+
+  // Lookup existing sort_idx in chunks using idx_nsts_list_item_id (O(N) index reads instead of N * table scan)
+  const existingMap = new Map();
+  const lookupChunk = 85;
+  for (let i = 0; i < validItems.length; i += lookupChunk) {
+    const slice = validItems.slice(i, i + lookupChunk);
+    const placeholders = slice.map(() => "?").join(",");
+    const res = await db
+      .prepare(`SELECT item_id, sort_idx FROM nsts_list_items WHERE store_key = ? AND item_id IN (${placeholders})`)
+      .bind(storeKey, ...slice.map((x) => x.itemId))
+      .all();
+    const rows = Array.isArray(res?.results) ? res.results : [];
+    for (const row of rows) {
+      if (!existingMap.has(String(row.item_id))) {
+        existingMap.set(String(row.item_id), row.sort_idx);
+      }
+    }
+  }
+
+  const updateStmts = [];
+  const toInsert = [];
+  for (const entry of validItems) {
+    if (existingMap.has(entry.itemId)) {
+      updateStmts.push(
+        db
+          .prepare("UPDATE nsts_list_items SET item_json = ?, updated_at = ? WHERE store_key = ? AND sort_idx = ?")
+          .bind(entry.itemJson, nowIso, storeKey, existingMap.get(entry.itemId))
+      );
+    } else {
+      toInsert.push(entry);
+    }
+  }
+
+  if (updateStmts.length > 0) {
+    await runBatchChunks(db, updateStmts);
+  }
+
+  if (toInsert.length > 0) {
+    let nextSortIdx;
+    if (prepend) {
+      const bounds = await db
+        .prepare("SELECT COALESCE(MIN(sort_idx), 0) AS min_idx FROM nsts_list_items WHERE store_key = ?")
+        .bind(storeKey)
+        .first();
+      nextSortIdx = (Number(bounds?.min_idx) || 0) - 1;
+    } else {
+      const bounds = await db
+        .prepare("SELECT COALESCE(MAX(sort_idx), -1) AS max_idx FROM nsts_list_items WHERE store_key = ?")
+        .bind(storeKey)
+        .first();
+      nextSortIdx = (Number(bounds?.max_idx ?? -1)) + 1;
+    }
+
+    const insertStmts = toInsert.map((entry) => {
+      const idx = nextSortIdx;
+      nextSortIdx += prepend ? -1 : 1;
+      return db
+        .prepare("INSERT INTO nsts_list_items (store_key, sort_idx, item_id, item_json, updated_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(storeKey, idx, entry.itemId, entry.itemJson, nowIso);
+    });
+    await runBatchChunks(db, insertStmts);
+  }
+
+  return toInsert.length;
+}
+
 async function applyListDeltaInD1(db, cfg, body, nowIso) {
   const action = String(body.action || "").trim().toLowerCase();
   const defaultPrepend =
     cfg.storeKey === "workflow" || cfg.storeKey === "accounts" || cfg.storeKey === "method_statements";
   const prepend = typeof body.prepend === "boolean" ? body.prepend : defaultPrepend;
+  const prevMeta = await getStoreMeta(db, cfg.storeKey);
+  let insertedCount = 0;
+  let needsExactCount = false;
 
   if (action === "upsert") {
     if (!body.item || typeof body.item !== "object") {
       return { ok: false, status: 400, error: "'item' object is required for upsert" };
     }
-    await upsertSingleListItemInD1(db, cfg.storeKey, body.item, prepend, nowIso);
+    insertedCount = await batchUpsertListItemsInD1(db, cfg.storeKey, [body.item], prepend, nowIso);
   } else if (action === "upsert_many") {
     if (!Array.isArray(body.items)) {
       return { ok: false, status: 400, error: "'items' array is required for upsert_many" };
     }
-    for (const item of body.items) {
-      if (item && typeof item === "object") {
-        await upsertSingleListItemInD1(db, cfg.storeKey, item, prepend, nowIso);
-      }
-    }
+    insertedCount = await batchUpsertListItemsInD1(db, cfg.storeKey, body.items, prepend, nowIso);
   } else if (action === "delete") {
     const ids = Array.isArray(body.itemIds)
       ? body.itemIds.map((x) => String(x || "").trim()).filter(Boolean)
@@ -557,24 +644,29 @@ async function applyListDeltaInD1(db, cfg, body, nowIso) {
       db.prepare("DELETE FROM nsts_list_items WHERE store_key = ? AND item_id = ?").bind(cfg.storeKey, id)
     );
     await runBatchChunks(db, delStmts);
+    needsExactCount = true;
   } else {
     return { ok: false, status: 400, error: `Unknown list action '${action}'` };
   }
 
+  const merged = await readListFromD1(db, cfg.storeKey);
+  const newCount = needsExactCount || !prevMeta
+    ? merged.items.length
+    : Math.max(0, Number(prevMeta.item_count || 0) + insertedCount);
+
   await db
     .prepare(
       `INSERT INTO nsts_meta (store_key, initialized, updated_at, item_count, source)
-       VALUES (?, 1, ?, (SELECT COUNT(*) FROM nsts_list_items WHERE store_key = ?), 'd1-delta')
+       VALUES (?, 1, ?, ?, 'd1-delta')
        ON CONFLICT(store_key) DO UPDATE SET
          initialized = 1,
          updated_at = excluded.updated_at,
          item_count = excluded.item_count,
          source = 'd1-delta'`
     )
-    .bind(cfg.storeKey, nowIso, cfg.storeKey)
+    .bind(cfg.storeKey, nowIso, newCount)
     .run();
 
-  const merged = await readListFromD1(db, cfg.storeKey);
   return { ok: true, items: merged.items, updatedAt: nowIso, count: merged.items.length };
 }
 
@@ -610,8 +702,22 @@ async function handleListStoreRequest(request, env, ctx, cfg) {
 
   if (request.method === "GET") {
     try {
+      const reqUrl = new URL(request.url);
+      const since = String(reqUrl.searchParams.get("since") || "").trim();
       if (db) {
         await ensureD1Schema(db);
+        if (since) {
+          const metaOnly = await getStoreMeta(db, cfg.storeKey);
+          if (metaOnly && metaOnly.updated_at === since && (!cfg.requireNonEmpty || metaOnly.item_count > 0)) {
+            return jsonResponse({
+              success: true,
+              unchanged: true,
+              updatedAt: metaOnly.updated_at,
+              count: metaOnly.item_count,
+              source: "d1-unchanged",
+            });
+          }
+        }
         const cached = await readListFromD1(db, cfg.storeKey);
         if (cached.found) {
           if (cfg.requireNonEmpty && cached.items.length === 0) {

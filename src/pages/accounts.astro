@@ -1811,6 +1811,18 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     let lastCheckedRecordId = null;
     let lastFilteredRecordIds = [];
     let lastPagedRecordIds = [];
+    const ACCOUNTS_PENDING_SYNC_KEY = "nsts_accounts_pending_sync";
+    const ACCOUNTS_CLOUD_TS_KEY = "nsts_accounts_cloud_updated_at";
+    let hasPendingLocalSync = false;
+    try { hasPendingLocalSync = localStorage.getItem(ACCOUNTS_PENDING_SYNC_KEY) === "true"; } catch (_) {}
+
+    function setPendingSyncFlag(isPending) {
+      hasPendingLocalSync = !!isPending;
+      try {
+        if (isPending) localStorage.setItem(ACCOUNTS_PENDING_SYNC_KEY, "true");
+        else localStorage.removeItem(ACCOUNTS_PENDING_SYNC_KEY);
+      } catch (_) {}
+    }
 
     // Async IndexedDB helper so large 6,000+ cashbook lists cache instantly with zero 5MB localStorage lag
     function openAccountsIdb() {
@@ -1928,14 +1940,21 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       if (syncIcon) syncIcon.classList.add("animate-spin");
       if (syncText) syncText.textContent = "Syncing...";
 
+      // If previous edits failed while D1 was offline/quota-limited, upload full snapshot so nothing is lost
+      const payloadToSend = hasPendingLocalSync ? { records } : (deltaBody || { records });
+
       try {
         const res = await fetch("/api/accounts-sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(deltaBody || { records })
+          body: JSON.stringify(payloadToSend)
         });
         if (res.ok) {
+          setPendingSyncFlag(false);
           const data = await res.json().catch(() => null);
+          if (data && data.updatedAt) {
+            try { localStorage.setItem(ACCOUNTS_CLOUD_TS_KEY, String(data.updatedAt)); } catch (_) {}
+          }
           if (data && Array.isArray(data.records)) {
             records = data.records;
             saveLocal();
@@ -1948,41 +1967,63 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           const footerStatus = document.getElementById("footer-sync-status");
           if (footerStatus) {
             footerStatus.textContent = "Live Cloud Active";
-            footerStatus.className = "font-semibold text-emerald-400";
+            footerStatus.className = "font-bold text-emerald-700";
           }
         } else {
-          if (syncText) syncText.textContent = "Local Saved";
+          setPendingSyncFlag(true);
+          if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
         }
       } catch (e) {
-        if (syncText) syncText.textContent = "Local Saved";
+        setPendingSyncFlag(true);
+        if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
       } finally {
         if (syncIcon) syncIcon.classList.remove("animate-spin");
       }
     }
 
-    async function pullFromCloud() {
+    async function pullFromCloud(isManualClick = false) {
       const syncText = document.getElementById("cloud-sync-text");
       const syncIcon = document.getElementById("cloud-sync-icon");
+
+      // Never overwrite unsaved local edits when cloud was offline/throttled; push local snapshot instead!
+      if (hasPendingLocalSync && records.length > 0) {
+        if (isManualClick) {
+          await pushToCloud({ records });
+        } else if (syncText) {
+          syncText.textContent = "Local Saved (Pending Sync)";
+        }
+        return;
+      }
+
       if (syncIcon) syncIcon.classList.add("animate-spin");
 
       try {
         let cloudRecords = null;
+        let cloudUnchanged = false;
+        let lastCloudTs = "";
+        try { lastCloudTs = localStorage.getItem(ACCOUNTS_CLOUD_TS_KEY) || ""; } catch (_) {}
 
-        // Try primary Cloudflare Worker endpoint
+        // Try primary Cloudflare Worker endpoint (lightweight ?since= check saves ~6,180 D1 reads per tab switch!)
         try {
-          const res = await fetch("/api/accounts-sync?cb=" + Date.now());
+          const sinceParam = (lastCloudTs && records.length > 0) ? `&since=${encodeURIComponent(lastCloudTs)}` : "";
+          const res = await fetch("/api/accounts-sync?cb=" + Date.now() + sinceParam);
           if (res.ok) {
             const result = await res.json();
-            if (result && Array.isArray(result.records) && result.records.length > 0) {
+            if (result && result.unchanged) {
+              cloudUnchanged = true;
+            } else if (result && Array.isArray(result.records) && result.records.length > 0) {
               cloudRecords = result.records;
+              if (result.updatedAt) {
+                try { localStorage.setItem(ACCOUNTS_CLOUD_TS_KEY, String(result.updatedAt)); } catch (_) {}
+              }
             }
           }
         } catch (apiErr) {
           console.warn("Primary API note:", apiErr);
         }
 
-        // Direct fallback to public raw gist
-        if (!cloudRecords) {
+        // Only fall back to static raw gist if browser has ZERO local records (prevents reverting unsaved edits when D1 is offline)
+        if (!cloudRecords && !cloudUnchanged && records.length === 0) {
           try {
             const rawGistUrl = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/accounts_records.json?t=" + Date.now();
             const rawRes = await fetch(rawGistUrl);
@@ -1997,7 +2038,10 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           }
         }
 
-        if (cloudRecords && Array.isArray(cloudRecords) && cloudRecords.length > 0) {
+        if (cloudUnchanged) {
+          const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+        } else if (cloudRecords && Array.isArray(cloudRecords) && cloudRecords.length > 0) {
           records = cloudRecords;
           saveLocal();
           populateFilterDropdowns();
@@ -2008,8 +2052,10 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           const footerStatus = document.getElementById("footer-sync-status");
           if (footerStatus) {
             footerStatus.textContent = "Live Cloud Active";
-            footerStatus.className = "font-semibold text-emerald-400";
+            footerStatus.className = "font-bold text-emerald-700";
           }
+        } else if (records.length > 0) {
+          if (syncText) syncText.textContent = "Local Saved";
         } else {
           if (syncText) syncText.textContent = "Live Synced";
         }
@@ -3913,7 +3959,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       const cloudSyncBtn = document.getElementById("cloud-sync-btn");
       if (cloudSyncBtn) {
         cloudSyncBtn.addEventListener("click", () => {
-          pullFromCloud();
+          pullFromCloud(true);
           pullReceiptVouchersFromCloud();
         });
       }
