@@ -6109,7 +6109,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
                 <label class="block text-[10px] font-semibold uppercase text-white/50">Invoice #</label>
                 ${modeTag}
               </div>
-              <input type="text" data-field="invNum" data-index="${idx}" placeholder="e.g. NSTS/INV/2026/001" value="${escapeHtml(inv.invNum || '')}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-flare focus:outline-none" />
+              <input type="text" data-field="invNum" data-index="${idx}" placeholder="e.g. NSTS/INV/001/2027" value="${escapeHtml(inv.invNum || '')}" class="inv-input mt-0.5 w-full border border-white/15 bg-[#161920] px-2 py-1.5 text-xs font-mono text-white placeholder-white/30 focus:border-flare focus:outline-none" />
             </div>
             <div class="col-span-6 sm:col-span-3">
               <label class="block text-[10px] font-semibold uppercase text-white/50">Date</label>
@@ -6157,36 +6157,67 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       });
     }
 
-    function getSuggestedInvoiceNumber() {
-      const year = new Date().getFullYear();
+    function getSuggestedInvoiceNumber(targetYear) {
+      const formDateVal = document.getElementById("form-date")?.value || "";
+      const year = parseInt(targetYear, 10) || parseInt(formDateVal.slice(0, 4), 10) || new Date().getFullYear();
       let maxSeq = 0;
+
       const scanInvNum = (str) => {
-        const m = String(str || "").match(/(\d{2,4})(?!.*\d)/);
+        const s = String(str || "").trim();
+        if (!s) return;
+
+        // Pattern 1: NSTS/INV/<seq>/<YYYY|YY> (e.g. NSTS/INV/055/2026, NSTS/INV/57/2026, NSTS/INV/056/26)
+        let m = s.match(/NSTS\/INV\/(\d{1,4})\/(\d{2,4})/i);
         if (m) {
-          const n = parseInt(m[1], 10);
-          if (!isNaN(n) && n < 9000) maxSeq = Math.max(maxSeq, n);
+          const p1 = parseInt(m[1], 10);
+          const rawY = m[2];
+          const normY = rawY.length === 2 ? 2000 + parseInt(rawY, 10) : parseInt(rawY, 10);
+          // Also handle legacy NSTS/INV/2026/058 where YYYY comes first
+          if (m[1].length === 4 && p1 >= 2020 && p1 <= 2099) {
+            if (p1 === year && !isNaN(parseInt(m[2], 10))) {
+              maxSeq = Math.max(maxSeq, parseInt(m[2], 10));
+            }
+          } else if (normY === year && !isNaN(p1)) {
+            maxSeq = Math.max(maxSeq, p1);
+          }
+          return;
+        }
+
+        // Pattern 2: INV-<YY><seq> (e.g. INV-26058)
+        m = s.match(/^INV-(\d{2})(\d{2,4})/i);
+        if (m) {
+          const normY = 2000 + parseInt(m[1], 10);
+          const seq = parseInt(m[2], 10);
+          if (normY === year && !isNaN(seq)) {
+            maxSeq = Math.max(maxSeq, seq);
+          }
         }
       };
+
       if (Array.isArray(records)) {
         records.forEach((rec) => {
+          const isDir = rec.entryType === "DIRECT" || rec.poNumber === "Direct (No PO)" || (rec.ref && /^NSTS\/INV\//i.test(rec.ref));
+          if (isDir && rec.ref) scanInvNum(rec.ref);
           getNormalizedInvoices(rec).forEach((i) => scanInvNum(i.invNum));
         });
       }
       currentModalInvoices.forEach((i) => scanInvNum(i.invNum));
+
       const nextStr = String(maxSeq + 1).padStart(3, "0");
-      return `NSTS/INV/${year}/${nextStr}`;
+      return `NSTS/INV/${nextStr}/${year}`;
     }
 
     function addPresetInvoice(mode) {
       const today = new Date().toISOString().split("T")[0];
       const entryType = document.getElementById("form-entry-type")?.value || "QUOTE";
+      const formYear = (document.getElementById("form-date")?.value || today).slice(0, 4);
       const quoteTotal = parseFloat(document.getElementById("form-total-amt")?.value) || 0;
       const poTotal = parseFloat(document.getElementById("form-po-total-amt")?.value) || quoteTotal;
       const existingSum = currentModalInvoices.reduce((s, i) => s + (parseFloat(i.invAmt) || 0), 0);
       const defaultPay = currentModalInvoices.length === 0 && formPaymentStatus && formPaymentStatus.value === "Received" ? "Received" : "Not Received";
       const invNum = entryType === "DIRECT"
-        ? (document.getElementById("form-ref")?.value.trim() || getSuggestedInvoiceNumber())
-        : getSuggestedInvoiceNumber();
+        ? (document.getElementById("form-ref")?.value.trim() || getSuggestedInvoiceNumber(formYear))
+        : getSuggestedInvoiceNumber(formYear);
 
       let invAmt = 0;
       let billingPct = 0;
@@ -7097,8 +7128,9 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         const recordId = document.getElementById("record-id")?.value;
         const entryType = document.getElementById("form-entry-type")?.value || "QUOTE";
         const refInput = document.getElementById("form-ref");
-        if (!recordId && entryType === "QUOTE" && refInput && refInput.value === (refInput.dataset.lastAutoRef || "")) {
-          const nextRef = getNextQuoteRef((formDateInputEl.value || "").slice(0, 4));
+        if (!recordId && refInput && refInput.value === (refInput.dataset.lastAutoRef || "")) {
+          const yr = (formDateInputEl.value || "").slice(0, 4);
+          const nextRef = entryType === "DIRECT" ? getSuggestedInvoiceNumber(yr) : getNextQuoteRef(yr);
           refInput.value = nextRef;
           refInput.dataset.lastAutoRef = nextRef;
         }
@@ -7122,7 +7154,9 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         setEntryType("DIRECT");
         const refInput = document.getElementById("form-ref");
         if (refInput && (refInput.value.startsWith("NSTS/QUOTE/") || !refInput.value)) {
-          refInput.value = `INV-${new Date().getFullYear().toString().slice(-2)}${String(records.length + 1).padStart(3, "0")}`;
+          const nextInvRef = getSuggestedInvoiceNumber();
+          refInput.value = nextInvRef;
+          refInput.dataset.lastAutoRef = nextInvRef;
         }
       });
     }
