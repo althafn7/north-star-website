@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import MiniCalendar from "../components/MiniCalendar.astro";
+import SyncStatusPill from "../components/SyncStatusPill.astro";
 ---
 <!doctype html>
 <html lang="en">
@@ -338,16 +339,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             <span class="sm:hidden">CSV</span>
           </button>
 
-          <button
-            id="cloud-sync-btn"
-            type="button"
-            title="Live Cloud Sync: Click to refresh and sync with cloud database"
-            class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-500/20"
-          >
-            <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
-            <span id="cloud-sync-text" class="hidden sm:inline">Live Synced</span>
-            <svg id="cloud-sync-icon" class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-          </button>
+          <SyncStatusPill />
 
           <!-- Current Logged-in User Badge -->
           <div id="user-badge" class="inline-flex items-center gap-1.5 rounded-sm border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-medium">
@@ -1949,10 +1941,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     }
 
     async function pushToCloud(deltaBody = null) {
-      const syncText = document.getElementById("cloud-sync-text");
-      const syncIcon = document.getElementById("cloud-sync-icon");
-      if (syncIcon) syncIcon.classList.add("animate-spin");
-      if (syncText) syncText.textContent = "Syncing...";
+      window.NstsSyncUI?.setPushState("saving");
 
       // If previous edits failed while D1 was offline/quota-limited, upload full snapshot so nothing is lost
       const payloadToSend = hasPendingLocalSync ? { records } : (deltaBody || { records });
@@ -1977,8 +1966,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             renderYearTabs();
             renderTable();
           }
-          const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+          window.NstsSyncUI?.setPushState(hasRvPendingLocalSync ? "pending" : "saved");
           const footerStatus = document.getElementById("footer-sync-status");
           if (footerStatus) {
             footerStatus.textContent = "Live Cloud Active";
@@ -1986,31 +1974,36 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           }
         } else {
           setPendingSyncFlag(true);
-          if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
+          window.NstsSyncUI?.setPushState("pending");
+          const footerStatus = document.getElementById("footer-sync-status");
+          if (footerStatus) {
+            footerStatus.textContent = "Saved Locally (Pending Sync)";
+            footerStatus.className = "font-bold text-amber-600";
+          }
         }
       } catch (e) {
         setPendingSyncFlag(true);
-        if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
-      } finally {
-        if (syncIcon) syncIcon.classList.remove("animate-spin");
+        window.NstsSyncUI?.setPushState("pending");
+        const footerStatus = document.getElementById("footer-sync-status");
+        if (footerStatus) {
+          footerStatus.textContent = "Saved Locally (Pending Sync)";
+          footerStatus.className = "font-bold text-amber-600";
+        }
       }
     }
 
-    async function pullFromCloud(isManualClick = false) {
-      const syncText = document.getElementById("cloud-sync-text");
-      const syncIcon = document.getElementById("cloud-sync-icon");
-
+    async function pullFromCloud(isManualClick = false, isBgPoll = false) {
       // Never overwrite unsaved local edits when cloud was offline/throttled; push local snapshot instead!
       if (hasPendingLocalSync && records.length > 0) {
         if (isManualClick) {
           await pushToCloud({ records });
-        } else if (syncText) {
-          syncText.textContent = "Local Saved (Pending Sync)";
+        } else {
+          window.NstsSyncUI?.setPushState("pending");
         }
         return;
       }
 
-      if (syncIcon) syncIcon.classList.add("animate-spin");
+      if (!isBgPoll) window.NstsSyncUI?.setPullState("pulling");
 
       try {
         let cloudRecords = null;
@@ -2054,8 +2047,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         }
 
         if (cloudUnchanged) {
-          const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+          window.NstsSyncUI?.setPullState("pulled");
         } else if (cloudRecords && Array.isArray(cloudRecords) && cloudRecords.length > 0) {
           loadedFromStaticSeed = false;
           records = cloudRecords;
@@ -2063,22 +2055,18 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           populateFilterDropdowns();
           renderYearTabs();
           render();
-          const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+          window.NstsSyncUI?.setPullState("pulled");
           const footerStatus = document.getElementById("footer-sync-status");
           if (footerStatus) {
             footerStatus.textContent = "Live Cloud Active";
             footerStatus.className = "font-bold text-emerald-700";
           }
-        } else if (records.length > 0) {
-          if (syncText) syncText.textContent = "Local Saved";
         } else {
-          if (syncText) syncText.textContent = "Live Synced";
+          window.NstsSyncUI?.setPullState(records.length > 0 ? "offline" : "pulled");
         }
       } catch (e) {
         console.log("Using cached records");
-      } finally {
-        if (syncIcon) syncIcon.classList.remove("animate-spin");
+        window.NstsSyncUI?.setPullState("offline");
       }
     }
 
@@ -3971,15 +3959,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       const backupBtn = document.getElementById("backup-json-btn");
       if (backupBtn) backupBtn.addEventListener("click", downloadBackupJson);
 
-      // Cloud Sync Button
-      const cloudSyncBtn = document.getElementById("cloud-sync-btn");
-      if (cloudSyncBtn) {
-        cloudSyncBtn.addEventListener("click", () => {
-          pullFromCloud(true);
-          pullReceiptVouchersFromCloud(true);
-        });
-      }
-
       // New Voucher / Transaction Modal
       const openCreateBtn = document.getElementById("open-create-modal-btn");
       if (openCreateBtn) openCreateBtn.addEventListener("click", openCreateModal);
@@ -4499,10 +4478,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       }
 
       async function pushReceiptVouchersToCloud(deltaBody = null) {
-        const syncText = document.getElementById("cloud-sync-text");
-        const syncIcon = document.getElementById("cloud-sync-icon");
-        if (syncIcon) syncIcon.classList.add("animate-spin");
-        if (syncText) syncText.textContent = "Syncing...";
+        window.NstsSyncUI?.setPushState("saving");
         const payloadToSend = hasRvPendingLocalSync ? { vouchers: receiptVouchers } : (deltaBody || { vouchers: receiptVouchers });
         try {
           const res = await fetch("/api/receipt-vouchers-sync", {
@@ -4521,17 +4497,14 @@ import MiniCalendar from "../components/MiniCalendar.astro";
               saveReceiptVouchersLocal();
               renderReceiptVouchers();
             }
-            const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-            if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+            window.NstsSyncUI?.setPushState(hasPendingLocalSync ? "pending" : "saved");
           } else {
             setRvPendingSyncFlag(true);
-            if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
+            window.NstsSyncUI?.setPushState("pending");
           }
         } catch (e) {
           setRvPendingSyncFlag(true);
-          if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
-        } finally {
-          if (syncIcon) syncIcon.classList.remove("animate-spin");
+          window.NstsSyncUI?.setPushState("pending");
         }
       }
 
@@ -5174,6 +5147,25 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         });
       }
 
+      window.NstsSyncUI?.init({
+        portalKey: "accounts",
+        isAuthed: () => localStorage.getItem(AUTH_KEY) === "true",
+        isModalOpen: () => {
+          const txnModalOpen = document.getElementById("txn-modal") && !document.getElementById("txn-modal").classList.contains("hidden");
+          const rvModalOpen = document.getElementById("rv-modal") && !document.getElementById("rv-modal").classList.contains("hidden");
+          return !!(txnModalOpen || rvModalOpen);
+        },
+        hasPending: () => hasPendingLocalSync || hasRvPendingLocalSync,
+        onPush: async () => {
+          if (hasPendingLocalSync) await pushToCloud({ records });
+          if (hasRvPendingLocalSync) await pushReceiptVouchersToCloud({ vouchers: receiptVouchers });
+        },
+        onPull: async (isBgPoll) => {
+          await pullFromCloud(!isBgPoll, isBgPoll);
+          await pullReceiptVouchersFromCloud(!isBgPoll);
+        }
+      });
+
       checkAuth();
 
       // Auto-refresh from Cloudflare D1 when switching back to tab
@@ -5186,7 +5178,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         const now = Date.now();
         if (now - lastAccFocusRefresh < 12000) return;
         lastAccFocusRefresh = now;
-        pullFromCloud();
+        pullFromCloud(false, true);
         if (typeof window._nsLoadReceiptVouchers === "function") window._nsLoadReceiptVouchers();
       }
       window.addEventListener("focus", triggerAccountsFocusRefresh);

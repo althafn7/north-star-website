@@ -1,0 +1,199 @@
+<!-- Reusable Split Cloud Sync Badge: ↑ Saved (Push) | ↓ Pulled (Pull) + Auto-Retry Pending & 60s ?since= Check -->
+<div
+  id="nsts-sync-pill"
+  class="inline-flex items-stretch overflow-hidden rounded-sm border border-emerald-500/35 bg-[#101815] text-[10.5px] sm:text-[11px] font-medium shadow-xs"
+>
+  <button
+    id="nsts-push-btn"
+    type="button"
+    title="Last time your edits were saved to Cloudflare D1 (Click to push/retry pending changes)"
+    class="inline-flex items-center gap-1.5 px-2 py-1.5 text-emerald-300 transition-colors hover:bg-emerald-500/15"
+  >
+    <span id="nsts-push-dot" class="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400"></span>
+    <span id="nsts-push-text" class="whitespace-nowrap font-mono font-semibold">&#8593; Saved</span>
+  </button>
+  <span class="w-px bg-white/15"></span>
+  <button
+    id="nsts-pull-btn"
+    type="button"
+    title="Last time latest cloud data was pulled from Cloudflare D1 (Click to refresh now)"
+    class="inline-flex items-center gap-1.5 px-2 py-1.5 text-sky-300 transition-colors hover:bg-sky-500/15"
+  >
+    <span id="nsts-pull-text" class="whitespace-nowrap font-mono font-semibold">&#8595; Pulled</span>
+    <svg id="nsts-pull-icon" class="h-3 w-3 shrink-0 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+    </svg>
+  </button>
+</div>
+
+<script is:inline>
+  (function () {
+    const pushBtn = document.getElementById("nsts-push-btn");
+    const pushDot = document.getElementById("nsts-push-dot");
+    const pushText = document.getElementById("nsts-push-text");
+    const pullBtn = document.getElementById("nsts-pull-btn");
+    const pullText = document.getElementById("nsts-pull-text");
+    const pullIcon = document.getElementById("nsts-pull-icon");
+    const pill = document.getElementById("nsts-sync-pill");
+
+    let cfg = null;
+    let retryTimer = null;
+    let bgPollTimer = null;
+    let retryBusy = false;
+
+    function fmtHm(ts) {
+      try {
+        const d = ts ? new Date(Number(ts)) : new Date();
+        if (isNaN(d.getTime())) return "";
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function fmtFull(ts) {
+      try {
+        const d = ts ? new Date(Number(ts)) : new Date();
+        if (isNaN(d.getTime())) return "";
+        return d.toLocaleString([], { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function pushTsKey() {
+      return cfg?.portalKey ? `nsts_${cfg.portalKey}_last_push_ts` : "";
+    }
+
+    function pullTsKey() {
+      return cfg?.portalKey ? `nsts_${cfg.portalKey}_last_pull_ts` : "";
+    }
+
+    function setPushState(state, customLabel = "") {
+      if (!pushBtn || !pushDot || !pushText) return;
+      const now = Date.now();
+      if (state === "saving") {
+        pushBtn.className = "inline-flex items-center gap-1.5 px-2 py-1.5 text-amber-300 transition-colors hover:bg-amber-500/15";
+        pushDot.className = "inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 animate-pulse";
+        pushText.textContent = customLabel || "\u2191 Saving...";
+        if (pill) pill.className = "inline-flex items-stretch overflow-hidden rounded-sm border border-amber-500/45 bg-[#191610] text-[10.5px] sm:text-[11px] font-medium shadow-xs";
+      } else if (state === "pending") {
+        pushBtn.className = "inline-flex items-center gap-1.5 px-2 py-1.5 text-amber-300 bg-amber-500/15 transition-colors hover:bg-amber-500/25";
+        pushDot.className = "inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400 animate-pulse";
+        pushText.textContent = customLabel || "\u2191 Pending";
+        pushBtn.title = "Saved locally only — waiting to sync to Cloud D1 (auto-retrying every 20s, or click to retry now)";
+        if (pill) pill.className = "inline-flex items-stretch overflow-hidden rounded-sm border border-amber-500/70 bg-[#1c160d] text-[10.5px] sm:text-[11px] font-medium shadow-xs";
+      } else {
+        const key = pushTsKey();
+        if (key && state === "saved") {
+          try { localStorage.setItem(key, String(now)); } catch (_) {}
+        }
+        let savedTs = state === "saved" ? now : 0;
+        if (!savedTs && key) {
+          try { savedTs = Number(localStorage.getItem(key) || 0); } catch (_) {}
+        }
+        const hm = savedTs ? fmtHm(savedTs) : "";
+        pushBtn.className = "inline-flex items-center gap-1.5 px-2 py-1.5 text-emerald-300 transition-colors hover:bg-emerald-500/15";
+        pushDot.className = "inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400";
+        pushText.textContent = customLabel || (hm ? `\u2191 Saved ${hm}` : "\u2191 Ready");
+        pushBtn.title = savedTs
+          ? `Last Saved to Cloud D1: ${fmtFull(savedTs)} (Click to force upload)`
+          : "Cloud Save Status (Click to upload pending changes)";
+        if (pill) pill.className = "inline-flex items-stretch overflow-hidden rounded-sm border border-emerald-500/35 bg-[#101815] text-[10.5px] sm:text-[11px] font-medium shadow-xs";
+      }
+    }
+
+    function setPullState(state, customLabel = "") {
+      if (!pullBtn || !pullText || !pullIcon) return;
+      const now = Date.now();
+      if (state === "pulling") {
+        pullBtn.className = "inline-flex items-center gap-1.5 px-2 py-1.5 text-sky-200 transition-colors hover:bg-sky-500/15";
+        pullIcon.classList.add("animate-spin");
+        pullText.textContent = customLabel || "\u2193 Syncing...";
+      } else if (state === "offline") {
+        pullBtn.className = "inline-flex items-center gap-1.5 px-2 py-1.5 text-white/55 transition-colors hover:bg-white/10";
+        pullIcon.classList.remove("animate-spin");
+        pullText.textContent = customLabel || "\u2193 Offline";
+        pullBtn.title = "Cloud unreachable — click to retry pulling latest data";
+      } else {
+        const key = pullTsKey();
+        if (key && state === "pulled") {
+          try { localStorage.setItem(key, String(now)); } catch (_) {}
+        }
+        let pulledTs = state === "pulled" ? now : 0;
+        if (!pulledTs && key) {
+          try { pulledTs = Number(localStorage.getItem(key) || 0); } catch (_) {}
+        }
+        const hm = pulledTs ? fmtHm(pulledTs) : "";
+        pullBtn.className = "inline-flex items-center gap-1.5 px-2 py-1.5 text-sky-300 transition-colors hover:bg-sky-500/15";
+        pullIcon.classList.remove("animate-spin");
+        pullText.textContent = customLabel || (hm ? `\u2193 Pulled ${hm}` : "\u2193 Pull");
+        pullBtn.title = pulledTs
+          ? `Last Checked / Pulled from Cloud D1: ${fmtFull(pulledTs)} (Click to refresh now)`
+          : "Click to refresh latest data from Cloud D1";
+      }
+    }
+
+    async function runPendingRetry() {
+      if (!cfg || retryBusy) return;
+      if (typeof cfg.isAuthed === "function" && !cfg.isAuthed()) return;
+      if (typeof cfg.hasPending !== "function" || !cfg.hasPending()) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      if (document.visibilityState === "hidden") return;
+      retryBusy = true;
+      try {
+        await cfg.onPush?.();
+      } catch (_) {
+      } finally {
+        retryBusy = false;
+      }
+    }
+
+    async function runBgPoll() {
+      if (!cfg || retryBusy) return;
+      if (typeof cfg.isAuthed === "function" && !cfg.isAuthed()) return;
+      if (typeof cfg.hasPending === "function" && cfg.hasPending()) return;
+      if (typeof cfg.isModalOpen === "function" && cfg.isModalOpen()) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      if (document.visibilityState === "hidden") return;
+      try {
+        await cfg.onPull?.(true);
+      } catch (_) {}
+    }
+
+    function init(options) {
+      cfg = options || {};
+      const hasPend = typeof cfg.hasPending === "function" && cfg.hasPending();
+      setPushState(hasPend ? "pending" : "init");
+      setPullState("init");
+
+      if (retryTimer) clearInterval(retryTimer);
+      if (bgPollTimer) clearInterval(bgPollTimer);
+
+      // Auto-retry any unsynced Pending local changes every 20s and immediately when internet reconnects
+      retryTimer = setInterval(runPendingRetry, 20000);
+      // Lightweight 1-row ?since= check every 60s when visible & idle
+      bgPollTimer = setInterval(runBgPoll, 60000);
+    }
+
+    pushBtn?.addEventListener("click", async () => {
+      if (!cfg?.onPush) return;
+      await cfg.onPush();
+    });
+
+    pullBtn?.addEventListener("click", async () => {
+      if (!cfg?.onPull) return;
+      await cfg.onPull(false);
+    });
+
+    window.addEventListener("online", () => {
+      setTimeout(runPendingRetry, 600);
+    });
+
+    window.NstsSyncUI = {
+      init,
+      setPushState,
+      setPullState,
+    };
+  })();
+</script>

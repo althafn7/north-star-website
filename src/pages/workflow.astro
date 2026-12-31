@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import MiniCalendar from "../components/MiniCalendar.astro";
+import SyncStatusPill from "../components/SyncStatusPill.astro";
 ---
 <!doctype html>
 <html lang="en">
@@ -1274,16 +1275,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             <span class="sm:hidden">CSV</span>
           </button>
 
-          <button
-            id="cloud-sync-btn"
-            type="button"
-            title="Live Cloud Sync: Click to refresh and sync with cloud database"
-            class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-500/20"
-          >
-            <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
-            <span id="cloud-sync-text" class="hidden sm:inline">Live Synced</span>
-            <svg id="cloud-sync-icon" class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-          </button>
+          <SyncStatusPill />
 
           <button
             id="open-clients-modal-btn"
@@ -5336,9 +5328,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     // Cloud Sync Configuration & Integration
     const SYNC_API_ENDPOINT = "/api/sync";
     const RAW_GIST_ENDPOINT = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/user_backup_clean.json";
-    const cloudSyncBtn = document.getElementById("cloud-sync-btn");
-    const cloudSyncText = document.getElementById("cloud-sync-text");
-    const cloudSyncIcon = document.getElementById("cloud-sync-icon");
     const footerSyncStatus = document.getElementById("footer-sync-status");
     let isSyncing = false;
     let syncDebounceTimer = null;
@@ -5382,25 +5371,34 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     }
 
     function updateSyncUI(status, label) {
-      if (!cloudSyncBtn) return;
       if (status === "syncing") {
-        cloudSyncBtn.className = "inline-flex items-center gap-1.5 rounded-sm border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-300 transition-colors";
-        if (cloudSyncText) cloudSyncText.textContent = label || "Syncing...";
-        if (cloudSyncIcon) cloudSyncIcon.classList.add("animate-spin");
+        if (label && /saving/i.test(label)) {
+          window.NstsSyncUI?.setPushState("saving");
+        } else {
+          window.NstsSyncUI?.setPullState("pulling");
+        }
       } else if (status === "synced") {
-        cloudSyncBtn.className = "inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-500/20";
-        if (cloudSyncText) cloudSyncText.textContent = label || "Live Synced";
-        if (cloudSyncIcon) cloudSyncIcon.classList.remove("animate-spin");
+        if (label && /^Synced\s/i.test(label)) {
+          window.NstsSyncUI?.setPushState(
+            (hasWfPendingLocalSync || hasSpoPendingLocalSync || hasSupPendingLocalSync) ? "pending" : "saved"
+          );
+        } else {
+          window.NstsSyncUI?.setPullState("pulled");
+        }
         if (footerSyncStatus) {
           footerSyncStatus.textContent = "Live Cloud Active";
           footerSyncStatus.className = "font-semibold text-emerald-400";
         }
       } else if (status === "offline") {
-        cloudSyncBtn.className = "inline-flex items-center gap-1.5 rounded-sm border border-white/20 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white/60 transition-colors";
-        if (cloudSyncText) cloudSyncText.textContent = label || "Saved Locally";
-        if (cloudSyncIcon) cloudSyncIcon.classList.remove("animate-spin");
+        if (hasWfPendingLocalSync || hasSpoPendingLocalSync || hasSupPendingLocalSync) {
+          window.NstsSyncUI?.setPushState("pending");
+        } else {
+          window.NstsSyncUI?.setPullState("offline");
+        }
         if (footerSyncStatus) {
-          footerSyncStatus.textContent = "Saved Locally (Offline)";
+          footerSyncStatus.textContent = (hasWfPendingLocalSync || hasSpoPendingLocalSync || hasSupPendingLocalSync)
+            ? "Saved Locally (Pending Sync)"
+            : "Saved Locally (Offline)";
           footerSyncStatus.className = "font-semibold text-amber-400";
         }
       }
@@ -8262,16 +8260,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       link.click();
       document.body.removeChild(link);
     });
-
-    // Cloud Sync Listeners
-    if (cloudSyncBtn) {
-      cloudSyncBtn.addEventListener("click", () => {
-        fetchFromCloud(false, true);
-        fetchClientsFromCloud(true);
-        fetchBankSettingsFromCloud(true);
-        if (typeof loadSupplierPortalData === "function") loadSupplierPortalData(false, true);
-      });
-    }
 
     // ================= Saved Regular Clients Directory =================
     let savedClients = [];
@@ -11432,6 +11420,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
 
     async function syncSuppliersToCloud(deltaBody = null) {
       saveSuppliersLocal();
+      updateSyncUI("syncing", "Saving Suppliers to D1...");
       const payloadToSend = hasSupPendingLocalSync ? { suppliers: savedSuppliers } : (deltaBody || { suppliers: savedSuppliers });
       try {
         const res = await fetch(SUPPLIERS_SYNC_ENDPOINT, {
@@ -11451,11 +11440,15 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             renderSuppliersDirectory();
             populateSavedSuppliersDropdown();
           }
+          const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          updateSyncUI("synced", `Synced ${nowStr}`);
         } else {
           setSupPendingSyncFlag(true);
+          updateSyncUI("offline", "Local Saved (Pending Sync)");
         }
       } catch (_) {
         setSupPendingSyncFlag(true);
+        updateSyncUI("offline", "Local Saved (Pending Sync)");
       }
     }
 
@@ -12363,6 +12356,30 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       const savedTab = localStorage.getItem("nsts_wf_active_tab");
       if (savedTab === "spo") switchWorkflowTab("spo");
     } catch (_) {}
+
+    window.NstsSyncUI?.init({
+      portalKey: "workflow",
+      isAuthed: () => localStorage.getItem(AUTH_KEY) === "true",
+      isModalOpen: () => {
+        const modalOpen = recordModal && !recordModal.classList.contains("hidden");
+        const msOpen = typeof msModal !== "undefined" && msModal && !msModal.classList.contains("hidden");
+        const spoOpen = spoModal && !spoModal.classList.contains("hidden");
+        const supOpen = suppliersModal && !suppliersModal.classList.contains("hidden");
+        return !!(modalOpen || msOpen || spoOpen || supOpen);
+      },
+      hasPending: () => (hasWfPendingLocalSync && !loadedWfFromSeed) || hasSpoPendingLocalSync || hasSupPendingLocalSync,
+      onPush: async () => {
+        if (hasWfPendingLocalSync && !loadedWfFromSeed && records.length > 0) await syncToCloud({ records });
+        if (hasSpoPendingLocalSync && supplierPos.length > 0) await syncSpoToCloud({ purchaseOrders: supplierPos });
+        if (hasSupPendingLocalSync && savedSuppliers.length > 0) await syncSuppliersToCloud({ suppliers: savedSuppliers });
+      },
+      onPull: async (isBgPoll) => {
+        await fetchFromCloud(isBgPoll, !isBgPoll);
+        fetchClientsFromCloud(isBgPoll);
+        if (!isBgPoll && typeof fetchBankSettingsFromCloud === "function") fetchBankSettingsFromCloud(true);
+        if (typeof loadSupplierPortalData === "function") await loadSupplierPortalData(isBgPoll, !isBgPoll);
+      }
+    });
 
     // Run
     checkAuth();

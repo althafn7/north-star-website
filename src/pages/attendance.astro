@@ -3,6 +3,7 @@
 // Dedicated web portal for monthly attendance, automated Oman Labor Law overtime, and official printable pay slips.
 import "../styles/global.css";
 import MiniCalendar from "../components/MiniCalendar.astro";
+import SyncStatusPill from "../components/SyncStatusPill.astro";
 ---
 
 <!doctype html>
@@ -578,16 +579,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
               <span class="sm:hidden">CSV</span>
             </button>
 
-            <button
-              id="cloud-sync-btn"
-              type="button"
-              title="Live Cloud Sync: Click to refresh and sync with cloud database"
-              class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/30 bg-emerald-500/10 px-2 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-500/20"
-            >
-              <span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
-              <span id="cloud-sync-text" class="text-[11px] sm:text-xs">Live Synced</span>
-              <svg id="cloud-sync-icon" class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-            </button>
+            <SyncStatusPill />
 
             <button
               id="open-create-employee-btn"
@@ -1861,10 +1853,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       }
 
       async function syncToCloud(payload) {
-        const syncText = document.getElementById("cloud-sync-text");
-        const syncIcon = document.getElementById("cloud-sync-icon");
-        if (syncIcon) syncIcon.classList.add("animate-spin");
-        if (syncText) syncText.textContent = "Syncing...";
+        window.NstsSyncUI?.setPushState("saving");
 
         const fullData = {
           employees,
@@ -1911,35 +1900,28 @@ import MiniCalendar from "../components/MiniCalendar.astro";
               } catch (_) {}
               render();
             }
-            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+            window.NstsSyncUI?.setPushState("saved");
           } else {
             setAttPendingSyncFlag(true);
-            if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
+            window.NstsSyncUI?.setPushState("pending");
           }
         } catch (e) {
           setAttPendingSyncFlag(true);
-          if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
-        } finally {
-          if (syncIcon) syncIcon.classList.remove("animate-spin");
+          window.NstsSyncUI?.setPushState("pending");
         }
       }
 
-      async function pullFromCloud(isManualClick = false) {
-        const syncText = document.getElementById("cloud-sync-text");
-        const syncIcon = document.getElementById("cloud-sync-icon");
-
+      async function pullFromCloud(isManualClick = false, isBgPoll = false) {
         if (hasAttPendingLocalSync && !loadedAttFromSeed && employees.length > 0) {
           if (isManualClick) {
             await syncToCloud({ employees, monthlyData, clientRates: cbtRatesMap, tradeRates: cbtTradeRatesMap });
-          } else if (syncText) {
-            syncText.textContent = "Local Saved (Pending Sync)";
+          } else {
+            window.NstsSyncUI?.setPushState("pending");
           }
           return;
         }
 
-        if (syncIcon) syncIcon.classList.add("animate-spin");
-        if (syncText) syncText.textContent = "Syncing...";
+        if (!isBgPoll) window.NstsSyncUI?.setPullState("pulling");
 
         try {
           let cloudData = null;
@@ -1983,8 +1965,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           }
 
           if (cloudUnchanged) {
-            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+            window.NstsSyncUI?.setPullState("pulled");
           } else if (cloudData) {
             loadedAttFromSeed = false;
             if (Array.isArray(cloudData.employees) && cloudData.employees.length > 0) {
@@ -2024,16 +2005,13 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             if (typeof tradeReportModal !== "undefined" && tradeReportModal && !tradeReportModal.classList.contains("hidden")) {
               if (typeof renderTradeReportSheet === "function") renderTradeReportSheet();
             }
-            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+            window.NstsSyncUI?.setPullState("pulled");
           } else {
-            if (syncText) syncText.textContent = "Live Synced";
+            window.NstsSyncUI?.setPullState("offline");
           }
         } catch (e) {
           console.log("Cloud pull note: using local cache", e);
-          if (syncText) syncText.textContent = "Local Saved";
-        } finally {
-          if (syncIcon) syncIcon.classList.remove("animate-spin");
+          window.NstsSyncUI?.setPullState("offline");
         }
       }
 
@@ -5666,12 +5644,25 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         });
       }
 
-      const cloudSyncBtn = document.getElementById("cloud-sync-btn");
-      if (cloudSyncBtn) {
-        cloudSyncBtn.addEventListener("click", () => {
-          pullFromCloud(true);
-        });
-      }
+      window.NstsSyncUI?.init({
+        portalKey: "attendance",
+        isAuthed: () => isAttendanceAuthed(),
+        isModalOpen: () => {
+          const tsOpen = timesheetModal && !timesheetModal.classList.contains("hidden");
+          const empOpen = employeeModal && !employeeModal.classList.contains("hidden");
+          return !!(tsOpen || empOpen);
+        },
+        hasPending: () => hasAttPendingLocalSync && !loadedAttFromSeed,
+        onPush: async () => {
+          if (hasAttPendingLocalSync && !loadedAttFromSeed && employees.length > 0) {
+            await syncToCloud({ employees, monthlyData, clientRates: cbtRatesMap, tradeRates: cbtTradeRatesMap });
+          }
+        },
+        onPull: async (isBgPoll) => {
+          await pullFromCloud(!isBgPoll, isBgPoll);
+          await loadWorkflowProjects(true);
+        }
+      });
 
       // Boot
       checkAuth();
@@ -5686,7 +5677,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         const now = Date.now();
         if (now - lastAttFocusRefresh < 10000) return;
         lastAttFocusRefresh = now;
-        pullFromCloud();
+        pullFromCloud(false, true);
         loadWorkflowProjects(true);
       }
       window.addEventListener("focus", triggerAttFocusRefresh);

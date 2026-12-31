@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import MiniCalendar from "../components/MiniCalendar.astro";
+import SyncStatusPill from "../components/SyncStatusPill.astro";
 ---
 <!doctype html>
 <html lang="en">
@@ -225,16 +226,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button
-            id="pc-sync-btn"
-            type="button"
-            title="Refresh live cloud petty cash data"
-            class="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
-          >
-            <span id="pc-sync-dot" class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>
-            <span id="pc-sync-text">Live Synced</span>
-            <svg id="pc-sync-icon" class="h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-          </button>
+          <SyncStatusPill />
 
           <button
             id="pc-export-csv-btn"
@@ -543,9 +535,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       lockBtn: document.getElementById("pc-lock-btn"),
       appShell: document.getElementById("pettycash-app"),
 
-      syncBtn: document.getElementById("pc-sync-btn"),
-      syncDot: document.getElementById("pc-sync-dot"),
-      syncText: document.getElementById("pc-sync-text"),
       exportCsvBtn: document.getElementById("pc-export-csv-btn"),
       printBtn: document.getElementById("pc-print-btn"),
       addInBtn: document.getElementById("pc-add-in-btn"),
@@ -620,12 +609,15 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     }
 
     function setSyncStatus(state, label) {
-      if (!el.syncText || !el.syncDot) return;
-      el.syncText.textContent = label;
-      el.syncDot.className = "inline-block h-2 w-2 rounded-full " + (
-        state === "syncing" ? "bg-amber-400 animate-pulse" :
-        state === "error" ? "bg-rose-400" : "bg-emerald-400"
-      );
+      if (state === "syncing") {
+        if (label && /pending|saving|push/i.test(label)) window.NstsSyncUI?.setPushState("saving");
+        else window.NstsSyncUI?.setPullState("pulling");
+      } else if (state === "error") {
+        if (hasPcPendingLocalSync) window.NstsSyncUI?.setPushState("pending");
+        else window.NstsSyncUI?.setPullState("offline");
+      } else {
+        window.NstsSyncUI?.setPullState("pulled");
+      }
     }
 
     function saveLocal() {
@@ -651,7 +643,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
 
     async function syncToCloud(deltaBody = null) {
       saveLocal();
-      setSyncStatus("syncing", "Syncing...");
+      window.NstsSyncUI?.setPushState("saving");
       const payloadToSend = hasPcPendingLocalSync ? { entries } : (deltaBody || { entries });
       try {
         const res = await fetch(PC_SYNC_ENDPOINT, {
@@ -671,14 +663,14 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           renderAll();
         }
         isCloudLoaded = true;
-        setSyncStatus("ok", "Live Synced");
+        window.NstsSyncUI?.setPushState("saved");
       } catch (err) {
         setPcPendingSyncFlag(true);
-        setSyncStatus("error", "Local Saved (Pending Sync)");
+        window.NstsSyncUI?.setPushState("pending");
       }
     }
 
-    async function loadFromCloud(isManualClick = false) {
+    async function loadFromCloud(isManualClick = false, isBgPoll = false) {
       try {
         const cached = localStorage.getItem(PC_STORAGE_KEY);
         if (cached) {
@@ -692,12 +684,12 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         if (isManualClick) {
           await syncToCloud({ entries });
         } else {
-          setSyncStatus("error", "Local Saved (Pending Sync)");
+          window.NstsSyncUI?.setPushState("pending");
         }
         return;
       }
 
-      setSyncStatus("syncing", "Syncing...");
+      if (!isBgPoll) window.NstsSyncUI?.setPullState("pulling");
       let lastPcTs = "";
       try { lastPcTs = localStorage.getItem(PC_CLOUD_TS_KEY) || ""; } catch (_) {}
       const sinceParam = (lastPcTs && entries.length > 0) ? `&since=${encodeURIComponent(lastPcTs)}` : "";
@@ -708,7 +700,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           const data = await res.json();
           if (data && data.unchanged) {
             isCloudLoaded = true;
-            setSyncStatus("ok", "Live Synced");
+            window.NstsSyncUI?.setPullState("pulled");
             return;
           }
           if (data && data.success && Array.isArray(data.entries)) {
@@ -722,7 +714,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
               await syncToCloud();
             }
             isCloudLoaded = true;
-            setSyncStatus("ok", "Live Synced");
+            window.NstsSyncUI?.setPullState("pulled");
             renderAll();
             return;
           }
@@ -738,7 +730,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
               entries = rawArr;
               saveLocal();
               isCloudLoaded = true;
-              setSyncStatus("ok", "Live Synced");
+              window.NstsSyncUI?.setPullState("pulled");
               renderAll();
               return;
             }
@@ -746,7 +738,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         } catch (_) {}
       }
 
-      setSyncStatus(entries.length > 0 ? "error" : "ok", entries.length > 0 ? "Local Saved" : "Ready");
+      window.NstsSyncUI?.setPullState(entries.length > 0 ? "offline" : "pulled");
     }
 
     function computePersonLedger(personKey) {
@@ -1069,7 +1061,6 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     if (el.modalCancelBtn) el.modalCancelBtn.addEventListener("click", closeEntryModal);
     if (el.formType) el.formType.addEventListener("change", updateModalVisualAccent);
 
-    if (el.syncBtn) el.syncBtn.addEventListener("click", () => loadFromCloud(true));
     if (el.exportCsvBtn) el.exportCsvBtn.addEventListener("click", exportActiveCsv);
     if (el.printBtn) el.printBtn.addEventListener("click", openPrintStatement);
     if (el.printCloseBtn) el.printCloseBtn.addEventListener("click", closePrintStatement);
@@ -1160,11 +1151,24 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       const now = Date.now();
       if (now - lastPcFocusRefresh < 10000) return;
       lastPcFocusRefresh = now;
-      loadFromCloud();
+      loadFromCloud(false, true);
     }
     window.addEventListener("focus", triggerPcFocusRefresh);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") triggerPcFocusRefresh();
+    });
+
+    window.NstsSyncUI?.init({
+      portalKey: "pettycash",
+      isAuthed: () => isUnlocked,
+      isModalOpen: () => !!(el.modal && !el.modal.classList.contains("hidden")),
+      hasPending: () => hasPcPendingLocalSync,
+      onPush: async () => {
+        if (hasPcPendingLocalSync && entries.length > 0) await syncToCloud({ entries });
+      },
+      onPull: async (isBgPoll) => {
+        await loadFromCloud(!isBgPoll, isBgPoll);
+      }
     });
 
     // Lock Screen & PIN Verification Logic
