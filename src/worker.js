@@ -1017,8 +1017,21 @@ async function handleAttendanceRequest(request, env, ctx) {
 
   if (request.method === "GET") {
     try {
+      const reqUrl = new URL(request.url);
+      const since = String(reqUrl.searchParams.get("since") || "").trim();
       if (db) {
         await ensureD1Schema(db);
+        if (since) {
+          const metaOnly = await getStoreMeta(db, ATTENDANCE_STORE.storeKey);
+          if (metaOnly && metaOnly.updated_at === since && metaOnly.item_count > 0) {
+            return jsonResponse({
+              success: true,
+              unchanged: true,
+              updatedAt: metaOnly.updated_at,
+              source: "d1-unchanged",
+            });
+          }
+        }
         const cached = await readAttendanceFromD1(db);
         if (cached.found && cached.data) {
           return jsonResponse({

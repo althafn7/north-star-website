@@ -1781,9 +1781,24 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         });
       }
 
+      const ATT_PENDING_SYNC_KEY = "nsts_att_pending_sync";
+      const ATT_CLOUD_TS_KEY = "nsts_att_cloud_updated_at";
+      let loadedAttFromSeed = false;
+      let hasAttPendingLocalSync = false;
+      try { hasAttPendingLocalSync = localStorage.getItem(ATT_PENDING_SYNC_KEY) === "true"; } catch (_) {}
+
+      function setAttPendingSyncFlag(isPending) {
+        hasAttPendingLocalSync = !!isPending;
+        try {
+          if (isPending) localStorage.setItem(ATT_PENDING_SYNC_KEY, "true");
+          else localStorage.removeItem(ATT_PENDING_SYNC_KEY);
+        } catch (_) {}
+      }
+
       // Load & Save
       function loadData() {
         try {
+          loadedAttFromSeed = false;
           try {
             const rawCbt = localStorage.getItem(CLIENT_RATES_STORAGE_KEY);
             if (rawCbt) cbtRatesMap = JSON.parse(rawCbt) || {};
@@ -1803,6 +1818,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
               cbtTradeRatesMap = { ...parsed.tradeRates, ...cbtTradeRatesMap };
             }
           } else {
+            loadedAttFromSeed = true;
             employees = JSON.parse(JSON.stringify(INITIAL_EMPLOYEES));
             monthlyData = {
               "2026-04": { "emp_002": { otHours: 17 } },
@@ -1811,12 +1827,14 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             };
           }
         } catch (e) {
+          loadedAttFromSeed = true;
           employees = JSON.parse(JSON.stringify(INITIAL_EMPLOYEES));
           monthlyData = {};
         }
       }
 
       function saveData(deltaBody = null) {
+        loadedAttFromSeed = false;
         const payload = {
           employees,
           monthlyData,
@@ -1848,9 +1866,15 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         if (syncIcon) syncIcon.classList.add("animate-spin");
         if (syncText) syncText.textContent = "Syncing...";
 
-        const reqBody = (payload && typeof payload === "object" && payload.action)
-          ? payload
-          : { data: payload };
+        const fullData = {
+          employees,
+          monthlyData,
+          clientRates: cbtRatesMap,
+          tradeRates: cbtTradeRatesMap
+        };
+        const reqBody = hasAttPendingLocalSync
+          ? { data: fullData }
+          : ((payload && typeof payload === "object" && payload.action) ? payload : { data: payload });
 
         try {
           const res = await fetch("/api/attendance-sync", {
@@ -1859,7 +1883,11 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             body: JSON.stringify(reqBody)
           });
           if (res.ok) {
+            setAttPendingSyncFlag(false);
             const result = await res.json().catch(() => null);
+            if (result && result.updatedAt) {
+              try { localStorage.setItem(ATT_CLOUD_TS_KEY, String(result.updatedAt)); } catch (_) {}
+            }
             if (result && result.source === "d1-delta" && result.data && typeof result.data === "object") {
               if (Array.isArray(result.data.employees) && result.data.employees.length > 0) {
                 employees = mergeSeedEmployees(result.data.employees);
@@ -1886,39 +1914,60 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
           } else {
-            if (syncText) syncText.textContent = "Local Saved";
+            setAttPendingSyncFlag(true);
+            if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
           }
         } catch (e) {
-          if (syncText) syncText.textContent = "Local Saved";
+          setAttPendingSyncFlag(true);
+          if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
         } finally {
           if (syncIcon) syncIcon.classList.remove("animate-spin");
         }
       }
 
-      async function pullFromCloud() {
+      async function pullFromCloud(isManualClick = false) {
         const syncText = document.getElementById("cloud-sync-text");
         const syncIcon = document.getElementById("cloud-sync-icon");
+
+        if (hasAttPendingLocalSync && !loadedAttFromSeed && employees.length > 0) {
+          if (isManualClick) {
+            await syncToCloud({ employees, monthlyData, clientRates: cbtRatesMap, tradeRates: cbtTradeRatesMap });
+          } else if (syncText) {
+            syncText.textContent = "Local Saved (Pending Sync)";
+          }
+          return;
+        }
+
         if (syncIcon) syncIcon.classList.add("animate-spin");
         if (syncText) syncText.textContent = "Syncing...";
 
         try {
           let cloudData = null;
+          let cloudUnchanged = false;
+          let lastAttTs = "";
+          try { lastAttTs = localStorage.getItem(ATT_CLOUD_TS_KEY) || ""; } catch (_) {}
 
-          // 1. Primary Cloudflare Worker / Pages API endpoint
+          // 1. Primary Cloudflare Worker / Pages API endpoint (?since= checks 1 meta row!)
           try {
-            const res = await fetch("/api/attendance-sync?cb=" + Date.now());
+            const sinceParam = (lastAttTs && !loadedAttFromSeed && employees.length > 0) ? `&since=${encodeURIComponent(lastAttTs)}` : "";
+            const res = await fetch("/api/attendance-sync?cb=" + Date.now() + sinceParam);
             if (res.ok) {
               const result = await res.json();
-              if (result && result.data && (Array.isArray(result.data.employees) || typeof result.data.monthlyData === "object")) {
+              if (result && result.unchanged) {
+                cloudUnchanged = true;
+              } else if (result && result.data && (Array.isArray(result.data.employees) || typeof result.data.monthlyData === "object")) {
                 cloudData = result.data;
+                if (result.updatedAt) {
+                  try { localStorage.setItem(ATT_CLOUD_TS_KEY, String(result.updatedAt)); } catch (_) {}
+                }
               }
             }
           } catch (apiErr) {
             console.warn("Primary attendance API note:", apiErr);
           }
 
-          // 2. Direct fallback to public raw gist
-          if (!cloudData) {
+          // 2. Direct fallback to public raw gist ONLY on empty/seed device
+          if (!cloudData && !cloudUnchanged && (employees.length === 0 || loadedAttFromSeed)) {
             try {
               const rawGistUrl = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/attendance_records.json?t=" + Date.now();
               const rawRes = await fetch(rawGistUrl);
@@ -1933,7 +1982,11 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             }
           }
 
-          if (cloudData) {
+          if (cloudUnchanged) {
+            const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
+          } else if (cloudData) {
+            loadedAttFromSeed = false;
             if (Array.isArray(cloudData.employees) && cloudData.employees.length > 0) {
               employees = mergeSeedEmployees(cloudData.employees);
             }
@@ -5616,7 +5669,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       const cloudSyncBtn = document.getElementById("cloud-sync-btn");
       if (cloudSyncBtn) {
         cloudSyncBtn.addEventListener("click", () => {
-          pullFromCloud();
+          pullFromCloud(true);
         });
       }
 

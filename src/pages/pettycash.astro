@@ -636,17 +636,35 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       }
     }
 
+    const PC_PENDING_SYNC_KEY = "nsts_pc_pending_sync";
+    const PC_CLOUD_TS_KEY = "nsts_pc_cloud_updated_at";
+    let hasPcPendingLocalSync = false;
+    try { hasPcPendingLocalSync = localStorage.getItem(PC_PENDING_SYNC_KEY) === "true"; } catch (_) {}
+
+    function setPcPendingSyncFlag(isPending) {
+      hasPcPendingLocalSync = !!isPending;
+      try {
+        if (isPending) localStorage.setItem(PC_PENDING_SYNC_KEY, "true");
+        else localStorage.removeItem(PC_PENDING_SYNC_KEY);
+      } catch (_) {}
+    }
+
     async function syncToCloud(deltaBody = null) {
       saveLocal();
       setSyncStatus("syncing", "Syncing...");
+      const payloadToSend = hasPcPendingLocalSync ? { entries } : (deltaBody || { entries });
       try {
         const res = await fetch(PC_SYNC_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(deltaBody || { entries })
+          body: JSON.stringify(payloadToSend)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setPcPendingSyncFlag(false);
         const data = await res.json().catch(() => null);
+        if (data && data.updatedAt) {
+          try { localStorage.setItem(PC_CLOUD_TS_KEY, String(data.updatedAt)); } catch (_) {}
+        }
         if (data && Array.isArray(data.entries)) {
           entries = data.entries;
           saveLocal();
@@ -655,11 +673,12 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         isCloudLoaded = true;
         setSyncStatus("ok", "Live Synced");
       } catch (err) {
-        setSyncStatus("error", "Offline / Retry");
+        setPcPendingSyncFlag(true);
+        setSyncStatus("error", "Local Saved (Pending Sync)");
       }
     }
 
-    async function loadFromCloud() {
+    async function loadFromCloud(isManualClick = false) {
       try {
         const cached = localStorage.getItem(PC_STORAGE_KEY);
         if (cached) {
@@ -669,12 +688,33 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       } catch (_) {}
       renderAll();
 
+      if (hasPcPendingLocalSync && entries.length > 0) {
+        if (isManualClick) {
+          await syncToCloud({ entries });
+        } else {
+          setSyncStatus("error", "Local Saved (Pending Sync)");
+        }
+        return;
+      }
+
       setSyncStatus("syncing", "Syncing...");
+      let lastPcTs = "";
+      try { lastPcTs = localStorage.getItem(PC_CLOUD_TS_KEY) || ""; } catch (_) {}
+      const sinceParam = (lastPcTs && entries.length > 0) ? `&since=${encodeURIComponent(lastPcTs)}` : "";
+
       try {
-        const res = await fetch(`${PC_SYNC_ENDPOINT}?t=${Date.now()}`);
+        const res = await fetch(`${PC_SYNC_ENDPOINT}?t=${Date.now()}${sinceParam}`);
         if (res.ok) {
           const data = await res.json();
+          if (data && data.unchanged) {
+            isCloudLoaded = true;
+            setSyncStatus("ok", "Live Synced");
+            return;
+          }
           if (data && data.success && Array.isArray(data.entries)) {
+            if (data.updatedAt) {
+              try { localStorage.setItem(PC_CLOUD_TS_KEY, String(data.updatedAt)); } catch (_) {}
+            }
             if (data.entries.length > 0 || entries.length === 0 || data.initialized !== false) {
               entries = data.entries;
               saveLocal();
@@ -689,22 +729,24 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         }
       } catch (_) {}
 
-      try {
-        const rawRes = await fetch(`${PC_RAW_GIST_ENDPOINT}?t=${Date.now()}`);
-        if (rawRes.ok) {
-          const rawArr = await rawRes.json();
-          if (Array.isArray(rawArr)) {
-            entries = rawArr;
-            saveLocal();
-            isCloudLoaded = true;
-            setSyncStatus("ok", "Live Synced");
-            renderAll();
-            return;
+      if (entries.length === 0) {
+        try {
+          const rawRes = await fetch(`${PC_RAW_GIST_ENDPOINT}?t=${Date.now()}`);
+          if (rawRes.ok) {
+            const rawArr = await rawRes.json();
+            if (Array.isArray(rawArr)) {
+              entries = rawArr;
+              saveLocal();
+              isCloudLoaded = true;
+              setSyncStatus("ok", "Live Synced");
+              renderAll();
+              return;
+            }
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
 
-      setSyncStatus(entries.length > 0 ? "error" : "ok", entries.length > 0 ? "Offline Cache" : "Ready");
+      setSyncStatus(entries.length > 0 ? "error" : "ok", entries.length > 0 ? "Local Saved" : "Ready");
     }
 
     function computePersonLedger(personKey) {
@@ -1027,7 +1069,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     if (el.modalCancelBtn) el.modalCancelBtn.addEventListener("click", closeEntryModal);
     if (el.formType) el.formType.addEventListener("change", updateModalVisualAccent);
 
-    if (el.syncBtn) el.syncBtn.addEventListener("click", () => loadFromCloud());
+    if (el.syncBtn) el.syncBtn.addEventListener("click", () => loadFromCloud(true));
     if (el.exportCsvBtn) el.exportCsvBtn.addEventListener("click", exportActiveCsv);
     if (el.printBtn) el.printBtn.addEventListener("click", openPrintStatement);
     if (el.printCloseBtn) el.printCloseBtn.addEventListener("click", closePrintStatement);

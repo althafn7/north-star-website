@@ -1813,14 +1813,27 @@ import MiniCalendar from "../components/MiniCalendar.astro";
     let lastPagedRecordIds = [];
     const ACCOUNTS_PENDING_SYNC_KEY = "nsts_accounts_pending_sync";
     const ACCOUNTS_CLOUD_TS_KEY = "nsts_accounts_cloud_updated_at";
+    const RV_PENDING_SYNC_KEY = "nsts_rv_pending_sync";
+    const RV_CLOUD_TS_KEY = "nsts_rv_cloud_updated_at";
+    let loadedFromStaticSeed = false;
     let hasPendingLocalSync = false;
+    let hasRvPendingLocalSync = false;
     try { hasPendingLocalSync = localStorage.getItem(ACCOUNTS_PENDING_SYNC_KEY) === "true"; } catch (_) {}
+    try { hasRvPendingLocalSync = localStorage.getItem(RV_PENDING_SYNC_KEY) === "true"; } catch (_) {}
 
     function setPendingSyncFlag(isPending) {
       hasPendingLocalSync = !!isPending;
       try {
         if (isPending) localStorage.setItem(ACCOUNTS_PENDING_SYNC_KEY, "true");
         else localStorage.removeItem(ACCOUNTS_PENDING_SYNC_KEY);
+      } catch (_) {}
+    }
+
+    function setRvPendingSyncFlag(isPending) {
+      hasRvPendingLocalSync = !!isPending;
+      try {
+        if (isPending) localStorage.setItem(RV_PENDING_SYNC_KEY, "true");
+        else localStorage.removeItem(RV_PENDING_SYNC_KEY);
       } catch (_) {}
     }
 
@@ -1903,6 +1916,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
             records = data;
+            loadedFromStaticSeed = true;
             saveLocal();
             onDataLoaded();
             pullFromCloud();
@@ -1950,6 +1964,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           body: JSON.stringify(payloadToSend)
         });
         if (res.ok) {
+          loadedFromStaticSeed = false;
           setPendingSyncFlag(false);
           const data = await res.json().catch(() => null);
           if (data && data.updatedAt) {
@@ -2005,7 +2020,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
 
         // Try primary Cloudflare Worker endpoint (lightweight ?since= check saves ~6,180 D1 reads per tab switch!)
         try {
-          const sinceParam = (lastCloudTs && records.length > 0) ? `&since=${encodeURIComponent(lastCloudTs)}` : "";
+          const sinceParam = (lastCloudTs && !loadedFromStaticSeed && records.length > 0) ? `&since=${encodeURIComponent(lastCloudTs)}` : "";
           const res = await fetch("/api/accounts-sync?cb=" + Date.now() + sinceParam);
           if (res.ok) {
             const result = await res.json();
@@ -2022,8 +2037,8 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           console.warn("Primary API note:", apiErr);
         }
 
-        // Only fall back to static raw gist if browser has ZERO local records (prevents reverting unsaved edits when D1 is offline)
-        if (!cloudRecords && !cloudUnchanged && records.length === 0) {
+        // Only fall back to static raw gist if browser has ZERO local records or only static seed (prevents reverting unsaved edits)
+        if (!cloudRecords && !cloudUnchanged && (records.length === 0 || loadedFromStaticSeed)) {
           try {
             const rawGistUrl = "https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/accounts_records.json?t=" + Date.now();
             const rawRes = await fetch(rawGistUrl);
@@ -2042,6 +2057,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
         } else if (cloudRecords && Array.isArray(cloudRecords) && cloudRecords.length > 0) {
+          loadedFromStaticSeed = false;
           records = cloudRecords;
           saveLocal();
           populateFilterDropdowns();
@@ -3960,7 +3976,7 @@ import MiniCalendar from "../components/MiniCalendar.astro";
       if (cloudSyncBtn) {
         cloudSyncBtn.addEventListener("click", () => {
           pullFromCloud(true);
-          pullReceiptVouchersFromCloud();
+          pullReceiptVouchersFromCloud(true);
         });
       }
 
@@ -4487,14 +4503,19 @@ import MiniCalendar from "../components/MiniCalendar.astro";
         const syncIcon = document.getElementById("cloud-sync-icon");
         if (syncIcon) syncIcon.classList.add("animate-spin");
         if (syncText) syncText.textContent = "Syncing...";
+        const payloadToSend = hasRvPendingLocalSync ? { vouchers: receiptVouchers } : (deltaBody || { vouchers: receiptVouchers });
         try {
           const res = await fetch("/api/receipt-vouchers-sync", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(deltaBody || { vouchers: receiptVouchers })
+            body: JSON.stringify(payloadToSend)
           });
           if (res.ok) {
+            setRvPendingSyncFlag(false);
             const data = await res.json().catch(() => null);
+            if (data && data.updatedAt) {
+              try { localStorage.setItem(RV_CLOUD_TS_KEY, String(data.updatedAt)); } catch (_) {}
+            }
             if (data && Array.isArray(data.vouchers)) {
               receiptVouchers = data.vouchers;
               saveReceiptVouchersLocal();
@@ -4502,22 +4523,37 @@ import MiniCalendar from "../components/MiniCalendar.astro";
             }
             const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
             if (syncText) syncText.textContent = `Live Synced ${nowStr}`;
-          } else if (syncText) {
-            syncText.textContent = "Local Saved";
+          } else {
+            setRvPendingSyncFlag(true);
+            if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
           }
         } catch (e) {
-          if (syncText) syncText.textContent = "Local Saved";
+          setRvPendingSyncFlag(true);
+          if (syncText) syncText.textContent = "Local Saved (Pending Sync)";
         } finally {
           if (syncIcon) syncIcon.classList.remove("animate-spin");
         }
       }
 
-      async function pullReceiptVouchersFromCloud() {
+      async function pullReceiptVouchersFromCloud(isManualClick = false) {
+        if (hasRvPendingLocalSync && receiptVouchers.length > 0) {
+          if (isManualClick) {
+            await pushReceiptVouchersToCloud({ vouchers: receiptVouchers });
+          }
+          return;
+        }
+        let lastRvTs = "";
+        try { lastRvTs = localStorage.getItem(RV_CLOUD_TS_KEY) || ""; } catch (_) {}
+        const sinceParam = (lastRvTs && receiptVouchers.length > 0) ? `&since=${encodeURIComponent(lastRvTs)}` : "";
         try {
-          const res = await fetch("/api/receipt-vouchers-sync?cb=" + Date.now());
+          const res = await fetch("/api/receipt-vouchers-sync?cb=" + Date.now() + sinceParam);
           if (res.ok) {
             const result = await res.json();
+            if (result && result.unchanged) return;
             if (result && Array.isArray(result.vouchers)) {
+              if (result.updatedAt) {
+                try { localStorage.setItem(RV_CLOUD_TS_KEY, String(result.updatedAt)); } catch (_) {}
+              }
               if (result.vouchers.length > 0 || receiptVouchers.length === 0) {
                 receiptVouchers = result.vouchers;
                 saveReceiptVouchersLocal();
@@ -4530,18 +4566,20 @@ import MiniCalendar from "../components/MiniCalendar.astro";
           console.warn("Receipt API pull note:", e);
         }
 
-        try {
-          const rawRes = await fetch("https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/receipt_vouchers.json?t=" + Date.now());
-          if (rawRes.ok) {
-            const rawData = await rawRes.json();
-            if (Array.isArray(rawData)) {
-              receiptVouchers = rawData;
-              saveReceiptVouchersLocal();
-              renderReceiptVouchers();
+        if (receiptVouchers.length === 0) {
+          try {
+            const rawRes = await fetch("https://gist.githubusercontent.com/althafn7/96e888d176e236fa12728ddf0d5066e2/raw/receipt_vouchers.json?t=" + Date.now());
+            if (rawRes.ok) {
+              const rawData = await rawRes.json();
+              if (Array.isArray(rawData)) {
+                receiptVouchers = rawData;
+                saveReceiptVouchersLocal();
+                renderReceiptVouchers();
+              }
             }
+          } catch (err) {
+            // Receipt file might not exist yet before first receipt is saved
           }
-        } catch (err) {
-          // Receipt file might not exist yet before first receipt is saved
         }
       }
 
