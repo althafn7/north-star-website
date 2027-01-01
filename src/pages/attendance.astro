@@ -1624,7 +1624,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
           .filter(({ r }) => {
             if (!r || typeof r !== "object") return false;
             const st = String(r.status || "").trim().toLowerCase();
-            if (st === "lost" || st === "cancelled") return false;
+            if (st === "lost" || st === "cancelled" || st === "dummy quote" || st === "dummy" || st.includes("dummy")) return false;
             const ws = String(r.workStatus || "").trim().toLowerCase();
             if (ws === "completed") return false;
             const subj = String((r.quoteDoc && r.quoteDoc.subject) || r.scope || "").trim();
