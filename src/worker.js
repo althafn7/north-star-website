@@ -39,6 +39,16 @@ const LIST_STORES = {
     requireNonEmpty: true,
     unavailableError: "Accounts records unavailable",
   },
+  "/api/paidto-sync": {
+    storeKey: "paidto_master",
+    gistFile: "paidto_master.json",
+    payloadKey: "payees",
+    userAgent: "NorthStar-PaidToSync",
+    gistDescription: (n) => `North Star Approved Paid To Master List (Count: ${n})`,
+    prettyGist: true,
+    requireNonEmpty: false,
+    unavailableError: "Paid To master directory unavailable",
+  },
   "/api/clients-sync": {
     storeKey: "clients",
     gistFile: "clients_directory.json",

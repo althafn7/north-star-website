@@ -35,6 +35,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
       #txn-modal,
       #rv-modal,
       #cat-manager-modal,
+      #paidto-manager-modal,
       #forgot-modal,
       #change-pass-modal,
       #voucher-slip-modal.hidden,
@@ -498,6 +499,16 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
             <option value="ALL">All Paid To / Beneficiaries</option>
           </select>
 
+          <button
+            id="open-paidto-manager-btn"
+            type="button"
+            class="hidden inline-flex items-center gap-1 rounded-sm border border-emerald-500/50 bg-[#161920] px-2.5 py-2 text-xs font-semibold text-emerald-300 shadow-sm transition-colors hover:bg-emerald-500 hover:text-black"
+            title="Add, Edit or Merge Approved Paid To / Suppliers (Admin only)"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            <span>Manage Paid To</span>
+          </button>
+
           <select
             id="filter-category"
             class="border border-white/15 bg-[#161920] px-3 py-2 text-xs text-white/80 focus:border-amber-400 focus:outline-none max-w-[180px]"
@@ -900,14 +911,32 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
           </div>
 
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-white/70">Paid To (Beneficiary / Vendor)</label>
-            <input
-              type="text"
-              id="form-txn-paidto"
-              required
-              placeholder="e.g. Western Oasis, Ooredoo, Restaurant"
-              class="mt-1 w-full border border-white/15 bg-[#0f1115] px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
-            />
+            <div class="flex items-center justify-between gap-2">
+              <label for="form-txn-paidto-search" class="block text-xs font-semibold uppercase tracking-wider text-white/70">Paid To (Beneficiary / Vendor)</label>
+              <span id="form-txn-paidto-mode-pill" class="text-[10px] font-semibold uppercase tracking-wider text-sky-300">Select Only</span>
+            </div>
+            <input type="hidden" id="form-txn-paidto" />
+            <div id="form-txn-paidto-wrap" class="relative mt-1">
+              <input
+                type="text"
+                id="form-txn-paidto-search"
+                autocomplete="off"
+                placeholder="Search approved Paid To / supplier..."
+                class="w-full border border-white/15 bg-[#0f1115] py-2 pl-3 pr-14 text-xs text-white placeholder-white/40 focus:border-amber-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                id="form-txn-paidto-clear"
+                class="hidden absolute right-6 top-1/2 -translate-y-1/2 px-1 text-xs text-white/45 hover:text-white"
+                title="Clear selected Paid To"
+              >&times;</button>
+              <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-white/40">&#9662;</span>
+              <div
+                id="form-txn-paidto-dropdown"
+                class="hidden absolute left-0 right-0 top-full z-40 mt-1 max-h-60 overflow-y-auto border border-amber-500/45 bg-[#0d1016] shadow-2xl divide-y divide-white/[0.06]"
+              ></div>
+            </div>
+            <p id="form-txn-paidto-hint" class="mt-1 hidden text-[10.5px] font-medium"></p>
           </div>
         </div>
 
@@ -1753,10 +1782,95 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
     </div>
   </div>
 
+  <!-- ================= ADMIN PAID TO MASTER MANAGER MODAL ================= -->
+  <div id="paidto-manager-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="relative flex max-h-[90vh] w-full max-w-3xl flex-col border border-white/15 border-t-4 border-t-emerald-500 bg-[#161920] p-6 shadow-2xl sm:p-7">
+      <button
+        type="button"
+        id="paidto-manager-close-btn"
+        class="absolute right-4 top-4 text-white/50 transition-colors hover:text-white"
+        aria-label="Close"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <span class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Admin Master Directory &bull; Cloud Synced</span>
+      <h2 class="font-display text-2xl font-extrabold text-white">Manage Approved Paid To / Suppliers</h2>
+      <p class="mt-1 text-xs text-white/60">
+        Add new standard Paid To names here so Suresh can select them in the dropdown. You can also rename or merge names across all vouchers.
+      </p>
+
+      <!-- Add New Paid To Box -->
+      <div class="mt-4 rounded-sm border border-emerald-500/35 bg-[#0f1115] p-3">
+        <div class="flex items-center justify-between gap-2">
+          <label for="paidto-mgr-new-input" class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-300">
+            Add New Approved Paid To Name (Auto-UPPERCASE + Duplicate Check)
+          </label>
+          <span id="paidto-mgr-sync-pill" class="text-[10px] font-semibold text-white/45"></span>
+        </div>
+        <div class="mt-1.5 flex flex-wrap gap-2">
+          <input
+            type="text"
+            id="paidto-mgr-new-input"
+            placeholder="e.g. SOHAR STEEL INDUSTRIES LLC"
+            class="min-w-[200px] flex-1 border border-white/20 bg-[#161920] px-3 py-2 text-xs font-semibold text-white placeholder-white/35 focus:border-emerald-400 focus:outline-none"
+          />
+          <button
+            type="button"
+            id="paidto-mgr-add-btn"
+            class="shrink-0 bg-emerald-500 px-4 py-2 text-xs font-extrabold text-black transition-colors hover:bg-emerald-400"
+          >
+            + Add Paid To
+          </button>
+        </div>
+        <div id="paidto-mgr-dup-warn" class="mt-2 hidden items-center justify-between gap-2 rounded-xs border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-[11px] text-amber-200">
+          <span id="paidto-mgr-dup-text"></span>
+          <button type="button" id="paidto-mgr-dup-use-btn" class="shrink-0 font-bold text-amber-300 underline hover:text-white">Filter Existing</button>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10 pb-3">
+        <div class="relative min-w-[200px] flex-1">
+          <input
+            type="text"
+            id="paidto-manager-search"
+            placeholder="Search approved Paid To names..."
+            class="w-full border border-white/15 bg-[#0f1115] py-1.5 pl-8 pr-3 text-xs text-white placeholder-white/40 focus:border-emerald-400 focus:outline-none"
+          />
+          <svg class="absolute left-2.5 top-2 h-3.5 w-3.5 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <select
+          id="paidto-manager-sort"
+          class="border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white/85 focus:border-emerald-400 focus:outline-none"
+        >
+          <option value="NEW_FIRST">Sort: Pre-Added &amp; Most Used</option>
+          <option value="ALPHA">Sort: A &ndash; Z</option>
+          <option value="LOWEST">Sort: 1-Time Entries First</option>
+        </select>
+        <span id="paidto-manager-count" class="text-xs font-semibold text-emerald-300">0 payees</span>
+      </div>
+
+      <div id="paidto-manager-list" class="mt-3 flex-1 overflow-y-auto divide-y divide-white/10 pr-1">
+        <!-- Dynamically populated Paid To rows -->
+      </div>
+
+      <div class="mt-4 flex justify-end border-t border-white/10 pt-3">
+        <button
+          type="button"
+          id="paidto-manager-done-btn"
+          class="border border-white/20 px-4 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- SCRIPT -->
   <script is:inline>
     const STORAGE_KEY_ACCOUNTS = "nsts_accounts_records_v3";
     const STORAGE_KEY_RECEIPTS = "nsts_receipt_vouchers_v1";
+    const STORAGE_KEY_PAIDTO_MASTER = "nsts_paidto_master_v1";
     const AUTH_KEY = "nsts_workflow_auth";
     const ATTENDANCE_AUTH_KEY = "nsts_attendance_auth";
     const ADMIN_AUTH_KEY = "nsts_admin_auth";
@@ -1803,15 +1917,28 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
     let lastCheckedRecordId = null;
     let lastFilteredRecordIds = [];
     let lastPagedRecordIds = [];
+    let customPaidToList = [];
+    try {
+      const savedPt = localStorage.getItem(STORAGE_KEY_PAIDTO_MASTER);
+      if (savedPt) {
+        const parsedPt = JSON.parse(savedPt);
+        if (Array.isArray(parsedPt)) customPaidToList = parsedPt.filter(x => x && typeof x.name === "string" && x.name.trim());
+      }
+    } catch (_) {}
+
     const ACCOUNTS_PENDING_SYNC_KEY = "nsts_accounts_pending_sync";
     const ACCOUNTS_CLOUD_TS_KEY = "nsts_accounts_cloud_updated_at";
     const RV_PENDING_SYNC_KEY = "nsts_rv_pending_sync";
     const RV_CLOUD_TS_KEY = "nsts_rv_cloud_updated_at";
+    const PAIDTO_PENDING_SYNC_KEY = "nsts_paidto_pending_sync";
+    const PAIDTO_CLOUD_TS_KEY = "nsts_paidto_cloud_updated_at";
     let loadedFromStaticSeed = false;
     let hasPendingLocalSync = false;
     let hasRvPendingLocalSync = false;
+    let hasPaidToPendingLocalSync = false;
     try { hasPendingLocalSync = localStorage.getItem(ACCOUNTS_PENDING_SYNC_KEY) === "true"; } catch (_) {}
     try { hasRvPendingLocalSync = localStorage.getItem(RV_PENDING_SYNC_KEY) === "true"; } catch (_) {}
+    try { hasPaidToPendingLocalSync = localStorage.getItem(PAIDTO_PENDING_SYNC_KEY) === "true"; } catch (_) {}
 
     function setPendingSyncFlag(isPending) {
       hasPendingLocalSync = !!isPending;
@@ -1827,6 +1954,87 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
         if (isPending) localStorage.setItem(RV_PENDING_SYNC_KEY, "true");
         else localStorage.removeItem(RV_PENDING_SYNC_KEY);
       } catch (_) {}
+    }
+
+    function setPaidToPendingSyncFlag(isPending) {
+      hasPaidToPendingLocalSync = !!isPending;
+      try {
+        if (isPending) localStorage.setItem(PAIDTO_PENDING_SYNC_KEY, "true");
+        else localStorage.removeItem(PAIDTO_PENDING_SYNC_KEY);
+      } catch (_) {}
+    }
+
+    function savePaidToMasterLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PAIDTO_MASTER, JSON.stringify(customPaidToList));
+      } catch (_) {}
+    }
+
+    async function pushPaidToMasterToCloud(deltaBody = null) {
+      savePaidToMasterLocal();
+      window.NstsSyncUI?.setPushState("saving");
+      const pill = document.getElementById("paidto-mgr-sync-pill");
+      if (pill) pill.textContent = "Syncing...";
+      const payload = hasPaidToPendingLocalSync ? { payees: customPaidToList } : (deltaBody || { payees: customPaidToList });
+      try {
+        const res = await fetch("/api/paidto-sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          setPaidToPendingSyncFlag(false);
+          const data = await res.json().catch(() => null);
+          if (data && data.updatedAt) {
+            try { localStorage.setItem(PAIDTO_CLOUD_TS_KEY, String(data.updatedAt)); } catch (_) {}
+          }
+          if (data && Array.isArray(data.payees)) {
+            customPaidToList = data.payees.filter(x => x && typeof x.name === "string" && x.name.trim());
+            savePaidToMasterLocal();
+            if (typeof renderPaidToManagerList === "function") renderPaidToManagerList();
+          }
+          if (pill) pill.textContent = "Synced to Cloud";
+          window.NstsSyncUI?.setPushState((hasPendingLocalSync || hasRvPendingLocalSync) ? "pending" : "saved");
+          return true;
+        }
+        setPaidToPendingSyncFlag(true);
+        if (pill) pill.textContent = "Saved Locally (Pending)";
+        window.NstsSyncUI?.setPushState("pending");
+      } catch (_) {
+        setPaidToPendingSyncFlag(true);
+        if (pill) pill.textContent = "Saved Locally (Pending)";
+        window.NstsSyncUI?.setPushState("pending");
+      }
+      return false;
+    }
+
+    async function pullPaidToMasterFromCloud(isManualClick = false, isBgPoll = false) {
+      if (hasPaidToPendingLocalSync) {
+        if (isManualClick) await pushPaidToMasterToCloud({ payees: customPaidToList });
+        return;
+      }
+      let lastPtTs = "";
+      try { lastPtTs = localStorage.getItem(PAIDTO_CLOUD_TS_KEY) || ""; } catch (_) {}
+      const sinceParam = (lastPtTs && customPaidToList.length > 0) ? `&since=${encodeURIComponent(lastPtTs)}` : "";
+      try {
+        const res = await fetch("/api/paidto-sync?cb=" + Date.now() + sinceParam);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.unchanged) return;
+          if (data && Array.isArray(data.payees)) {
+            if (data.updatedAt) {
+              try { localStorage.setItem(PAIDTO_CLOUD_TS_KEY, String(data.updatedAt)); } catch (_) {}
+            }
+            if (data.payees.length > 0 || data.initialized !== false) {
+              customPaidToList = data.payees.filter(x => x && typeof x.name === "string" && x.name.trim());
+              savePaidToMasterLocal();
+              if (typeof renderPaidToManagerList === "function") renderPaidToManagerList();
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("PaidTo master pull note:", err);
+      }
     }
 
     // Async IndexedDB helper so large 6,000+ cashbook lists cache instantly with zero 5MB localStorage lag
@@ -1921,6 +2129,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
 
       onDataLoaded();
       pullFromCloud();
+      pullPaidToMasterFromCloud();
     }
 
     function saveLocal() {
@@ -1966,7 +2175,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
             renderYearTabs();
             renderTable();
           }
-          window.NstsSyncUI?.setPushState(hasRvPendingLocalSync ? "pending" : "saved");
+          window.NstsSyncUI?.setPushState((hasRvPendingLocalSync || hasPaidToPendingLocalSync) ? "pending" : "saved");
           const footerStatus = document.getElementById("footer-sync-status");
           if (footerStatus) {
             footerStatus.textContent = "Live Cloud Active";
@@ -2931,6 +3140,273 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
       setModalNewCategoryMode(false);
     }
 
+    // ================= SEARCHABLE CONTROLLED PAID TO PICKER =================
+    let paidToDropdownOpen = false;
+    let paidToHighlightIdx = -1;
+    let paidToFilteredOptions = [];
+
+    function normalizePaidToMatch(str) {
+      let s = String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (s.length > 4 && s.endsWith("s")) s = s.slice(0, -1);
+      return s;
+    }
+
+    function getAllPaidToStats() {
+      const map = new Map();
+      const keyMap = new Map(); // lower -> canonical name
+      records.forEach((r) => {
+        const name = (r.paidTo || "").trim();
+        if (!name) return;
+        const low = name.toLowerCase();
+        const canon = keyMap.get(low) || name;
+        if (!keyMap.has(low)) keyMap.set(low, canon);
+        if (!map.has(canon)) {
+          map.set(canon, { name: canon, count: 0, total: 0, isCustomOnly: false, customId: "" });
+        }
+        const item = map.get(canon);
+        item.count++;
+        item.total += Number(r.amount) || 0;
+      });
+      (customPaidToList || []).forEach((c) => {
+        const name = String(c?.name || "").trim();
+        if (!name) return;
+        const low = name.toLowerCase();
+        const existingCanon = keyMap.get(low);
+        if (existingCanon && map.has(existingCanon)) {
+          map.get(existingCanon).customId = c.id || "";
+        } else {
+          keyMap.set(low, name);
+          map.set(name, { name, count: 0, total: 0, isCustomOnly: true, customId: c.id || "", createdAt: c.createdAt || "" });
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    function getApprovedPaidToCanonical(rawVal) {
+      const trimmed = String(rawVal || "").trim();
+      if (!trimmed) return "";
+      const low = trimmed.toLowerCase();
+      const found = getAllPaidToStats().find((x) => x.name.toLowerCase() === low);
+      return found ? found.name : "";
+    }
+
+    function paidToEditDistMax2(a, b) {
+      if (Math.abs(a.length - b.length) > 2) return 99;
+      let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        const curr = [i];
+        let rowMin = i;
+        for (let j = 1; j <= b.length; j++) {
+          const v = a[i - 1] === b[j - 1] ? prev[j - 1] : 1 + Math.min(prev[j - 1], prev[j], curr[j - 1]);
+          curr[j] = v;
+          if (v < rowMin) rowMin = v;
+        }
+        if (rowMin > 2) return 99;
+        prev = curr;
+      }
+      return prev[b.length];
+    }
+
+    function findSimilarPaidTo(rawVal) {
+      const norm = normalizePaidToMatch(rawVal);
+      if (!norm || norm.length < 3) return null;
+      const stats = getAllPaidToStats();
+      const low = String(rawVal || "").trim().toLowerCase();
+      for (const s of stats) {
+        if (s.name.toLowerCase() === low) return { ...s, exact: true };
+      }
+      for (const s of stats) {
+        const sNorm = normalizePaidToMatch(s.name);
+        if (sNorm === norm) return { ...s, exact: false };
+      }
+      if (norm.length >= 6) {
+        for (const s of stats) {
+          const sNorm = normalizePaidToMatch(s.name);
+          if (sNorm.length >= 6 && sNorm[0] === norm[0] && paidToEditDistMax2(norm, sNorm) <= 2) {
+            return { ...s, exact: false };
+          }
+        }
+      }
+      return null;
+    }
+
+    function addApprovedPaidToMaster(rawName) {
+      if (getActiveUser() !== "admin") return "";
+      const clean = String(rawName || "").trim().replace(/\s+/g, " ").toUpperCase();
+      if (!clean) return "";
+      const existingCanon = getApprovedPaidToCanonical(clean);
+      if (existingCanon) return existingCanon;
+
+      const item = {
+        id: `pt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: clean,
+        createdAt: new Date().toISOString()
+      };
+      customPaidToList.unshift(item);
+      savePaidToMasterLocal();
+      pushPaidToMasterToCloud({ action: "upsert", item, prepend: true });
+      if (typeof renderPaidToManagerList === "function") renderPaidToManagerList();
+      return clean;
+    }
+
+    function updateModalPaidToStatusHint() {
+      const hiddenEl = document.getElementById("form-txn-paidto");
+      const searchEl = document.getElementById("form-txn-paidto-search");
+      const clearBtn = document.getElementById("form-txn-paidto-clear");
+      const hintEl = document.getElementById("form-txn-paidto-hint");
+      const modePill = document.getElementById("form-txn-paidto-mode-pill");
+      if (!hiddenEl || !searchEl) return;
+
+      const isAdmin = getActiveUser() === "admin";
+      if (modePill) {
+        modePill.textContent = isAdmin ? "Select or Add New (Admin)" : "Select From List";
+        modePill.className = isAdmin
+          ? "text-[10px] font-semibold uppercase tracking-wider text-amber-300"
+          : "text-[10px] font-semibold uppercase tracking-wider text-sky-300";
+      }
+
+      const typed = searchEl.value.trim();
+      const selected = hiddenEl.value.trim();
+      if (clearBtn) clearBtn.classList.toggle("hidden", !typed && !selected);
+
+      if (!hintEl) return;
+      if (selected) {
+        const canon = getApprovedPaidToCanonical(selected);
+        if (canon) {
+          hintEl.textContent = `✓ Approved: ${canon}`;
+          hintEl.className = "mt-1 text-[10.5px] font-medium text-emerald-400";
+          hintEl.classList.remove("hidden");
+        } else {
+          hintEl.textContent = `Legacy value "${selected}" — pick an approved name to update`;
+          hintEl.className = "mt-1 text-[10.5px] font-medium text-amber-300";
+          hintEl.classList.remove("hidden");
+        }
+      } else if (typed) {
+        hintEl.textContent = isAdmin
+          ? `Select a match below or click "+ Add" to register "${typed.toUpperCase()}"`
+          : "Please click a matching entry from the list (ask Admin to add a new name).";
+        hintEl.className = isAdmin
+          ? "mt-1 text-[10.5px] font-medium text-amber-300"
+          : "mt-1 text-[10.5px] font-medium text-rose-300";
+        hintEl.classList.remove("hidden");
+      } else {
+        hintEl.classList.add("hidden");
+      }
+    }
+
+    function setModalPaidToValue(val = "") {
+      const hiddenEl = document.getElementById("form-txn-paidto");
+      const searchEl = document.getElementById("form-txn-paidto-search");
+      const clean = String(val || "").trim();
+      if (hiddenEl) hiddenEl.value = clean;
+      if (searchEl) searchEl.value = clean;
+      closePaidToDropdown();
+      updateModalPaidToStatusHint();
+    }
+
+    function openPaidToDropdown() {
+      paidToDropdownOpen = true;
+      renderPaidToDropdown();
+    }
+
+    function closePaidToDropdown() {
+      paidToDropdownOpen = false;
+      paidToHighlightIdx = -1;
+      const dd = document.getElementById("form-txn-paidto-dropdown");
+      if (dd) dd.classList.add("hidden");
+    }
+
+    function renderPaidToDropdown() {
+      const dd = document.getElementById("form-txn-paidto-dropdown");
+      const searchEl = document.getElementById("form-txn-paidto-search");
+      if (!dd || !searchEl || !paidToDropdownOpen) return;
+
+      const isAdmin = getActiveUser() === "admin";
+      const qRaw = searchEl.value.trim();
+      const q = qRaw.toLowerCase();
+      const all = getAllPaidToStats();
+
+      let matches;
+      if (!q) {
+        matches = all.slice().sort((a, b) => {
+          if (a.isCustomOnly !== b.isCustomOnly) return a.isCustomOnly ? -1 : 1;
+          if (b.count !== a.count) return b.count - a.count;
+          return a.name.localeCompare(b.name);
+        });
+      } else {
+        const starts = [];
+        const contains = [];
+        for (const item of all) {
+          const low = item.name.toLowerCase();
+          if (low.startsWith(q)) starts.push(item);
+          else if (low.includes(q)) contains.push(item);
+        }
+        starts.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+        contains.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+        matches = starts.concat(contains);
+      }
+
+      const shown = matches.slice(0, 60);
+      paidToFilteredOptions = shown;
+      if (paidToHighlightIdx >= shown.length) paidToHighlightIdx = shown.length - 1;
+
+      let html = "";
+      if (shown.length > 0) {
+        html += shown.map((item, idx) => {
+          const isHl = idx === paidToHighlightIdx;
+          const badge = item.isCustomOnly
+            ? `<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-300">NEW</span>`
+            : `<span class="font-mono text-[10px] text-white/45">${item.count} ${item.count === 1 ? "entry" : "entries"}</span>`;
+          return `
+            <button
+              type="button"
+              data-pt-pick="${escapeHtml(item.name)}"
+              class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${isHl ? "bg-amber-500/20 font-semibold text-amber-200" : "text-white/90 hover:bg-amber-500/15"}"
+            >
+              <span class="truncate">${escapeHtml(item.name)}</span>
+              <span class="shrink-0">${badge}</span>
+            </button>
+          `;
+        }).join("");
+        if (matches.length > shown.length) {
+          html += `<div class="px-3 py-1.5 text-center text-[10px] text-white/45">Showing top ${shown.length} of ${matches.length} matches &mdash; keep typing to narrow</div>`;
+        }
+      }
+
+      const exactExists = qRaw ? !!getApprovedPaidToCanonical(qRaw) : true;
+      if (qRaw && !exactExists) {
+        const upperCandidate = qRaw.replace(/\s+/g, " ").toUpperCase();
+        const sim = findSimilarPaidTo(upperCandidate);
+        if (isAdmin) {
+          html += `
+            <div class="bg-emerald-500/10 p-2">
+              ${sim ? `<div class="mb-1 text-[10px] text-amber-300">&#9888; Similar existing: <strong>${escapeHtml(sim.name)}</strong> (${sim.count} entries)</div>` : ""}
+              <button
+                type="button"
+                data-pt-add-new="${escapeHtml(upperCandidate)}"
+                class="flex w-full items-center justify-between gap-2 rounded-xs bg-emerald-500 px-2.5 py-1.5 text-left text-[11px] font-bold text-black hover:bg-emerald-400"
+              >
+                <span>+ Add &ldquo;${escapeHtml(upperCandidate)}&rdquo; (Admin Only)</span>
+                <span class="rounded bg-black/20 px-1.5 py-0.5 text-[10px]">Add &amp; Select</span>
+              </button>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="bg-rose-500/10 px-3 py-2.5 text-[11px] text-rose-200">
+              <div class="font-semibold">&#128274; Not in approved list: &ldquo;${escapeHtml(qRaw)}&rdquo;</div>
+              <div class="mt-0.5 text-[10px] text-rose-300/80">Ask Admin to add new Paid To names via <strong>Manage Paid To</strong>.</div>
+            </div>
+          `;
+        }
+      } else if (shown.length === 0) {
+        html = `<div class="px-3 py-4 text-center text-xs text-white/45">No approved Paid To entries available.</div>`;
+      }
+
+      dd.innerHTML = html;
+      dd.classList.remove("hidden");
+    }
+
     function openCreateModal() {
       const user = getActiveUser();
       const isSuresh = user === "suresh";
@@ -2962,7 +3438,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
       document.getElementById("form-txn-year").value = selectedYear !== "ALL" ? selectedYear : yyyy;
       document.getElementById("form-txn-amount").value = "";
       populateModalCategorySelect("");
-      document.getElementById("form-txn-paidto").value = "";
+      setModalPaidToValue("");
       document.getElementById("form-txn-description").value = "";
       document.getElementById("form-txn-project").value = "";
       document.getElementById("form-txn-docno").value = "";
@@ -3018,7 +3494,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
       document.getElementById("form-txn-year").value = r.year || new Date().getFullYear();
       document.getElementById("form-txn-amount").value = r.amount || 0;
       populateModalCategorySelect(r.category || "");
-      document.getElementById("form-txn-paidto").value = r.paidTo || "";
+      setModalPaidToValue(r.paidTo || "");
       document.getElementById("form-txn-description").value = r.description || "";
       document.getElementById("form-txn-project").value = r.project || "";
       document.getElementById("form-txn-docno").value = r.docNo || "";
@@ -3051,6 +3527,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
     }
 
     function closeTxnModal() {
+      closePaidToDropdown();
       const modal = document.getElementById("txn-modal");
       if (modal) {
         modal.classList.add("hidden");
@@ -3450,6 +3927,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
       const badge = document.getElementById("user-role-badge");
       const changePassBtn = document.getElementById("change-pass-btn");
       const catMgrBtn = document.getElementById("open-cat-manager-btn");
+      const paidToMgrBtn = document.getElementById("open-paidto-manager-btn");
       const navWorkflowLink = document.getElementById("nav-workflow-link");
 
       if (user === "suresh") {
@@ -3470,6 +3948,10 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
           catMgrBtn.classList.add("hidden");
           catMgrBtn.classList.remove("inline-flex");
         }
+        if (paidToMgrBtn) {
+          paidToMgrBtn.classList.add("hidden");
+          paidToMgrBtn.classList.remove("inline-flex");
+        }
       } else {
         // Admin
         if (dot) dot.className = "h-2 w-2 rounded-full bg-amber-400";
@@ -3486,6 +3968,10 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
         if (catMgrBtn) {
           catMgrBtn.classList.remove("hidden");
           catMgrBtn.classList.add("inline-flex");
+        }
+        if (paidToMgrBtn) {
+          paidToMgrBtn.classList.remove("hidden");
+          paidToMgrBtn.classList.add("inline-flex");
         }
       }
     }
@@ -3684,6 +4170,227 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
           </div>
         `;
       }).join("");
+    }
+
+    // ================= ADMIN PAID TO MANAGER OPERATIONS =================
+    let activeEditingPaidTo = null;
+
+    function openPaidToManagerModal() {
+      if (getActiveUser() !== "admin") return;
+      activeEditingPaidTo = null;
+      const newInput = document.getElementById("paidto-mgr-new-input");
+      const searchEl = document.getElementById("paidto-manager-search");
+      const warnEl = document.getElementById("paidto-mgr-dup-warn");
+      if (newInput) newInput.value = "";
+      if (searchEl) searchEl.value = "";
+      if (warnEl) {
+        warnEl.classList.add("hidden");
+        warnEl.classList.remove("flex");
+      }
+      renderPaidToManagerList();
+      const modal = document.getElementById("paidto-manager-modal");
+      if (modal) {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+      if (newInput) setTimeout(() => newInput.focus(), 30);
+    }
+
+    function closePaidToManagerModal() {
+      activeEditingPaidTo = null;
+      const modal = document.getElementById("paidto-manager-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+    }
+
+    function applyPaidToRenameOrMerge(oldName, newName) {
+      if (getActiveUser() !== "admin") return;
+      const target = (newName || "").trim().replace(/\s+/g, " ").toUpperCase();
+      if (!target) {
+        alert("Please enter a valid target Paid To name.");
+        return;
+      }
+      if (target === oldName) {
+        activeEditingPaidTo = null;
+        renderPaidToManagerList();
+        return;
+      }
+
+      const matchingCount = records.filter((r) => (r.paidTo || "").trim() === oldName).length;
+      const existingTargetCount = records.filter((r) => (r.paidTo || "").trim() === target).length;
+      const mergeNote = existingTargetCount > 0
+        ? `\n\nThis will MERGE with ${existingTargetCount} existing record(s) under "${target}".`
+        : "";
+
+      if (matchingCount > 0 && !confirm(`Update ${matchingCount} voucher(s) from "${oldName}" to "${target}"?${mergeNote}`)) {
+        return;
+      }
+
+      const changedRecs = [];
+      records.forEach((r) => {
+        if ((r.paidTo || "").trim() === oldName) {
+          r.paidTo = target;
+          changedRecs.push(r);
+        }
+      });
+
+      // Keep customPaidToList synced if oldName or target is tracked there
+      const oldCustom = customPaidToList.find((c) => c.name.trim().toLowerCase() === oldName.toLowerCase());
+      const targetCustom = customPaidToList.find((c) => c.name.trim().toLowerCase() === target.toLowerCase());
+      if (oldCustom) {
+        if (targetCustom || existingTargetCount > 0) {
+          customPaidToList = customPaidToList.filter((c) => c.id !== oldCustom.id);
+          pushPaidToMasterToCloud({ action: "delete", itemId: oldCustom.id });
+        } else {
+          oldCustom.name = target;
+          pushPaidToMasterToCloud({ action: "upsert", item: oldCustom });
+        }
+      }
+
+      if (selectedPaidTo === oldName) {
+        selectedPaidTo = target;
+      }
+
+      activeEditingPaidTo = null;
+      if (changedRecs.length > 0) {
+        saveLocal();
+        pushToCloud({ action: "upsert_many", items: changedRecs });
+      }
+      populateFilterDropdowns();
+      renderYearTabs();
+      renderTable();
+      renderPaidToManagerList();
+    }
+
+    function removeUnusedPaidToCustom(itemId, name) {
+      if (getActiveUser() !== "admin") return;
+      if (!confirm(`Remove unused pre-added Paid To "${name}"?`)) return;
+      customPaidToList = customPaidToList.filter((c) => c.id !== itemId);
+      savePaidToMasterLocal();
+      pushPaidToMasterToCloud({ action: "delete", itemId });
+      renderPaidToManagerList();
+    }
+
+    function renderPaidToManagerList() {
+      const listEl = document.getElementById("paidto-manager-list");
+      const countEl = document.getElementById("paidto-manager-count");
+      const searchEl = document.getElementById("paidto-manager-search");
+      const sortEl = document.getElementById("paidto-manager-sort");
+      if (!listEl) return;
+
+      const allStats = getAllPaidToStats();
+      const q = (searchEl?.value || "").trim().toLowerCase();
+      const sortModePt = sortEl?.value || "NEW_FIRST";
+
+      const filtered = q ? allStats.filter((p) => p.name.toLowerCase().includes(q)) : allStats.slice();
+      filtered.sort((a, b) => {
+        if (sortModePt === "ALPHA") return a.name.localeCompare(b.name);
+        if (sortModePt === "LOWEST") return a.count - b.count || a.name.localeCompare(b.name);
+        if (a.isCustomOnly !== b.isCustomOnly) return a.isCustomOnly ? -1 : 1;
+        return b.count - a.count || a.name.localeCompare(b.name);
+      });
+
+      if (countEl) {
+        countEl.textContent = q
+          ? `${filtered.length} of ${allStats.length} payees`
+          : `${allStats.length} payees`;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-white/40">No matching Paid To entries found.</div>`;
+        return;
+      }
+
+      const slice = filtered.slice(0, 200);
+      let rowsHtml = slice.map((item) => {
+        const isEditing = activeEditingPaidTo === item.name;
+        const amtFormatted = item.total.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+        if (isEditing) {
+          const otherPayees = allStats.filter((p) => p.name !== item.name).sort((a, b) => a.name.localeCompare(b.name));
+          return `
+            <div class="bg-emerald-500/[0.06] p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-white">${escapeHtml(item.name)}</span>
+                <span class="text-[11px] font-mono text-white/60">${item.count} entries &bull; OMR ${amtFormatted}</span>
+              </div>
+              <div class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div>
+                  <label class="block text-[10px] font-semibold uppercase text-white/60">Rename / New Standard Name</label>
+                  <input
+                    type="text"
+                    id="paidto-mgr-edit-input"
+                    value="${escapeHtml(item.name)}"
+                    class="mt-1 w-full border border-emerald-500/50 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold uppercase text-white/60">Or Merge Into Existing</label>
+                  <select
+                    id="paidto-mgr-merge-select"
+                    class="mt-1 w-full border border-white/15 bg-[#0f1115] px-2.5 py-1.5 text-xs text-white/90 focus:border-emerald-400 focus:outline-none"
+                  >
+                    <option value="">-- Choose existing to merge --</option>
+                    ${otherPayees.map((o) => `<option value="${escapeHtml(o.name)}">${escapeHtml(o.name)} (${o.count})</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+              <div class="mt-2.5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-ptmgr-cancel="1"
+                  class="border border-white/15 px-3 py-1 text-[11px] font-medium text-white/70 hover:bg-white/10 hover:text-white"
+                >Cancel</button>
+                <button
+                  type="button"
+                  data-ptmgr-save="${escapeHtml(item.name)}"
+                  class="bg-emerald-500 px-3.5 py-1 text-[11px] font-bold text-black hover:bg-emerald-400"
+                >Save Change</button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-2 py-2.5 transition-colors hover:bg-white/[0.03]">
+            <div class="flex min-w-0 flex-wrap items-center gap-2">
+              <span class="text-xs font-semibold text-white">${escapeHtml(item.name)}</span>
+              ${item.isCustomOnly ? `<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-300 border border-emerald-500/35">PRE-ADDED IN D1</span>` : ""}
+              <span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/70">${item.count} ${item.count === 1 ? "entry" : "entries"}</span>
+              <span class="font-mono text-[11px] text-emerald-300/90">OMR ${amtFormatted}</span>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              ${!item.isCustomOnly ? `
+                <button
+                  type="button"
+                  data-ptmgr-filter="${escapeHtml(item.name)}"
+                  class="rounded-xs border border-white/15 bg-white/5 px-2 py-1 text-[10.5px] font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
+                >View</button>
+              ` : ""}
+              <button
+                type="button"
+                data-ptmgr-edit="${escapeHtml(item.name)}"
+                class="rounded-xs border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[10.5px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500 hover:text-black"
+              >Edit / Merge</button>
+              ${item.isCustomOnly && item.customId ? `
+                <button
+                  type="button"
+                  data-ptmgr-del="${escapeHtml(item.customId)}"
+                  data-ptmgr-del-name="${escapeHtml(item.name)}"
+                  class="rounded-xs border border-rose-500/40 bg-rose-500/15 px-2 py-1 text-[10.5px] font-semibold text-rose-300 transition-colors hover:bg-rose-500 hover:text-white"
+                >Remove</button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      if (filtered.length > slice.length) {
+        rowsHtml += `<div class="py-3 text-center text-[11px] text-white/45">Showing first ${slice.length} of ${filtered.length} &mdash; use search box above to find any supplier instantly.</div>`;
+      }
+      listEl.innerHTML = rowsHtml;
     }
 
     // Wire Event Listeners
@@ -4148,7 +4855,59 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
           }
 
           const amt = parseFloat(document.getElementById("form-txn-amount").value) || 0;
-          const paidTo = document.getElementById("form-txn-paidto").value.trim();
+          const hiddenPaidToEl = document.getElementById("form-txn-paidto");
+          const searchPaidToEl = document.getElementById("form-txn-paidto-search");
+          let paidTo = (hiddenPaidToEl?.value || "").trim();
+          const typedPaidTo = (searchPaidToEl?.value || "").trim();
+
+          if (!paidTo && typedPaidTo) {
+            const matchedCanon = getApprovedPaidToCanonical(typedPaidTo);
+            if (matchedCanon) {
+              paidTo = matchedCanon;
+            } else if (isAdmin) {
+              const upperNew = typedPaidTo.replace(/\s+/g, " ").toUpperCase();
+              const sim = findSimilarPaidTo(upperNew);
+              const simPrompt = sim ? `\n\nNote: Similar existing name found: "${sim.name}".` : "";
+              if (!confirm(`"${upperNew}" is not in the approved Paid To list yet.${simPrompt}\n\nClick OK to add "${upperNew}" as an approved Paid To and save, or Cancel to choose from existing.`)) {
+                if (searchPaidToEl) {
+                  searchPaidToEl.focus();
+                  openPaidToDropdown();
+                }
+                return;
+              }
+              paidTo = addApprovedPaidToMaster(upperNew);
+            }
+          }
+
+          if (!paidTo) {
+            alert(
+              isAdmin
+                ? "Please select an approved Paid To from the dropdown or add a new one."
+                : "Only Admin can add new Paid To names.\n\nPlease select an approved Paid To from the dropdown list."
+            );
+            if (searchPaidToEl) {
+              searchPaidToEl.focus();
+              openPaidToDropdown();
+            }
+            return;
+          }
+
+          if (!isAdmin) {
+            const approvedCanon = getApprovedPaidToCanonical(paidTo);
+            const prevRec = id ? records.find(x => x.id === id) : null;
+            if (!approvedCanon && (!prevRec || (prevRec.paidTo || "").trim() !== paidTo)) {
+              alert("Only Admin can add new Paid To names.\n\nPlease select an approved Paid To from the dropdown list.");
+              if (searchPaidToEl) {
+                searchPaidToEl.focus();
+                openPaidToDropdown();
+              }
+              return;
+            }
+            if (approvedCanon) paidTo = approvedCanon;
+          }
+
+          if (hiddenPaidToEl) hiddenPaidToEl.value = paidTo;
+          if (searchPaidToEl) searchPaidToEl.value = paidTo;
           const desc = document.getElementById("form-txn-description").value.trim();
           const proj = document.getElementById("form-txn-project").value.trim();
           const docNo = document.getElementById("form-txn-docno").value.trim();
@@ -4457,9 +5216,240 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
         });
       }
 
+      // Searchable Paid To Picker Listeners
+      const ptSearchInput = document.getElementById("form-txn-paidto-search");
+      const ptHiddenInput = document.getElementById("form-txn-paidto");
+      const ptDropdown = document.getElementById("form-txn-paidto-dropdown");
+      const ptClearBtn = document.getElementById("form-txn-paidto-clear");
+      const ptWrap = document.getElementById("form-txn-paidto-wrap");
+
+      if (ptSearchInput) {
+        ptSearchInput.addEventListener("focus", () => {
+          openPaidToDropdown();
+        });
+        ptSearchInput.addEventListener("input", () => {
+          const typed = ptSearchInput.value.trim();
+          const exactCanon = getApprovedPaidToCanonical(typed);
+          if (ptHiddenInput) ptHiddenInput.value = exactCanon || "";
+          paidToHighlightIdx = -1;
+          openPaidToDropdown();
+          updateModalPaidToStatusHint();
+        });
+        ptSearchInput.addEventListener("keydown", (ev) => {
+          if (ev.key === "ArrowDown") {
+            ev.preventDefault();
+            if (!paidToDropdownOpen) openPaidToDropdown();
+            else if (paidToFilteredOptions.length > 0) {
+              paidToHighlightIdx = Math.min(paidToFilteredOptions.length - 1, paidToHighlightIdx + 1);
+              renderPaidToDropdown();
+            }
+          } else if (ev.key === "ArrowUp") {
+            ev.preventDefault();
+            if (paidToFilteredOptions.length > 0) {
+              paidToHighlightIdx = Math.max(0, paidToHighlightIdx - 1);
+              renderPaidToDropdown();
+            }
+          } else if (ev.key === "Enter" && paidToDropdownOpen) {
+            if (paidToHighlightIdx >= 0 && paidToFilteredOptions[paidToHighlightIdx]) {
+              ev.preventDefault();
+              setModalPaidToValue(paidToFilteredOptions[paidToHighlightIdx].name);
+            } else {
+              const canon = getApprovedPaidToCanonical(ptSearchInput.value);
+              if (canon) {
+                ev.preventDefault();
+                setModalPaidToValue(canon);
+              }
+            }
+          } else if (ev.key === "Escape") {
+            closePaidToDropdown();
+          }
+        });
+      }
+      if (ptClearBtn) {
+        ptClearBtn.addEventListener("click", () => {
+          setModalPaidToValue("");
+          if (ptSearchInput) {
+            ptSearchInput.focus();
+            openPaidToDropdown();
+          }
+        });
+      }
+      if (ptDropdown) {
+        ptDropdown.addEventListener("mousedown", (ev) => {
+          // Keep focus from blurring before click fires
+          ev.preventDefault();
+        });
+        ptDropdown.addEventListener("click", (ev) => {
+          const pickBtn = ev.target.closest("[data-pt-pick]");
+          if (pickBtn) {
+            setModalPaidToValue(pickBtn.getAttribute("data-pt-pick") || "");
+            return;
+          }
+          const addBtn = ev.target.closest("[data-pt-add-new]");
+          if (addBtn && getActiveUser() === "admin") {
+            const added = addApprovedPaidToMaster(addBtn.getAttribute("data-pt-add-new") || "");
+            if (added) setModalPaidToValue(added);
+          }
+        });
+      }
+      document.addEventListener("click", (ev) => {
+        if (paidToDropdownOpen && ptWrap && !ptWrap.contains(ev.target)) {
+          closePaidToDropdown();
+        }
+      });
+
+      // Admin Paid To Master Modal Listeners
+      const openPtMgrBtn = document.getElementById("open-paidto-manager-btn");
+      const closePtMgrBtn = document.getElementById("paidto-manager-close-btn");
+      const donePtMgrBtn = document.getElementById("paidto-manager-done-btn");
+      const ptMgrModal = document.getElementById("paidto-manager-modal");
+      const ptMgrNewInput = document.getElementById("paidto-mgr-new-input");
+      const ptMgrAddBtn = document.getElementById("paidto-mgr-add-btn");
+      const ptMgrDupWarn = document.getElementById("paidto-mgr-dup-warn");
+      const ptMgrDupText = document.getElementById("paidto-mgr-dup-text");
+      const ptMgrDupUseBtn = document.getElementById("paidto-mgr-dup-use-btn");
+      const ptMgrSearch = document.getElementById("paidto-manager-search");
+      const ptMgrSort = document.getElementById("paidto-manager-sort");
+      const ptMgrList = document.getElementById("paidto-manager-list");
+      let lastDupCandidateName = "";
+
+      if (openPtMgrBtn) openPtMgrBtn.addEventListener("click", openPaidToManagerModal);
+      if (closePtMgrBtn) closePtMgrBtn.addEventListener("click", closePaidToManagerModal);
+      if (donePtMgrBtn) donePtMgrBtn.addEventListener("click", closePaidToManagerModal);
+      if (ptMgrModal) {
+        ptMgrModal.addEventListener("click", (e) => {
+          if (e.target === ptMgrModal) closePaidToManagerModal();
+        });
+      }
+      if (ptMgrNewInput) {
+        ptMgrNewInput.addEventListener("input", () => {
+          const val = ptMgrNewInput.value.trim();
+          const sim = val ? findSimilarPaidTo(val) : null;
+          if (sim && ptMgrDupWarn && ptMgrDupText) {
+            lastDupCandidateName = sim.name;
+            ptMgrDupText.innerHTML = sim.exact
+              ? `Already exists: <strong>${escapeHtml(sim.name)}</strong> (${sim.count} entries)`
+              : `&#9888; Similar existing name found: <strong>${escapeHtml(sim.name)}</strong> (${sim.count} entries). Avoid creating a duplicate.`;
+            ptMgrDupWarn.classList.remove("hidden");
+            ptMgrDupWarn.classList.add("flex");
+          } else if (ptMgrDupWarn) {
+            lastDupCandidateName = "";
+            ptMgrDupWarn.classList.add("hidden");
+            ptMgrDupWarn.classList.remove("flex");
+          }
+        });
+        ptMgrNewInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (ptMgrAddBtn) ptMgrAddBtn.click();
+          }
+        });
+      }
+      if (ptMgrDupUseBtn) {
+        ptMgrDupUseBtn.addEventListener("click", () => {
+          if (lastDupCandidateName && ptMgrSearch) {
+            ptMgrSearch.value = lastDupCandidateName;
+            renderPaidToManagerList();
+          }
+        });
+      }
+      if (ptMgrAddBtn) {
+        ptMgrAddBtn.addEventListener("click", () => {
+          if (getActiveUser() !== "admin" || !ptMgrNewInput) return;
+          const raw = ptMgrNewInput.value.trim();
+          if (!raw) {
+            ptMgrNewInput.focus();
+            return;
+          }
+          const sim = findSimilarPaidTo(raw);
+          if (sim && sim.exact) {
+            alert(`"${sim.name}" is already in your approved list.`);
+            if (ptMgrSearch) {
+              ptMgrSearch.value = sim.name;
+              renderPaidToManagerList();
+            }
+            return;
+          }
+          if (sim && !sim.exact) {
+            if (!confirm(`Similar existing name found: "${sim.name}".\n\nAdd "${raw.replace(/\s+/g, " ").toUpperCase()}" anyway as a separate supplier?`)) {
+              return;
+            }
+          }
+          const added = addApprovedPaidToMaster(raw);
+          if (added) {
+            ptMgrNewInput.value = "";
+            if (ptMgrDupWarn) {
+              ptMgrDupWarn.classList.add("hidden");
+              ptMgrDupWarn.classList.remove("flex");
+            }
+            if (ptMgrSearch) ptMgrSearch.value = "";
+            renderPaidToManagerList();
+          }
+        });
+      }
+      if (ptMgrSearch) ptMgrSearch.addEventListener("input", renderPaidToManagerList);
+      if (ptMgrSort) ptMgrSort.addEventListener("change", renderPaidToManagerList);
+      if (ptMgrList) {
+        ptMgrList.addEventListener("change", (e) => {
+          if (e.target && e.target.id === "paidto-mgr-merge-select") {
+            const editInput = document.getElementById("paidto-mgr-edit-input");
+            if (editInput && e.target.value) {
+              editInput.value = e.target.value;
+              editInput.focus();
+            }
+          }
+        });
+        ptMgrList.addEventListener("click", (e) => {
+          const editBtn = e.target.closest("[data-ptmgr-edit]");
+          if (editBtn) {
+            activeEditingPaidTo = editBtn.getAttribute("data-ptmgr-edit");
+            renderPaidToManagerList();
+            const editInput = document.getElementById("paidto-mgr-edit-input");
+            if (editInput) setTimeout(() => editInput.focus(), 20);
+            return;
+          }
+          const cancelBtn = e.target.closest("[data-ptmgr-cancel]");
+          if (cancelBtn) {
+            activeEditingPaidTo = null;
+            renderPaidToManagerList();
+            return;
+          }
+          const saveBtn = e.target.closest("[data-ptmgr-save]");
+          if (saveBtn) {
+            const oldName = saveBtn.getAttribute("data-ptmgr-save");
+            const editInput = document.getElementById("paidto-mgr-edit-input");
+            applyPaidToRenameOrMerge(oldName, editInput ? editInput.value : "");
+            return;
+          }
+          const filterBtn = e.target.closest("[data-ptmgr-filter]");
+          if (filterBtn) {
+            const targetPt = filterBtn.getAttribute("data-ptmgr-filter");
+            if (targetPt) {
+              selectedYear = "ALL";
+              selectedPaidTo = targetPt;
+              currentPage = 1;
+              try { localStorage.setItem("nsts_accounts_selected_year", "ALL"); } catch (_) {}
+              closePaidToManagerModal();
+              populateFilterDropdowns();
+              renderYearTabs();
+              renderTable();
+            }
+            return;
+          }
+          const delBtn = e.target.closest("[data-ptmgr-del]");
+          if (delBtn) {
+            removeUnusedPaidToCustom(
+              delBtn.getAttribute("data-ptmgr-del"),
+              delBtn.getAttribute("data-ptmgr-del-name")
+            );
+          }
+        });
+      }
+
       // Close modals on Escape key
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          closePaidToManagerModal();
           closeCategoryManagerModal();
           closeVoucherSlipModal();
           closeTxnModal();
@@ -4497,7 +5487,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
               saveReceiptVouchersLocal();
               renderReceiptVouchers();
             }
-            window.NstsSyncUI?.setPushState(hasPendingLocalSync ? "pending" : "saved");
+            window.NstsSyncUI?.setPushState((hasPendingLocalSync || hasPaidToPendingLocalSync) ? "pending" : "saved");
           } else {
             setRvPendingSyncFlag(true);
             window.NstsSyncUI?.setPushState("pending");
@@ -5153,16 +6143,20 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
         isModalOpen: () => {
           const txnModalOpen = document.getElementById("txn-modal") && !document.getElementById("txn-modal").classList.contains("hidden");
           const rvModalOpen = document.getElementById("rv-modal") && !document.getElementById("rv-modal").classList.contains("hidden");
-          return !!(txnModalOpen || rvModalOpen);
+          const catMgrOpen = document.getElementById("cat-manager-modal") && !document.getElementById("cat-manager-modal").classList.contains("hidden");
+          const ptMgrOpen = document.getElementById("paidto-manager-modal") && !document.getElementById("paidto-manager-modal").classList.contains("hidden");
+          return !!(txnModalOpen || rvModalOpen || catMgrOpen || ptMgrOpen);
         },
-        hasPending: () => hasPendingLocalSync || hasRvPendingLocalSync,
+        hasPending: () => hasPendingLocalSync || hasRvPendingLocalSync || hasPaidToPendingLocalSync,
         onPush: async () => {
           if (hasPendingLocalSync) await pushToCloud({ records });
           if (hasRvPendingLocalSync) await pushReceiptVouchersToCloud({ vouchers: receiptVouchers });
+          if (hasPaidToPendingLocalSync) await pushPaidToMasterToCloud({ payees: customPaidToList });
         },
         onPull: async (isBgPoll) => {
           await pullFromCloud(!isBgPoll, isBgPoll);
           await pullReceiptVouchersFromCloud(!isBgPoll);
+          await pullPaidToMasterFromCloud(!isBgPoll, isBgPoll);
         }
       });
 
@@ -5174,11 +6168,14 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
         if (localStorage.getItem(AUTH_KEY) !== "true") return;
         const txnModalOpen = document.getElementById("txn-modal") && !document.getElementById("txn-modal").classList.contains("hidden");
         const rvModalOpen = document.getElementById("rv-modal") && !document.getElementById("rv-modal").classList.contains("hidden");
-        if (txnModalOpen || rvModalOpen) return;
+        const catMgrOpen = document.getElementById("cat-manager-modal") && !document.getElementById("cat-manager-modal").classList.contains("hidden");
+        const ptMgrOpen = document.getElementById("paidto-manager-modal") && !document.getElementById("paidto-manager-modal").classList.contains("hidden");
+        if (txnModalOpen || rvModalOpen || catMgrOpen || ptMgrOpen) return;
         const now = Date.now();
         if (now - lastAccFocusRefresh < 12000) return;
         lastAccFocusRefresh = now;
         pullFromCloud(false, true);
+        pullPaidToMasterFromCloud(false, true);
         if (typeof window._nsLoadReceiptVouchers === "function") window._nsLoadReceiptVouchers();
       }
       window.addEventListener("focus", triggerAccountsFocusRefresh);
