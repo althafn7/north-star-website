@@ -1011,7 +1011,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
             </label>
             <label class="flex items-center gap-2 text-white/70 cursor-pointer">
               <input type="radio" name="salary-scope" value="all_months" class="text-flare" />
-              <span>Update permanent master record (for all months)</span>
+              <span>Apply from <strong id="modal-future-period-name" class="text-emerald-300">Current Month</strong> onwards <span class="text-white/50">(keeps previous months unchanged)</span></span>
             </label>
           </div>
 
@@ -2086,6 +2086,66 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
         }
       }
 
+      // Effective Permanent Salary Resolver (preserves earlier months on increments)
+      function getEffectiveSalaryForPeriod(emp, periodKey = selectedPeriod) {
+        const fallback = {
+          basic: Number(emp?.basic) || 0,
+          mess: Number(emp?.mess) || 0,
+          rent: Number(emp?.rent) || 0
+        };
+        const hist = Array.isArray(emp?.salaryHistory) ? emp.salaryHistory : [];
+        if (hist.length === 0) return fallback;
+        const target = String(periodKey || "");
+        const sorted = hist
+          .filter((h) => h && typeof h === "object" && h.fromPeriod)
+          .slice()
+          .sort((a, b) => String(a.fromPeriod).localeCompare(String(b.fromPeriod)));
+        if (sorted.length === 0) return fallback;
+        let matched = null;
+        for (const h of sorted) {
+          if (!target || String(h.fromPeriod) <= target) {
+            matched = h;
+          }
+        }
+        if (!matched) matched = sorted[0];
+        return {
+          basic: Number(matched.basic) || 0,
+          mess: Number(matched.mess) || 0,
+          rent: Number(matched.rent) || 0
+        };
+      }
+
+      function buildUpdatedSalaryHistory(prevEmp, fromPeriod, newBasic, newMess, newRent) {
+        const targetPeriod = String(fromPeriod || selectedPeriod || "").trim();
+        let history = Array.isArray(prevEmp?.salaryHistory)
+          ? prevEmp.salaryHistory
+              .filter((h) => h && typeof h === "object" && h.fromPeriod)
+              .map((h) => ({
+                fromPeriod: String(h.fromPeriod),
+                basic: Number(h.basic) || 0,
+                mess: Number(h.mess) || 0,
+                rent: Number(h.rent) || 0
+              }))
+          : [];
+        if (history.length === 0) {
+          history.push({
+            fromPeriod: targetPeriod > "2000-01" ? "2000-01" : targetPeriod,
+            basic: Number(prevEmp?.basic) || 0,
+            mess: Number(prevEmp?.mess) || 0,
+            rent: Number(prevEmp?.rent) || 0
+          });
+        }
+        history = history.filter((h) => h.fromPeriod < targetPeriod);
+        history.push({
+          fromPeriod: targetPeriod,
+          basic: Number(newBasic) || 0,
+          mess: Number(newMess) || 0,
+          rent: Number(newRent) || 0
+        });
+        history.sort((a, b) => a.fromPeriod.localeCompare(b.fromPeriod));
+        return history;
+      }
+
       // Centralized Monthly Employee Payroll Calculator
       function getEmployeeMonthCalc(emp, periodKey = selectedPeriod) {
         const p = getPeriodDetails(periodKey);
@@ -2129,14 +2189,15 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
         }
 
         // Permanent staff
+        const eff = getEffectiveSalaryForPeriod(emp, periodKey);
         const isCustomBasic = (empMonth.basic !== undefined && empMonth.basic !== null && empMonth.basic !== "");
-        const basic = isCustomBasic ? Number(empMonth.basic) : (Number(emp.basic) || 0);
+        const basic = isCustomBasic ? Number(empMonth.basic) : eff.basic;
 
         const isCustomMess = (empMonth.mess !== undefined && empMonth.mess !== null && empMonth.mess !== "");
-        const mess = isCustomMess ? Number(empMonth.mess) : (Number(emp.mess) || 0);
+        const mess = isCustomMess ? Number(empMonth.mess) : eff.mess;
 
         const isCustomRent = (empMonth.rent !== undefined && empMonth.rent !== null && empMonth.rent !== "");
-        const rent = isCustomRent ? Number(empMonth.rent) : (Number(emp.rent) || 0);
+        const rent = isCustomRent ? Number(empMonth.rent) : eff.rent;
 
         let normalHrs = p.totalHrs;
         if (empMonth.days) {
@@ -2165,6 +2226,9 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
           isCustomBasic,
           isCustomMess,
           isCustomRent,
+          defaultBasic: eff.basic,
+          defaultMess: eff.mess,
+          defaultRent: eff.rent,
           basic,
           mess,
           rent,
@@ -2754,14 +2818,14 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
                     value="${calc.basic}"
                     onchange="window._updateMonthBasic('${emp.id}', this.value)"
                     class="w-20 rounded border ${calc.isCustomBasic ? 'border-amber-400 bg-amber-500/15 text-amber-300' : 'border-white/20 bg-[#0f1115] text-white'} px-1.5 py-0.5 text-center font-mono text-xs font-bold focus:border-flare focus:outline-none"
-                    title="${calc.isCustomBasic ? `Custom basic for ${p.periodStr} (Default is OMR ${fmtOmr(emp.basic)})` : `Click to change basic for ${p.periodStr} only`}"
+                    title="${calc.isCustomBasic ? `Custom basic for ${p.periodStr} (Default is OMR ${fmtOmr(calc.defaultBasic)})` : `Click to change basic for ${p.periodStr} only`}"
                   />
                   ${calc.isCustomBasic ? `
                     <button
                       type="button"
                       onclick="window._resetMonthBasic('${emp.id}')"
                       class="text-white/40 hover:text-amber-300 text-[11px] p-0.5"
-                      title="Reset to default OMR ${fmtOmr(emp.basic)}"
+                      title="Reset to default OMR ${fmtOmr(calc.defaultBasic)}"
                     >
                       ↺
                     </button>
@@ -2786,14 +2850,14 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
                     value="${calc.mess}"
                     onchange="window._updateMonthMess('${emp.id}', this.value)"
                     class="w-16 rounded border ${calc.isCustomMess ? 'border-amber-400 bg-amber-500/15 text-amber-300' : 'border-white/20 bg-[#0f1115] text-white'} px-1 py-0.5 text-center font-mono text-xs font-bold focus:border-flare focus:outline-none"
-                    title="${calc.isCustomMess ? `Custom Mess for ${p.periodStr} (Default is OMR ${fmtOmr(emp.mess || 0)})` : `Click to change Mess for ${p.periodStr} only`}"
+                    title="${calc.isCustomMess ? `Custom Mess for ${p.periodStr} (Default is OMR ${fmtOmr(calc.defaultMess)})` : `Click to change Mess for ${p.periodStr} only`}"
                   />
                   ${calc.isCustomMess ? `
                     <button
                       type="button"
                       onclick="window._resetMonthMess('${emp.id}')"
                       class="text-white/40 hover:text-amber-300 text-[10px] p-0.5"
-                      title="Reset to default OMR ${fmtOmr(emp.mess || 0)}"
+                      title="Reset to default OMR ${fmtOmr(calc.defaultMess)}"
                     >
                       ↺
                     </button>
@@ -2811,14 +2875,14 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
                     value="${calc.rent}"
                     onchange="window._updateMonthRent('${emp.id}', this.value)"
                     class="w-16 rounded border ${calc.isCustomRent ? 'border-amber-400 bg-amber-500/15 text-amber-300' : 'border-white/20 bg-[#0f1115] text-white'} px-1 py-0.5 text-center font-mono text-xs font-bold focus:border-flare focus:outline-none"
-                    title="${calc.isCustomRent ? `Custom Rent for ${p.periodStr} (Default is OMR ${fmtOmr(emp.rent || 0)})` : `Click to change Rent for ${p.periodStr} only`}"
+                    title="${calc.isCustomRent ? `Custom Rent for ${p.periodStr} (Default is OMR ${fmtOmr(calc.defaultRent)})` : `Click to change Rent for ${p.periodStr} only`}"
                   />
                   ${calc.isCustomRent ? `
                     <button
                       type="button"
                       onclick="window._resetMonthRent('${emp.id}')"
                       class="text-white/40 hover:text-amber-300 text-[10px] p-0.5"
-                      title="Reset to default OMR ${fmtOmr(emp.rent || 0)}"
+                      title="Reset to default OMR ${fmtOmr(calc.defaultRent)}"
                     >
                       ↺
                     </button>
@@ -2922,7 +2986,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
       // Update Basic Salary for current month only (doesn't affect other months)
       window._updateMonthBasic = function(empId, val) {
         const emp = employees.find(e => e.id === empId);
-        const defaultBasic = emp ? Number(emp.basic) || 0 : 0;
+        const defaultBasic = emp ? getEffectiveSalaryForPeriod(emp, selectedPeriod).basic : 0;
         const num = parseFloat(val);
 
         if (!monthlyData[selectedPeriod]) monthlyData[selectedPeriod] = {};
@@ -2949,7 +3013,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
       // Update Mess Allowance for current month only
       window._updateMonthMess = function(empId, val) {
         const emp = employees.find(e => e.id === empId);
-        const defaultMess = emp ? Number(emp.mess) || 0 : 0;
+        const defaultMess = emp ? getEffectiveSalaryForPeriod(emp, selectedPeriod).mess : 0;
         const num = parseFloat(val);
 
         if (!monthlyData[selectedPeriod]) monthlyData[selectedPeriod] = {};
@@ -2976,7 +3040,7 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
       // Update Rent Allowance for current month only
       window._updateMonthRent = function(empId, val) {
         const emp = employees.find(e => e.id === empId);
-        const defaultRent = emp ? Number(emp.rent) || 0 : 0;
+        const defaultRent = emp ? getEffectiveSalaryForPeriod(emp, selectedPeriod).rent : 0;
         const num = parseFloat(val);
 
         if (!monthlyData[selectedPeriod]) monthlyData[selectedPeriod] = {};
@@ -3356,7 +3420,9 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
         const curMonthLabel = `${monthNames[p.month - 1]} ${p.year}`;
         const scopeContainer = document.getElementById("form-salary-scope-container");
         const scopeMonthLabel = document.getElementById("modal-current-period-name");
+        const scopeFutureLabel = document.getElementById("modal-future-period-name");
         if (scopeMonthLabel) scopeMonthLabel.textContent = curMonthLabel;
+        if (scopeFutureLabel) scopeFutureLabel.textContent = curMonthLabel;
 
         if (emp) {
           const isTemp = isTempEmp(emp);
@@ -3387,15 +3453,16 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
             const allowGroup = document.getElementById("form-allowances-group");
             if (allowGroup) allowGroup.classList.remove("hidden");
             const empMonth = (monthlyData[selectedPeriod] && monthlyData[selectedPeriod][emp.id]) || {};
+            const eff = getEffectiveSalaryForPeriod(emp, selectedPeriod);
             const currentBasic = (empMonth.basic !== undefined && empMonth.basic !== null && empMonth.basic !== "")
               ? Number(empMonth.basic)
-              : (Number(emp.basic) || 0);
+              : eff.basic;
             const currentMess = (empMonth.mess !== undefined && empMonth.mess !== null && empMonth.mess !== "")
               ? Number(empMonth.mess)
-              : (Number(emp.mess) || 0);
+              : eff.mess;
             const currentRent = (empMonth.rent !== undefined && empMonth.rent !== null && empMonth.rent !== "")
               ? Number(empMonth.rent)
-              : (Number(emp.rent) || 0);
+              : eff.rent;
             document.getElementById("form-emp-basic").value = currentBasic;
             const messInp = document.getElementById("form-emp-mess");
             const rentInp = document.getElementById("form-emp-rent");
@@ -3498,15 +3565,18 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
               monthlyData[targetTempPeriod][id].hourlyRate = valBasicOrRate;
             } else {
               if (scopeVal === "all_months") {
+                const prevEmp = employees[idx];
+                const nextHistory = buildUpdatedSalaryHistory(prevEmp, selectedPeriod, valBasicOrRate, valMess, valRent);
                 const updatedPerm = {
-                  ...employees[idx],
+                  ...prevEmp,
                   empNum,
                   name,
                   designation,
                   type: "permanent",
                   basic: valBasicOrRate,
                   mess: valMess,
-                  rent: valRent
+                  rent: valRent,
+                  salaryHistory: nextHistory
                 };
                 delete updatedPerm.period;
                 employees[idx] = updatedPerm;
@@ -3553,7 +3623,13 @@ import SyncStatusPill from "../components/SyncStatusPill.astro";
               type: "permanent",
               basic: valBasicOrRate,
               mess: valMess,
-              rent: valRent
+              rent: valRent,
+              salaryHistory: [{
+                fromPeriod: selectedPeriod || "2000-01",
+                basic: valBasicOrRate,
+                mess: valMess,
+                rent: valRent
+              }]
             });
           }
         }
